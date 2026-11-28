@@ -150,7 +150,7 @@
     "ioredis": "^5.11.1",
     "keyv": "^6.1.0",
     "livekit-client": "^2.23.0",
-    "masto": "^8.0.0",
+    "masto": "^8.0.1",
     "nativewind": "4.1.1",
     "nats": "^2.29.3",
     "needle-rs": "^0.3.1",
