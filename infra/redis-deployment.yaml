@@ -24,9 +24,9 @@ spec:
     spec:
       containers:
         - env:
-            - name: REDIS_ARGS
+            - name: VALKEY_EXTRA_FLAGS
               value: --requirepass dev_redis_password
-          image: falkordb/falkordb:6.0.1
+          image: valkey/valkey:9.0-alpine
           name: nx-redis
           ports:
             - containerPort: 6379

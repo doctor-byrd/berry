@@ -8,6 +8,7 @@ import { NotificationProcessor } from './notification.processor';
 import { EncryptionService } from './encryption.service';
 import { BullModule } from '@nestjs/bullmq';
 import { JetStreamService } from './jetsream.service';
+import { GraphService } from './graph.service';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { JetStreamService } from './jetsream.service';
     EncryptionService,
     NotificationGateway,
     JetStreamService,
+    GraphService,
     SystemConfigService,
     ConfigurationProcessor,
     NotificationProcessor,
@@ -26,6 +28,7 @@ import { JetStreamService } from './jetsream.service';
     EncryptionService,
     SystemConfigService,
     JetStreamService,
+    GraphService,
   ]
 })
 export class CoreModule {}
