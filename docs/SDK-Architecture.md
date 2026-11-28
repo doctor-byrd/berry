@@ -21,8 +21,8 @@ mobile app (TanStack Query) ──HTTP/WS──▶ Nest BFF ──▶ domain ada
 | Social          | `@superapp/domain-social`    | DomainSocialModule         | social-api, GoToSocial, social-storage                             |
 | Communications  | `@superapp/domain-communications` | DomainCommunicationsModule | communication-messaging, communication-media, ejabberd, LiveKit |
 
-Shared substrate (Supabase Postgres, Redis, MinIO) stays in `server/src/core` /
-`storage` / `adapters` — domains depend on it, never duplicate it.
+Shared substrate (Supabase Postgres, Valkey, FalkorDB, NATS JetStream, MinIO) stays in
+`server/src/core` / `storage` / `adapters` — domains depend on it, never duplicate it.
 
 ## Library Layout (Nx libs under `libs/domain/`)
 
@@ -129,7 +129,7 @@ interface SdkError { code: string; message: string; details?: unknown; requestId
 2. **Runtime Validation**: Hybrid approach. Nest BFF uses `class-validator` for incoming requests. Shared libs use Zod for client-side runtime validation and TS type inference. CI enforces OpenAPI/Zod sync.
 3. **HTTP Client**: Hand-written, thin fetch clients that return Promises. Designed explicitly to be wrapped by TanStack Query (`useQuery`/`useMutation`), avoiding bloated auto-generated SDK caching layers.
 4. **Auth Flow**: Mobile uses `expo-auth-session` for OIDC redirect to Authentik. App sends the resulting code to the BFF. BFF exchanges it server-to-server, upserts the local user, and returns a **Nest-signed short-lived JWT** + refresh token.
-5. **Versioning**: Lockstep `/v1` prefix at the public BFF edge to simplify mobile routing and testing. Internal domain contracts and Redis Stream event envelopes carry their own explicit `"version": 1` fields for internal evolution.
+5. **Versioning**: Lockstep `/v1` prefix at the public BFF edge to simplify mobile routing and testing. Internal domain contracts and NATS JetStream event envelopes carry their own explicit `"version": 1` fields for internal evolution.
 
 ## Rollout Plan
 

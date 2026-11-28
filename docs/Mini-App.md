@@ -120,7 +120,7 @@ Scopes are defined per domain, following a `domain:resource:action` pattern:
 
 ### Scope Enforcement (BFF Side)
 
-- Each BFF endpoint declares required scopes (e.g., `GET /finance/wallet` requires `finance:wallet:read`).
+- Each BFF endpoint declares required scopes (e.g., `GET /v1/finance/wallet` requires `finance:wallet:read`).
 - Auth guard checks the Mini App's JWT for the required scope.
 - If scope is missing, BFF returns `403 Forbidden` with a specific error code (`SCOPE_REQUIRED`).
 - Mini App SDK catches this error and can prompt the user to grant additional permissions.
@@ -274,7 +274,7 @@ Mini App-owned tables (schema prefix `miniapp_`):
 - Mini Apps receive a **scoped JWT** (short-lived, e.g., 1 hour) that embeds the granted permissions.
 - JWT claims include: `sub` (user ID), `app_id`, `scopes` (array), `exp` (expiration).
 - BFF validates the JWT on every request and checks that the requested action matches the granted scopes.
-- Scoped JWTs are revocable (stored in Redis denylist if user revokes consent).
+- Scoped JWTs are stored and revocable in **Valkey** (immediately invalidated via a Valkey denylist if the user revokes consent).
 
 ---
 
@@ -297,8 +297,8 @@ server/src/miniapp/
     ├── sessions.service.ts       # Mint scoped JWTs, manage sessions
     └── jwt.service.ts
   events/
-    ├── miniapp.publisher.ts
-    └── event.listeners.ts
+    ├── miniapp.publisher.ts      # Publishes miniapp.* events to NATS JetStream via outbox
+    └── event.listeners.ts        # Subscribes to NATS JetStream (e.g., identity.user.deleted → revoke consents/sessions)
   dto/                            # zod schemas
 ```
 

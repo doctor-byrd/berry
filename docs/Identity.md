@@ -5,8 +5,8 @@ Depends on: `Sdk-Architecture.md`
 Scope: single sign-on via Authentik (OIDC/OAuth2), user lifecycle, and event-driven
 provisioning/de-provisioning of accounts in every downstream domain service.
 
-Guiding constraint: **v1 pragmatism** — reuse existing infra (Supabase Postgres, Redis,
-Authentik already deployed under `infra/`), no new brokers or sidecars, minimal moving parts.
+Guiding constraint: **v1 pragmatism** — reuse existing infra (Supabase Postgres, Valkey,
+NATS JetStream, Authentik already deployed under `infra/`), minimal moving parts.
 
 ---
 
@@ -19,8 +19,8 @@ The Identity domain owns:
 2. **User record of truth** — an internal `users` table in the shared Supabase Postgres,
    keyed by a UUID, mapped to `authentik_sub`. This internal id is the **join key for every
    downstream service**.
-3. **Provisioning saga** — orchestrating account creation in Vendure, Blnk, FireFly III,
-   GoToSocial, ejabberd, LiveKit, etc., via events.
+3. **Provisioning saga** — orchestrating account/node creation in Vendure, Blnk, FireFly III,
+   GoToSocial, ejabberd, LiveKit, FalkorDB, etc., via events.
 4. **Deletion lifecycle** — soft delete + cascading de-provisioning saga.
 
 It does NOT own: domain data in downstream services, messaging media, ledger logic. Those
@@ -74,7 +74,7 @@ Decisions:
 
 - **Nest-signed session JWT** (not raw Authentik tokens) handed to clients: stable claims
   (`sub` = internal user id, `sid`, `scope`), independent TTL policy, and lets us revoke via
-  a Redis denylist without touching Authentik. Authentik tokens stay server-side in an
+  a Valkey denylist without touching Authentik. Authentik tokens stay server-side in an
   encrypted `auth_sessions` row (refresh rotation).
 - Signup happens through the same hosted flow (Authentik enrollment enabled); Nest learns
   about new users two ways: the code-exchange upsert **and** Authentik webhooks (§4) —
@@ -91,29 +91,28 @@ Existing `server/src/auth` (Authentik OIDC passport strategy) becomes the guard 
 
 ## 4. Event Backbone
 
-BullMQ used for scheduled/retryable jobs. 
-Redis & NATS are already deployed
+BullMQ (backed by Valkey) is used for scheduled/retryable jobs.
+Valkey & NATS JetStream are already deployed.
 
 Conventions:
 
-- Stream names: `events:identity`, `events:provisioning` (one stream per aggregate area;
-  consumers read groups like `cg:provisioner:vendure`).
-- Envelope (all streams):
+- Stream / subject names: `IDENTITY` (`identity.user.*`) and `PROVISIONING` (`provisioning.*`) with durable consumer groups (e.g., `cg-provisioner-vendure`).
+- Envelope (all subjects):
   ```json
   { "id": "ulid", "type": "identity.user.created", "occurredAt": "iso",
     "aggregateId": "<internalUserId>", "payload": {}, "traceId": "...", "version": 1 }
   ```
 - **Outbox pattern**: any SQL write that emits an event writes an `event_outbox` row in the
-  same transaction; a lightweight poller/cron drains outbox → `XADD` → marks sent.
+  same transaction; a lightweight poller/cron drains outbox → publishes to NATS JetStream → marks sent.
   Guarantees no lost events on crash. (Cron drain is fine at our scale; no CDC needed in v1.)
 - Consumer rules: idempotent handlers (dedupe by envelope `id` in `events_processed`),
-  max-delivery attempts then move to `events:deadletter` + alert log.
+  max-delivery attempts then move to a dead-letter subject (`dlq.identity.*`) + alert log.
 
 ### Authentik webhooks
 
 `POST /v1/identity/webhooks/authentik` — verified with Authentik's HMAC/shared-secret header,
-raw body persisted to `webhook_inbox` (idempotency on event uuid), converted to an internal
-Stream event, respond 2xx fast. Never process inline.
+raw body persisted to `webhook_inbox` (idempotency on event uuid), published to a NATS JetStream
+subject via the outbox, respond 2xx fast. Never process inline.
 
 ---
 
@@ -122,12 +121,13 @@ Stream event, respond 2xx fast. Never process inline.
 Trigger: `identity.user.created` (from code-exchange upsert or webhook).
 
 ```
-                    ┌─▶ vendure   ─┐
-identity.user.created├─▶ blnk      ─┤ each handler: check mapping → create external
-(coordinator spawns ├─▶ firefly    ─┤ account (idempotency key = internal user id) →
-tasks per service)  ├─▶ gotosocial  ─┤ emit provisioning.<svc>.completed|failed
-                    ├─▶ ejabberd    ─┤
-                    └─▶ livekit     ─┘
+                    ┌─▶ vendure    ─┐
+                    ├─▶ blnk       ─┤
+identity.user.created├─▶ firefly    ─┤ each handler: check mapping → create external
+(coordinator spawns ├─▶ gotosocial ─┤ account/node (idempotency key = internal user id) →
+tasks per service)  ├─▶ ejabberd   ─┤ emit provisioning.<svc>.completed|failed
+                    ├─▶ livekit    ─┤
+                    └─▶ falkordb   ─┘
                        ▼
         coordinator tracks user_provisionings rows
         all completed → identity.user.provisioned
@@ -167,8 +167,9 @@ Requested semantics: **soft delete + cascading deletes**, GDPR-ish timeline.
 2. During grace: reactivation possible (`POST /v1/identity/me/reactivate`) — nothing
    destructive has happened yet.
 3. After grace (scheduled job): emit `identity.user.deleted` → saga mirrors provisioning:
-   each provisioner soft-deletes/suspends the external account, exports anything portable
-   (avatar/media → MinIO archive bucket) before deletion where feasible.
+   each provisioner soft-deletes/suspends the external account (and tombstones/removes the
+   user's graph node and edges in FalkorDB), exports anything portable (avatar/media → MinIO
+   archive bucket) before deletion where feasible.
 4. On full completion: anonymize `users` row (keep tombstone + external-id hashes for
    anti-re-registration/dedupe), hard-delete `auth_sessions`, mark provisioning rows done.
 5. Direct-connection exception: ephemeral ejabberd/LiveKit tokens have ≤5-min TTL, so
@@ -210,28 +211,28 @@ server/src/domain/identity/
 │   ├── users.service.ts            # upsert, status transitions
 │   ├── provisioning-coordinator.service.ts
 │   └── deletion.service.ts
-├── provisioners/                   # vendure/blnk/firefly/gotosocial/ejabberd/livekit adapters
+├── provisioners/                   # vendure/blnk/firefly/gotosocial/ejabberd/livekit/falkordb adapters
 ├── listeners/                      # stream consumers (identity.*, provisioning.*)
 └── entities/                       # users, user_external_accounts, user_provisionings, auth_sessions (+ outbox tables in core)
 ```
 
-Shared substrate reused, not duplicated: TypeORM/Supabase (`core`), Redis client wrapper
-(`core`), BullMQ config, MinIO (`storage`). New in `core`: `EventBusService` (XADD/XREADGROUP
-wrapper) + outbox drain job — built once here, used by all five domains.
+Shared substrate reused, not duplicated: TypeORM/Supabase (`core`), Valkey client wrapper
+(`core`), BullMQ config (backed by Valkey), MinIO (`storage`). New in `core`: `EventBusService` (NATS JetStream
+pub/sub wrapper) + outbox drain job — built once here, used by all five domains.
 
 ---
 
 ## 9. Roadmap
 
-1. **P0** — `EventBusService` + outbox tables + envelope types in `core` (testable with fakeredis).
+1. **P0** — `EventBusService` (NATS JetStream) + outbox tables + envelope types in `core`.
 2. **P0** — Lib scaffold `libs/domain/identity` (types/contract/client) + `sdk-core` HTTP client.
 3. **P0** — OIDC code+PKCE endpoints in Nest; adapt existing auth guard to Nest-signed JWT;
    mobile login E2E against deployed Authentik.
 4. **P1** — Users/external-accounts/saga schema + coordinator; first provisioner: Vendure
    (proves the pattern end-to-end).
-5. **P1** — Remaining provisioners (blnk, firefly, gotosocial, ejabberd, livekit) as parallel work.
+5. **P1** — Remaining provisioners (blnk, firefly, gotosocial, ejabberd, livekit, falkordb) as parallel work.
 6. **P1** — Authentik webhook ingestion; provisioning-status endpoint + feature gating hook.
 7. **P2** — Deletion saga + scheduled grace-period jobs; dead-letter alerting; refresh-reuse detection.
 
-Out of scope for v1: passkeys/social IdPs, device-bound tokens, NATS/Kafka migration,
+Out of scope for v1: passkeys/social IdPs, device-bound tokens, Kafka migration,
 per-user downstream OAuth linkage, cross-domain identity federation beyond internal id.

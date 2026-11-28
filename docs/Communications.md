@@ -5,7 +5,7 @@ Depends on: `Sdk-Architecture.md`, `Identity.md`
 Scope: real-time messaging (1:1 and group chat), voice/video calls, and media sharing. 
 Core technologies: **ejabberd** (XMPP messaging, MAM for history) and **LiveKit** (WebRTC media/real-time sessions). 
 
-Guiding constraint: **v1 pragmatism** — reuse existing infra (Supabase Postgres, NATS/BullMQ, MinIO). The data plane (actual messages/media) flows directly between the mobile client and ejabberd/LiveKit, but the control plane (provisioning, token minting, metadata, moderation) is strictly governed by the Nest BFF.
+Guiding constraint: **v1 pragmatism** — reuse existing infra (Supabase Postgres, Valkey for BullMQ/caching, NATS JetStream, MinIO). The data plane (actual messages/media) flows directly between the mobile client and ejabberd/LiveKit, but the control plane (provisioning, token minting, metadata, moderation) is strictly governed by the Nest BFF.
 
 ---
 
@@ -23,7 +23,7 @@ It does NOT own: user identities (Identity), message payload encryption at rest 
 ### Nest-first rule (Control Plane)
 
 Clients **never** hold long-lived credentials for ejabberd or LiveKit. 
-1. Client requests a short-lived token from the Nest BFF (`GET /communications/messaging/token` or `GET /communications/media/token?roomId=xyz`).
+1. Client requests a short-lived token from the Nest BFF (`GET /v1/communications/messaging/token` or `GET /v1/communications/media/token?roomId=xyz`).
 2. Nest validates the user's session, checks authorization (e.g., is the user a member of this room?), and mints a token using system credentials.
 3. Client uses this token to connect directly to the downstream service. 
 4. Token TTL is short (e.g., 5–15 minutes); refresh requires a new BFF call, ensuring immediate revocation capability.
@@ -41,13 +41,13 @@ Communications-owned tables (schema prefix `comm_`):
 | `comm_room_memberships` | Join table: `room_id`, `user_id`, `role` (admin, member), `joined_at`, `left_at`. Enforces who can request a token for a given room. |
 | `comm_message_metadata` | Lightweight index for search/unread counts: `room_id`, `last_message_id`, `last_read_message_id` per user. (Actual message bodies live in ejabberd MAM). |
 
-**Idempotency rule:** Token minting and room creation endpoints accept idempotency keys to prevent duplicate room creation or token generation on network retries.
+**Idempotency rule:** Token minting and room creation endpoints accept idempotency keys (tracked in Valkey) to prevent duplicate room creation or token generation on network retries.
 
 ---
 
-## 3. Event Surface (NATS)
+## 3. Event Surface (NATS JetStream)
 
-Stream: `events:communications`. Uses the same Outbox pattern as Identity and Finance.
+Stream: `COMMUNICATIONS` (`communications.*`). Uses the same Outbox pattern as Identity and Finance.
 
 **Events consumed:**
 - `identity.user.created` → trigger Communications provisioning (create ejabberd account, generate JID, write to `comm_user_mappings`).
@@ -114,12 +114,12 @@ server/src/communications/
   events/
     ├── communications.publisher.ts
     └── event.listeners.ts        # Consumes identity/finance/commerce events for auto-messaging
-  dto/                            # zod schemas re-exported from @project/domain-communications
+  dto/                            # zod schemas re-exported from @superapp/domain-communications
 ```
 
 ---
 
-## 8. SDK Contract (`@project/domain-communications`)
+## 8. SDK Contract (`@superapp/domain-communications`)
 
 *Note: The HTTP client in the SDK handles **control plane** operations (metadata, token minting). The actual data plane (sending messages, joining WebRTC) is handled by the mobile app's native XMPP/LiveKit SDKs using the tokens provided by this contract.*
 

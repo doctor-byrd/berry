@@ -10,8 +10,8 @@ Core technologies: **Blnk** (authoritative ledger of record) and **Hyperledger F
 EVM-compatible chain. Asset scope v1: **stablecoins only** (one or a small allowlist), not
 general crypto/DeFi.
 
-Guiding constraint: **v1 pragmatism** — reuse existing infra (Supabase Postgres, Redis
-Streams/BullMQ already used by Identity, MinIO). No new brokers, no custody hardware, no
+Guiding constraint: **v1 pragmatism** — reuse existing infra (Supabase Postgres, Valkey
+for BullMQ/caching, NATS JetStream, FalkorDB, MinIO). No new brokers, no custody hardware, no
 new chains tooling beyond what is deployed under `infra/`.
 
 ---
@@ -90,10 +90,10 @@ as bigint string/numeric). Never floats. Currency + scale stored alongside.
 
 ---
 
-## 3. Event Surface (NATS, per Identity conventions)
+## 3. Event Surface (NATS JetStream, per Identity conventions)
 
-Stream: `events:finance`. Outbox pattern identical to Identity (write event row in the
-same Postgres transaction as the state change; publisher drains to stream).
+Stream: `FINANCE` (`finance.*`). Outbox pattern identical to Identity (write event row in the
+same Postgres transaction as the state change; publisher drains to NATS JetStream).
 
 Events emitted (consumers noted):
 
@@ -102,7 +102,7 @@ Events emitted (consumers noted):
 | `finance.wallet.provisioned` | wallet_id, owner_id, currency | Identity saga completion, SDK status |
 | `finance.deposit.detected` | address, amount, currency, tx_hash | Notifications (Communications) |
 | `finance.deposit.credited` | wallet_id, amount, ledger_ref | SDK, Analytics |
-| `finance.transfer.completed` | intent_id, payer, payee, amount | Communications (chat receipt), Commerce |
+| `finance.transfer.completed` | intent_id, payer, payee, amount | Communications (chat receipt), Commerce, FalkorDB fraud/trust projector |
 | `finance.withdrawal.requested/completed/failed` | wallet_id, amount, tx_hash | SDK, ops alerting |
 | `finance.intent.reserved` / `.captured` / `.released` / `.expired` | intent_id, order ref | Commerce checkout saga |
 | `finance.reconciliation.diff` | wallet/account, expected vs actual | Ops alerting only — never auto-fixes |
@@ -127,10 +127,10 @@ only a reference.**
 
 1. **Static QR (pay me)** — encodes `https://{deep_link_host}/pay/u/{handle}?n={nonce}`
    printed/displayed by a user or merchant. Scanning opens the app (or falls back to a
-   web page); the app calls `POST /finance/intents` with payee handle + nonce, then the
+   web page); the app calls `POST /v1/finance/intents` with payee handle + nonce, then the
    payer confirms amount. Good for recurring merchants, personal handles.
 2. **Dynamic QR (invoice)** — merchant/checkout generates an intent *first*
-   (`POST /finance/intents` with fixed amount/currency/expiry), receives a short-lived
+   (`POST /v1/finance/intents` with fixed amount/currency/expiry), receives a short-lived
    URL embedding only the `intent_id` + signature. Scanner resolves the intent via BFF,
    shows payee name, amount, memo; payer confirms → capture. Expires in N minutes.
 
@@ -164,7 +164,7 @@ user id):
    address availability).
 3. Emit `finance.wallet.provisioned`; report success to the Identity saga coordinator.
 
-Failure semantics: retries via BullMQ with backoff; permanent failure marks the wallet
+Failure semantics: retries via BullMQ (backed by Valkey) with backoff; permanent failure marks the wallet
 `provisioning_failed` and surfaces in the user's `getProvisioningStatus` (Identity) —
 never silently swallowed.
 
@@ -172,7 +172,7 @@ never silently swallowed.
 
 ## 6. Reconciliation Loop
 
-Scheduled BullMQ job (every N blocks / M minutes):
+Scheduled BullMQ job (backed by Valkey, every N blocks / M minutes):
 
 1. Pull chain balance & transfer events per `finance_chain_accounts` (via Firefly or RPC).
 2. Compute expected balance from Blnk ledger entries marked settled.
@@ -197,7 +197,7 @@ server/src/finance/
   chain/           # FireflyClient, DepositWatcher, WithdrawalExecutor
   events/          # finance publisher/consumers (uses EventBusService from identity doc)
   reconciliation/  # cron jobs, diff reporting
-  dto/             # zod schemas re-exported from @scope/finance sdk package
+  dto/             # zod schemas re-exported from @superapp/domain-finance sdk package
 ```
 
 - `BlnkClient` and `FireflyClient` are the only places credentials appear; they read from
@@ -210,23 +210,23 @@ server/src/finance/
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET | `/finance/wallet` | balances per currency, wallet status |
-| POST | `/finance/transfers` | P2P by handle/id (idempotency key required) |
-| POST | `/finance/intents` | create invoice/dynamic QR intent |
-| GET | `/finance/intents/:id` | resolve scanned QR |
-| POST | `/finance/intents/:id/capture` | payer confirms & pays |
-| POST | `/finance/intents/:id/cancel` | payee cancels |
-| GET | `/finance/transactions` | paginated statement (cursor) |
-| GET | `/finance/deposits/:address/status` | on-chain deposit tracking |
-| POST | `/finance/withdrawals` | request on-chain withdrawal |
+| GET | `/v1/finance/wallet` | balances per currency, wallet status |
+| POST | `/v1/finance/transfers` | P2P by handle/id (idempotency key required) |
+| POST | `/v1/finance/intents` | create invoice/dynamic QR intent |
+| GET | `/v1/finance/intents/:id` | resolve scanned QR |
+| POST | `/v1/finance/intents/:id/capture` | payer confirms & pays |
+| POST | `/v1/finance/intents/:id/cancel` | payee cancels |
+| GET | `/v1/finance/transactions` | paginated statement (cursor) |
+| GET | `/v1/finance/deposits/:address/status` | on-chain deposit tracking |
+| POST | `/v1/finance/withdrawals` | request on-chain withdrawal |
 
 ---
 
-## 8. SDK Contract (`@scope/finance`)
+## 8. SDK Contract (`@superapp/domain-finance`)
 
 Framework-free package, mirrors Identity's structure: `types.ts` (zod schemas for
 wallet/intent/transfer/statement), `client.ts` (fetch-based, implements
-`FinanceContract`), `events.ts` (event schemas for Redis consumers).
+`FinanceContract`), `events.ts` (event schemas for NATS JetStream consumers).
 
 ```ts
 interface FinanceContract {
@@ -261,7 +261,7 @@ Commerce consumes Finance exclusively through:
 2. Events: `commerce.order.placed` (Finance may watch for metrics) and primarily
    Finance→Commerce via `finance.intent.captured` to mark orders paid.
 
-Saga states shared as a type in `@scope/finance`: `reserved → captured → (refunded)` with
+Saga states shared as a type in `@superapp/domain-finance`: `reserved → captured → (refunded)` with
 timeout-release. Refunds = new opposite-direction ledger entries (never deletions).
 
 ---
@@ -269,7 +269,7 @@ timeout-release. Refunds = new opposite-direction ledger entries (never deletion
 ## 10. Security & Compliance Notes
 
 - All system credentials in k8s Secrets; mounted env only for Nest pods.
-- Per-transfer velocity limits stored in DB config (max amount/day) — cheap fraud brake.
+- Per-transfer velocity limits tracked via Valkey atomic counters (backed by DB config for max amount/day) and multi-hop transaction graph checks in FalkorDB — fast fraud brakes.
 - Audit trail: Blnk double-entry + `finance_ledger_refs` gives immutable history; no hard
   deletes of financial records anywhere (soft-delete flags only, mirroring Identity).
 - Withdrawal to external address requires re-auth step (session freshness check) — reuse
@@ -281,8 +281,8 @@ timeout-release. Refunds = new opposite-direction ledger entries (never deletion
 
 ## 11. Roadmap
 
-- **P0 (vertical slice)**: `@scope/finance` scaffold; BlnkClient + wallet provisioning on
-  `identity.user.created`; `GET /finance/wallet`; seeded treasury; internal P2P transfer
+- **P0 (vertical slice)**: `@superapp/domain-finance` scaffold; BlnkClient + wallet provisioning on
+  `identity.user.created`; `GET /v1/finance/wallet`; seeded treasury; internal P2P transfer
   with idempotency; statement endpoint. *(No chain yet — Blnk-only demoable.)*
 - **P1**: QR intents (dynamic + static), capture flow, Communications receipt events,
   Commerce checkout saga, deposit watcher via Firefly/Besu devnet.

@@ -7,8 +7,8 @@ checkout, orders, fulfilment, and refunds. Core technology: **Vendure v3** deplo
 `commerce-api` + `commerce-worker` (+ `commerce-media`) under `infra/`. No third-party
 plugins in v1; everything is built from the Vendure core feature set.
 
-Guiding constraint: **v1 pragmatism** — reuse existing infra (Supabase Postgres, Redis
-Streams/BullMQ, MinIO). The only Vendure-specific infrastructure addition is one Postgres
+Guiding constraint: **v1 pragmatism** — reuse existing infra (Supabase Postgres, Valkey
+for BullMQ/caching, NATS JetStream, FalkorDB, MinIO). The only Vendure-specific infrastructure addition is one Postgres
 database for the Vendure shop itself (already provisioned via `db_init-configmap.yaml`).
 
 ---
@@ -73,7 +73,7 @@ Consequences and rules:
 
 ## 3. Provisioning a seller (event-driven, reuses Identity machinery)
 
-Seller onboarding is a saga on the same NATS + BullMQ + outbox foundation as
+Seller onboarding is a saga on the same NATS JetStream + BullMQ (backed by Valkey) + outbox foundation as
 Identity provisioning. No new broker, no new job system.
 
 ```
@@ -104,30 +104,31 @@ Buyers never sign in to Vendure — see §5.
 
 ## 4. BFF surface (what the mobile app sees)
 
-`@project/domain-commerce` exposes a `CommerceContract`; Nest implements it as REST under
-`/api/v1/commerce/**`. The SDK knows nothing about Vendure GraphQL.
+`@superapp/domain-commerce` exposes a `CommerceContract`; Nest implements it as REST under
+`/v1/commerce/**`. The SDK knows nothing about Vendure GraphQL.
 
 Buyer-facing (read path is BFF-cached, short TTL):
 
 | Endpoint | Notes |
 |---|---|
-| `GET /commerce/sellers?query=&facet=` | channel-directory search (Nest DB, not Vendure) |
-| `GET /commerce/sellers/:token` | storefront header, ratings placeholder |
-| `GET /commerce/products` | cross-seller browse: fan-out query per relevant channel, merged + paginated in BFF (v1 acceptable at current scale; revisit if fan-out cost grows) |
-| `GET /commerce/sellers/:token/products/:slug` | variant pricing, stock status |
-| `POST /commerce/cart*` | add/update/remove; BFF maps session→Vendure cart token (§5) |
-| `POST /commerce/checkout` | creates DraftOrder-free regular order; triggers payment saga (§6) |
-| `GET /commerce/orders` | aggregated across the buyer's channel customers via mapping table |
-| `POST /commerce/orders/:id/cancel` `.../return` | request-level actions → events → admin workflow |
+| `GET /v1/commerce/sellers?query=&facet=` | channel-directory search (Nest DB, not Vendure) |
+| `GET /v1/commerce/sellers/:token` | storefront header, ratings placeholder |
+| `GET /v1/commerce/products` | cross-seller browse: fan-out query per relevant channel, merged + paginated in BFF (v1 acceptable at current scale; revisit if fan-out cost grows) |
+| `GET /v1/commerce/sellers/:token/products/:slug` | variant pricing, stock status |
+| `POST /v1/commerce/cart*` | add/update/remove; BFF maps session→Vendure cart token (§5) |
+| `POST /v1/commerce/checkout` | creates DraftOrder-free regular order; triggers payment saga (§6) |
+| `GET /v1/commerce/orders` | aggregated across the buyer's channel customers via mapping table |
+| `POST /v1/commerce/orders/:id/cancel` `.../return` | request-level actions → events → admin workflow |
 
 Seller-facing (requires `role:seller`, checked against Nest seller table):
 
 | Endpoint | Notes |
 |---|---|
-| `POST /commerce/seller/products` (+ update/publish) | proxied to Admin API scoped to their channelId |
-| `GET /commerce/seller/orders` | channel-scoped |
-| `POST /commerce/seller/orders/:id/fulfil` | advance Vendure state machine |
-| `GET /commerce/seller/payouts` | read-only projection computed from captured payments minus commission (§7) |
+| `POST /v1/commerce/seller/products` (+ update/publish) | proxied to Admin API scoped to their channelId |
+| `GET /v1/commerce/seller/orders` | channel-scoped |
+| `POST /v1/commerce/seller/orders/:id/fulfil` | advance Vendure state machine |
+| `GET /v1/commerce/seller/payouts` | read-only projection computed from captured payments minus commission (§7) |
+
 
 Media: product images upload through Nest → **MinIO** (shared bucket-per-domain pattern),
 then registered with Vendure Asset module pointing at `commerce-media`. Keeps storage
@@ -168,7 +169,7 @@ calls from Commerce code paths other than through the Finance contract/events.
 ```
 Checkout requested (BFF)
  1. BFF validates cart via Shop API → order total T (minor units, integer)
- 2. BFF calls Finance: POST /finance/payment-intents  {kind: commerce_order,
+ 2. BFF calls Finance: POST /v1/finance/intents  {kind: commerce_order,
       amount: T, sellerUserId, orderIdRef}   → Finance RESERVES buyer wallet (hold)
  3. BFF places Vendure order + PaymentMethodTransaction (state: authorized)
     ├─ success → emit commerce.order.placed
@@ -209,7 +210,7 @@ Open items (agreed to defer):
 
 ---
 
-## 8. Events (NATS; naming consistent with Identity/Finance)
+## 8. Events (NATS JetStream; naming consistent with Identity/Finance)
 
 Producer streams (outbox-published):
 `commerce.seller.provisioned|failed`, `commerce.order.placed`, `commerce.order.fulfilled`,
@@ -217,12 +218,11 @@ Producer streams (outbox-published):
 `commerce.payout.due`.
 
 Consumers: Finance (payment intents, captures, payouts), Notifications (via Social/Comms
-later), Analytics projector (future). Consumer groups per service; PEL retry + manual
-dead-letter inspection job, same operational model as Identity.
+later), FalkorDB recommendation graph projector (ingests `commerce.order.placed` for co-purchase & category affinity edges), Analytics projector (future). Durable NATS JetStream consumer groups per service with max-delivery redelivery + dead-letter subjects (`dlq.commerce.*`), same operational model as Identity.
 
 ---
 
-## 9. SDK contract sketch (`@project/domain-commerce`)
+## 9. SDK contract sketch (`@superapp/domain-commerce`)
 
 ```ts
 export interface CommerceContract {

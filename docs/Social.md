@@ -4,7 +4,7 @@ Depends on: `Sdk-Architecture.md`
 
 Core technology: GoToSocial (ActivityPub server)
 Composed by: Top-level SDK (@superapp/sdk) → SocialContract
-Depends on: Identity (provisioning saga, identity mapping), Communications (media reuse), Infra (NATS, Postgres, MinIO)
+Depends on: Identity (provisioning saga, identity mapping), Communications (media reuse), Infra (NATS, Postgres, Valkey, FalkorDB, MinIO)
 
 ---
 
@@ -51,14 +51,14 @@ Nest holds the GTS admin token (single system credential, per shared decision). 
 
 Streams (NATS, consumer groups, outbox-published):
 
-Buyer-facing (read path is BFF-cached, short TTL):
+Buyer-facing (read path is Valkey-cached, short TTL):
 
 | Event | Emitted when | Consumers |
 | :--- | :--- | :--- |
 | `social.account.provisioned` | saga step completes | Identity coordinator |
 | `social.post.created` | post published | Analytics hook (P2), Commerce seller-feed projector |
-| `social.follow.changed` | follow/unfollow | Notification router |
-| `social.user.deactivated` | deletion saga | Coordinator ack |
+| `social.follow.changed` | follow/unfollow | Notification router, FalkorDB graph projector |
+| `social.user.deactivated` | deletion saga | Coordinator ack, FalkorDB graph cleanup |
 
 No webhooks exist from GTS to us; Nest learns state changes only through its own proxied commands (command-driven projection). This is acceptable because all writes flow through Nest anyway.
 
@@ -67,13 +67,13 @@ No webhooks exist from GTS to us; Nest learns state changes only through its own
 ## 5. BFF Surface (Nest modules)
 
 - SocialModule — proxy endpoints (REST, validated DTOs) over GTS REST API v2:
-    - `GET /social/profile/:handle`
-    - `POST /social/posts`
-    - `GET /social/timelines/home|local|hashtag/:tag`
-    - `POST /social/posts/:id/like|boost|reply`
-    - `POST/DELETE /social/follows/:handle` 
-    - `GET /social/notifications`
-    - `POST /social/media (multipart → MinIO → attach)`
+    - `GET /v1/social/profile/:handle`
+    - `POST /v1/social/posts`
+    - `GET /v1/social/timelines/home|local|hashtag/:tag`
+    - `POST /v1/social/posts/:id/like|boost|reply`
+    - `POST/DELETE /v1/social/follows/:handle` 
+    - `GET /v1/social/notifications`
+    - `POST /v1/social/media (multipart → MinIO → attach)`
 - SocialProvisioningModule — saga steps, reusing ProvisionerService machinery
 - Mapping table + SocialIdentityService
 - Rate limiting per user on write endpoints (GTS has internal limits; ours protect the shared admin token quota and give consistent 429 semantics to clients)
@@ -83,11 +83,12 @@ No webhooks exist from GTS to us; Nest learns state changes only through its own
 ## 6. Data Ownership
 
 - Post content lives in GTS's DB (source of truth); Nest stores no copies except projections needed for cross-domain features (e.g., seller-post ↔ product link table `commerce_social_links`).
-- Follow graph: GTS is source of truth. Home timeline fan-out strategy: pull-based reads in v1 (query GTS directly, cache hot timelines in Redis with short TTL) rather than building our own fan-out store — resource-constrained choice, revisit if timeline latency becomes an issue.
+- Follow graph: GTS is the primary source of truth, with relationship edges projected asynchronously into **FalkorDB** via `social.follow.changed` events for multi-hop graph traversals (mutual connections, creator/seller discovery, and feed affinity).
+- Home timeline fan-out strategy: pull-based reads in v1 (query GTS directly, cache hot timelines in **Valkey** with short TTL) rather than building a custom fan-out store — revisit if timeline latency becomes an issue.
 
 ---
 
-## 7. SDK Contract (@superapp/social)
+## 7. SDK Contract (@superapp/domain-social)
 
 ```ts
 interface SocialContract {
