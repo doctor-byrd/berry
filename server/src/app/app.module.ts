@@ -95,6 +95,6 @@ export class AppModule implements NestModule {
   }
   // Apply Middlewares
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestIdMiddleware).forRoutes('*')
+    consumer.apply(RequestIdMiddleware).forRoutes('{*path}');
   }
 }

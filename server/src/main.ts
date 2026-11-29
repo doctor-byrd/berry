@@ -23,7 +23,9 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   // App route prefix
   const globalPrefix = 'api';
-  app.setGlobalPrefix(globalPrefix);
+  app.setGlobalPrefix('api', {
+    exclude: ['v1/{*path}'],
+  });
 
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
