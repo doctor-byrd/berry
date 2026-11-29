@@ -17,6 +17,7 @@ import { JetStreamService } from './jetsream.service';
 import { GraphService } from './graph.service';
 import { EventBusService } from './event-bus.service';
 import { OutboxPollerService } from './outbox-poller.service';
+import { EventCleanupProcessor } from './event-cleanup.processor';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { OutboxPollerService } from './outbox-poller.service';
     BullModule.registerQueue(
       { name: CoreJobActions.SET_CONFIGURATION },
       { name: CoreJobActions.SEND_NOTIFICATION },
+      { name: CoreJobActions.CLEANUP_EVENT_TABLES },
     ),
   ],
   providers: [
@@ -41,6 +43,7 @@ import { OutboxPollerService } from './outbox-poller.service';
     OutboxPollerService,
     ConfigurationProcessor,
     NotificationProcessor,
+    EventCleanupProcessor,
   ],
   exports: [
     EncryptionService,

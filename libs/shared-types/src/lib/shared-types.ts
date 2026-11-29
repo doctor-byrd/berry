@@ -188,3 +188,9 @@ export interface EnqueueEventOptions {
   /** Optional deterministic ID for idempotent outbox writes */
   eventId?: string;
 }
+
+export interface EventCleanupJobData {
+  outboxRetentionDays?: number;
+  processedRetentionDays?: number;
+  batchSize?: number;
+}
