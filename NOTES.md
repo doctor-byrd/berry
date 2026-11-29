@@ -14,6 +14,9 @@ npx nx g @nx/js:library shared-types --directory=libs/shared-types --bundler=non
 
 # Remove library
 # npx nx g @nx/workspace:remove library-name
+
+# Build library
+# npx nx build sdk-core
 ```
 
 Create backend server - NestJS
