@@ -20,7 +20,9 @@ updateGlobalConfig({
 })
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    rawBody: true,
+  });
   // App route prefix
   const globalPrefix = 'api';
   app.setGlobalPrefix('api', {

@@ -426,6 +426,14 @@ OIDC_POST_LOGOUT_REDIRECT_URI=http://localhost:9002/application/o/server/end-ses
 OIDC_SCOPES=openid profile email
 ```
 
+• Go to Directory → Tokens & App passwords → Create:
+	• Identifier: nest-bff-bootstrap
+	• User: akadmin (or a dedicated admin service user)
+	• Intent: API Token
+	• Expiring: Unchecked (for local dev)
+
+Add this token to the `IDENTITY_ADMIN_TOKEN`
+
 ### Commerce
 
 Initialize commerce services, here we are using Vendure

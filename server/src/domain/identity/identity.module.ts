@@ -18,6 +18,8 @@ import { OidcService } from './oidc.service';
 import { IdentityAuthService } from './identity-auth.service';
 import { ProvisioningCoordinatorService } from './provisoning-coordinator.service';
 import { ProvisioningProcessor } from './provisioning.processor';
+import { WebhooksController } from './webhooks.controller';
+import { IdentityBootstrapService } from './identity-bootstrap.service';
 
 @Module({
   imports: [
@@ -34,7 +36,7 @@ import { ProvisioningProcessor } from './provisioning.processor';
       name: IdentityJobActions.PROVISION_USER_SERVICE,
     }),
   ],
-  controllers: [IdentityController],
+  controllers: [IdentityController, WebhooksController],
   providers: [
     JwtStrategy,
     JwtAuthGuard,
@@ -42,6 +44,7 @@ import { ProvisioningProcessor } from './provisioning.processor';
     IdentityAuthService,
     ProvisioningCoordinatorService,
     ProvisioningProcessor,
+    IdentityBootstrapService,
   ],
   exports: [JwtAuthGuard, IdentityAuthService, ProvisioningCoordinatorService],
 })
