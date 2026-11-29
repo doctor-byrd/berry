@@ -1,7 +1,26 @@
 import { Injectable, OnModuleInit, OnApplicationShutdown, Logger } from '@nestjs/common';
-import { connect, NatsConnection, JetStreamClient, JetStreamManager} from 'nats';
+import {
+  connect,
+  NatsConnection,
+  JetStreamClient,
+  JetStreamManager,
+  PubAck,
+  headers,
+} from 'nats';
 import { environment } from '../common/environment';
-import { GeneralAppStreamConfig } from '../common/general';
+import { DomainStreamConfigs } from '../common/general';
+
+const ALLOWED_SUBJECT_PREFIXES = [
+  'app.',
+  'identity.',
+  'provisioning.',
+  'finance.',
+  'commerce.',
+  'communications.',
+  'social.',
+  'miniapp.',
+  'dlq.',
+];
 
 @Injectable()
 export class JetStreamService implements OnModuleInit, OnApplicationShutdown {
@@ -9,69 +28,94 @@ export class JetStreamService implements OnModuleInit, OnApplicationShutdown {
   private natsConnection: NatsConnection;
   private jsClient: JetStreamClient;
   private jsManager: JetStreamManager;
+  private readonly encoder = new TextEncoder();
 
   async onModuleInit() {
     try {
-      // Establish native connection
       this.natsConnection = await connect({
         servers: [environment.NATS_URL],
+        name: 'superapp-bff',
+        maxReconnectAttempts: -1,
+        reconnectTimeWait: 2000,
       });
 
-      // Initialize JetStream contexts
       this.jsClient = this.natsConnection.jetstream();
       this.jsManager = await this.natsConnection.jetstreamManager();
-      
-      this.logger.log('Successfully connected to NATS JetStream.');
 
-      // Programmatically assert the general system stream
-      await this.assertGeneralStream();
+      this.logger.log('Successfully connected to NATS JetStream.');
+      await this.assertDomainStreams();
     } catch (error) {
       this.logger.error('Failed to initialize NATS JetStream connection', error.stack);
       throw error;
     }
   }
 
-  // Declares a multi-purpose, domain-agnostic stream for general persistence
-  private async assertGeneralStream() {
-    try {
-      await this.jsManager.streams.add(GeneralAppStreamConfig);
-      this.logger.log(`General stream "${GeneralAppStreamConfig.name}" verified/created.`);
-    } catch (err) {
-      this.logger.error(`Failed to assert stream "${GeneralAppStreamConfig.name}":`, err.message);
+  /**
+   * Idempotently asserts all platform and domain streams on startup.
+   */
+  private async assertDomainStreams() {
+    for (const cfg of DomainStreamConfigs) {
+      try {
+        await this.jsManager.streams.info(cfg.name);
+        await this.jsManager.streams.update(cfg.name, cfg);
+        this.logger.log(`Stream "${cfg.name}" verified/updated.`);
+      } catch (err) {
+        if (err.message?.includes('stream not found') || err.code === '404') {
+          await this.jsManager.streams.add(cfg);
+          this.logger.log(`Stream "${cfg.name}" created.`);
+        } else {
+          this.logger.error(`Failed to assert stream "${cfg.name}": ${err.message}`);
+        }
+      }
     }
   }
 
-  // Expose the raw JetStream client for custom interactions
   getClient(): JetStreamClient {
     if (!this.jsClient) throw new Error('JetStream client not initialized.');
     return this.jsClient;
   }
 
-  // Expose the manager for administrative modifications
   getManager(): JetStreamManager {
     if (!this.jsManager) throw new Error('JetStream manager not initialized.');
     return this.jsManager;
   }
 
-  // Generic publisher method
-  async publish(subject: string, data: any) {
-    if (!subject.startsWith('app.')) {
-      throw new Error(`Subject "${subject}" must start with "app." prefix to be captured by APP_STREAM.`);
+  /**
+   * Publishes a payload to NATS JetStream with optional Nats-Msg-Id deduplication
+   * and trace correlation headers.
+   */
+  async publish(
+    subject: string,
+    data: unknown,
+    opts?: { msgId?: string; traceId?: string },
+  ): Promise<PubAck> {
+    const isAllowed = ALLOWED_SUBJECT_PREFIXES.some((prefix) =>
+      subject.startsWith(prefix),
+    );
+    if (!isAllowed) {
+      throw new Error(
+        `Subject "${subject}" does not match any configured JetStream stream prefix.`,
+      );
     }
 
     const client = this.getClient();
-    const encoder = new TextEncoder();
-    const payload = encoder.encode(JSON.stringify(data));
+    const payload = this.encoder.encode(JSON.stringify(data));
 
-    // Awaits cluster persistence acknowledgment [2]
-    const ack = await client.publish(subject, payload);
-    return ack;
+    const hdrs = headers();
+    if (opts?.traceId) {
+      hdrs.set('x-request-id', opts.traceId);
+    }
+
+    return client.publish(subject, payload, {
+      msgID: opts?.msgId,
+      headers: opts?.traceId ? hdrs : undefined,
+    });
   }
 
   async onApplicationShutdown() {
     if (this.natsConnection) {
-      this.logger.log('Closing NATS JetStream connection...');
-      await this.natsConnection.close();
+      this.logger.log('Draining and closing NATS JetStream connection...');
+      await this.natsConnection.drain();
     }
   }
 }

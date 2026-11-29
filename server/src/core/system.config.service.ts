@@ -1,25 +1,37 @@
-import { Injectable, NotFoundException, OnApplicationBootstrap, Logger } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  NotFoundException,
+  OnApplicationBootstrap,
+  Logger,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Queue } from 'bullmq';
-import { UpsertSystemConfigDto, SystemConfigResponseDto, SystemConfig, CoreJobActions } from '@project/shared-types';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
+import {
+  UpsertSystemConfigDto,
+  SystemConfigResponseDto,
+  SystemConfig,
+} from '@project/shared-types';
 
 /**
  * Global Operations Configuration Service
- * 
- * Manages runtime variables using a high-performance Cache-Aside strategy backed by the application's core BullMQ Redis connection pool.
+ *
+ * Manages runtime variables using a Cache-Aside strategy backed by
+ * NestJS CacheModule (KeyvRedis -> Valkey).
  */
 @Injectable()
 export class SystemConfigService implements OnApplicationBootstrap {
   private readonly logger = new Logger(SystemConfigService.name);
   private readonly cachePrefix = 'sys_config:';
-  private readonly cacheTtl = 300; // Cache config for 5 minutes (300 seconds)
+  private readonly cacheTtlMs = 300_000; // 5 minutes in milliseconds (cache-manager v6 / Keyv)
 
   constructor(
     @InjectRepository(SystemConfig)
     private readonly configRepository: Repository<SystemConfig>,
-    @InjectQueue(CoreJobActions.SET_CONFIGURATION) private readonly sharedQueue: Queue
+    @Inject(CACHE_MANAGER)
+    private readonly cacheManager: Cache,
   ) {}
 
   /**
@@ -32,7 +44,7 @@ export class SystemConfigService implements OnApplicationBootstrap {
       await this.ensureDefaultConfig(
         'EXAMPLE_CONFIG',
         '0.000000',
-        'Example configuration'
+        'Example configuration',
       );
     } catch (error) {
       this.logger.error('Failed to run system configuration startup seeds', error);
@@ -42,55 +54,59 @@ export class SystemConfigService implements OnApplicationBootstrap {
   /**
    * Internal Helper: Check and seed missing global configurations
    */
-  private async ensureDefaultConfig(key: string, defaultNumericValue: string, description: string): Promise<void> {
+  private async ensureDefaultConfig(
+    key: string,
+    defaultNumericValue: string,
+    description: string,
+  ): Promise<void> {
     const exists = await this.configRepository.findOne({ where: { key } });
     if (!exists) {
       const seedConfig = this.configRepository.create({
         key,
         valueNumeric: defaultNumericValue,
         description,
-        updatedBy: undefined // System initialized
+        updatedBy: undefined, // System initialized
       });
       await this.configRepository.save(seedConfig);
-      this.logger.log(`Successfully seeded system configuration default: [${key} = ${defaultNumericValue}]`);
+      this.logger.log(
+        `Successfully seeded system configuration default: [${key} = ${defaultNumericValue}]`,
+      );
     }
   }
 
   /**
-   * Internal Helper: Retrieve a config value with absolute fast-path caching
+   * Internal Helper: Retrieve a config value with Cache-Aside via CACHE_MANAGER
    */
   private async getCachedConfig(key: string): Promise<SystemConfig | null> {
     const cacheKey = `${this.cachePrefix}${key}`;
-    
-    // Safely retrieve the underlying ioredis client reference from the modern BullMQ backend contract
-    const backend = this.sharedQueue.getBackend() as any;
-    const redis = await backend.client;
 
-    // 1. Try to fetch from Redis fast-path
-    const cachedData = await redis.get(cacheKey);
-    if (cachedData) {
-      return JSON.parse(cachedData) as SystemConfig;
+    // 1. Try to fetch from Valkey fast-path via CacheManager
+    const cachedConfig = await this.cacheManager.get<SystemConfig>(cacheKey);
+    if (cachedConfig) {
+      return cachedConfig;
     }
 
     // 2. Cache miss -> read from primary database
     const config = await this.configRepository.findOne({ where: { key } });
     if (config) {
-      // 3. Populate cache with a 5-minute safety window
-      await redis.set(cacheKey, JSON.stringify(config), 'EX', this.cacheTtl);
+      // 3. Populate cache with a 5-minute TTL (in ms)
+      await this.cacheManager.set(cacheKey, config, this.cacheTtlMs);
     }
 
     return config;
   }
 
   /**
-   * Get a numeric configuration safely as a BigInt string scaled to 6 decimals
+   * Get a numeric configuration safely as a BigInt scaled to 6 decimals
    */
   async getNumericValue(key: string): Promise<bigint> {
     const config = await this.getCachedConfig(key);
     if (!config || !config.valueNumeric) {
-      throw new NotFoundException(`Numeric configuration key '${key}' not found or unconfigured`);
+      throw new NotFoundException(
+        `Numeric configuration key '${key}' not found or unconfigured`,
+      );
     }
-    
+
     // Convert the decimal string straight into its 6-decimal BigInt raw scale.
     const [intPartRaw, decPartRaw = ''] = config.valueNumeric.split('.');
     const intPart = intPartRaw === '' ? '0' : intPartRaw;
@@ -104,7 +120,9 @@ export class SystemConfigService implements OnApplicationBootstrap {
   async getTextValue(key: string): Promise<string> {
     const config = await this.getCachedConfig(key);
     if (!config || !config.valueText) {
-      throw new NotFoundException(`Text configuration key '${key}' not found or unconfigured`);
+      throw new NotFoundException(
+        `Text configuration key '${key}' not found or unconfigured`,
+      );
     }
     return config.valueText;
   }
@@ -112,7 +130,10 @@ export class SystemConfigService implements OnApplicationBootstrap {
   /**
    * Administrative Route: Upsert configuration records and clear corresponding cache lines
    */
-  async upsertConfig(dto: UpsertSystemConfigDto, actorId: string): Promise<SystemConfigResponseDto> {
+  async upsertConfig(
+    dto: UpsertSystemConfigDto,
+    actorId: string,
+  ): Promise<SystemConfigResponseDto> {
     let config = await this.configRepository.findOne({ where: { key: dto.key } });
 
     if (!config) {
@@ -126,11 +147,9 @@ export class SystemConfigService implements OnApplicationBootstrap {
 
     const savedConfig = await this.configRepository.save(config);
 
-    // Cache Eviction Strategy. Purge cached values instantly across container steps
+    // Cache Eviction Strategy: Purge cached values instantly via CacheManager
     const cacheKey = `${this.cachePrefix}${dto.key}`;
-    const backend = this.sharedQueue.getBackend() as any;
-    const redis = await backend.client;
-    await redis.del(cacheKey);
+    await this.cacheManager.del(cacheKey);
 
     return {
       key: savedConfig.key,

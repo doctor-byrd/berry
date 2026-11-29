@@ -552,3 +552,24 @@ export class SocialApiService implements OnModuleInit {
   }
 }
 ```
+
+### Using BFF Event Bus
+```ts
+await this.dataSource.transaction(async (manager) => {
+  const user = manager.create(User, { email, role: UserRoles.USER });
+  await manager.save(user);
+
+  // Committed in the exact same Postgres transaction as the User row
+  await this.eventBus.enqueue(manager, {
+    type: 'identity.user.created',
+    domain: 'identity',
+    aggregateId: user.id,
+    actorId: user.id,
+    traceId: requestId,
+    payload: {
+      userId: user.id,
+      email: user.email,
+    },
+  });
+});
+```

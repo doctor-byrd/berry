@@ -1,7 +1,8 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Job, Queue } from 'bullmq';
-import { InjectQueue } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
+import { Inject, Logger } from '@nestjs/common';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
+import { Job } from 'bullmq';
 import { CoreJobActions } from '@project/shared-types';
 
 @Processor(CoreJobActions.SET_CONFIGURATION)
@@ -10,29 +11,34 @@ export class ConfigurationProcessor extends WorkerHost {
   private readonly cachePrefix = 'sys_config:';
 
   constructor(
-    @InjectQueue(CoreJobActions.SET_CONFIGURATION) private readonly sharedQueue: Queue,
+    @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
   ) {
     super();
   }
 
   /**
-   * Core execution pipeline: Evict cluster configurations instantly across background loops
+   * Evicts cached system configuration entries across pods when triggered
+   * by external workers or administrative background jobs.
    */
   async process(job: Job<{ key: string }>): Promise<void> {
     const { key } = job.data;
-    this.logger.log(`Processing cache eviction event for variable token key: [${key}]`);
+
+    if (!key) {
+      this.logger.warn(`Skipping cache eviction job [${job.id}] with missing key`);
+      return;
+    }
+
+    const cacheKey = `${this.cachePrefix}${key}`;
+    this.logger.log(`Processing cache eviction for system config key: [${cacheKey}]`);
 
     try {
-      const backend = this.sharedQueue.getBackend() as any;
-      const redis = await backend.client;
-      const cacheKey = `${this.cachePrefix}${key}`;
-
-      // Purge corresponding keys across multi-container layout structures instantly
-      await redis.del(cacheKey);
-      
-      this.logger.log(`Cache line eviction completed successfully for system path: [${cacheKey}]`);
+      await this.cacheManager.del(cacheKey);
+      this.logger.log(`Cache eviction completed for: [${cacheKey}]`);
     } catch (error) {
-      this.logger.error(`Failed to handle cluster configuration eviction sync event for key: ${key}`, error);
+      this.logger.error(
+        `Failed to evict system config cache for key [${cacheKey}]`,
+        error instanceof Error ? error.stack : error,
+      );
       throw error;
     }
   }

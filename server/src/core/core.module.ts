@@ -1,6 +1,12 @@
 import { Module } from '@nestjs/common';
-import { User, SystemConfig, CoreJobActions } from '@project/shared-types';
-import { TypeOrmModule } from '@nestjs/typeorm'
+import {
+  User,
+  SystemConfig,
+  CoreJobActions,
+  EventOutbox,
+  EventsProcessed,
+} from '@project/shared-types';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { SystemConfigService } from './system.config.service';
 import { ConfigurationProcessor } from './configuration.processor';
 import { NotificationGateway } from './notification.gateway';
@@ -9,11 +15,21 @@ import { EncryptionService } from './encryption.service';
 import { BullModule } from '@nestjs/bullmq';
 import { JetStreamService } from './jetsream.service';
 import { GraphService } from './graph.service';
+import { EventBusService } from './event-bus.service';
+import { OutboxPollerService } from './outbox-poller.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([User, SystemConfig]),
-    BullModule.registerQueue({ name: CoreJobActions.SET_CONFIGURATION}),
+    TypeOrmModule.forFeature([
+      User,
+      SystemConfig,
+      EventOutbox,
+      EventsProcessed,
+    ]),
+    BullModule.registerQueue(
+      { name: CoreJobActions.SET_CONFIGURATION },
+      { name: CoreJobActions.SEND_NOTIFICATION },
+    ),
   ],
   providers: [
     EncryptionService,
@@ -21,6 +37,8 @@ import { GraphService } from './graph.service';
     JetStreamService,
     GraphService,
     SystemConfigService,
+    EventBusService,
+    OutboxPollerService,
     ConfigurationProcessor,
     NotificationProcessor,
   ],
@@ -29,6 +47,8 @@ import { GraphService } from './graph.service';
     SystemConfigService,
     JetStreamService,
     GraphService,
-  ]
+    EventBusService,
+    BullModule,
+  ],
 })
 export class CoreModule {}

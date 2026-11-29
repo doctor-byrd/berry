@@ -1,5 +1,5 @@
 import { environment } from "./environment";
-import { RetentionPolicy } from 'nats';
+import { RetentionPolicy, StorageType, DiscardPolicy  } from 'nats';
 
 // Database options
 export enum DatabaseOptions {
@@ -73,3 +73,79 @@ export const DevS3Options = {
     SSL: false,
     BUCKET_NAME: 'hub-assets'
 } as const
+
+export const DomainStreamConfigs = [
+  GeneralAppStreamConfig,
+  {
+    name: 'IDENTITY',
+    subjects: ['identity.>'],
+    retention: RetentionPolicy.Limits,
+    storage: StorageType.File,
+    discard: DiscardPolicy.Old,
+    max_msgs: 2_000_000,
+    max_age: 30 * 24 * 60 * 60 * 1_000_000_000, // 30 days in nanoseconds
+  },
+  {
+    name: 'PROVISIONING',
+    subjects: ['provisioning.>'],
+    retention: RetentionPolicy.Limits,
+    storage: StorageType.File,
+    discard: DiscardPolicy.Old,
+    max_msgs: 2_000_000,
+    max_age: 30 * 24 * 60 * 60 * 1_000_000_000,
+  },
+  {
+    name: 'FINANCE',
+    subjects: ['finance.>'],
+    retention: RetentionPolicy.Limits,
+    storage: StorageType.File,
+    discard: DiscardPolicy.Old,
+    max_msgs: 5_000_000,
+    max_age: 90 * 24 * 60 * 60 * 1_000_000_000, // 90 days retention for audit/replay
+  },
+  {
+    name: 'COMMERCE',
+    subjects: ['commerce.>'],
+    retention: RetentionPolicy.Limits,
+    storage: StorageType.File,
+    discard: DiscardPolicy.Old,
+    max_msgs: 5_000_000,
+    max_age: 60 * 24 * 60 * 60 * 1_000_000_000,
+  },
+  {
+    name: 'COMMUNICATIONS',
+    subjects: ['communications.>'],
+    retention: RetentionPolicy.Limits,
+    storage: StorageType.File,
+    discard: DiscardPolicy.Old,
+    max_msgs: 2_000_000,
+    max_age: 14 * 24 * 60 * 60 * 1_000_000_000,
+  },
+  {
+    name: 'SOCIAL',
+    subjects: ['social.>'],
+    retention: RetentionPolicy.Limits,
+    storage: StorageType.File,
+    discard: DiscardPolicy.Old,
+    max_msgs: 5_000_000,
+    max_age: 30 * 24 * 60 * 60 * 1_000_000_000,
+  },
+  {
+    name: 'MINIAPP',
+    subjects: ['miniapp.>'],
+    retention: RetentionPolicy.Limits,
+    storage: StorageType.File,
+    discard: DiscardPolicy.Old,
+    max_msgs: 2_000_000,
+    max_age: 30 * 24 * 60 * 60 * 1_000_000_000,
+  },
+  {
+    name: 'DLQ',
+    subjects: ['dlq.>'],
+    retention: RetentionPolicy.Limits,
+    storage: StorageType.File,
+    discard: DiscardPolicy.Old,
+    max_msgs: 1_000_000,
+    max_age: 90 * 24 * 60 * 60 * 1_000_000_000,
+  },
+];

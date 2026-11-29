@@ -1,5 +1,5 @@
-import { UserRoles, AssetCategory, AssetVisibility } from "./shared-types";
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryColumn, UpdateDateColumn } from "typeorm";
+import { UserRoles, AssetCategory, AssetVisibility, OutboxStatus } from "./shared-types";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryColumn, UpdateDateColumn, Index } from "typeorm";
 
 // ============================================================================
 // BASE ENTITIES
@@ -129,4 +129,73 @@ export class SystemConfig {
 
   @UpdateDateColumn({ type: 'timestamp with time zone' })
   updatedAt!: Date;
+}
+
+// ============================================================================
+// TRANSACTIONAL OUTBOX & CONSUMER IDEMPOTENCY ENTITIES
+// ============================================================================
+
+@Entity({ name: 'event_outbox' })
+@Index('idx_event_outbox_pending_poll', ['status', 'nextAttemptAt', 'createdAt'])
+export class EventOutbox {
+  @PrimaryColumn({ type: 'uuid' })
+  id!: string;
+
+  @Column({ name: 'subject', type: 'varchar', length: 150 })
+  subject!: string;
+
+  @Column({ name: 'domain', type: 'varchar', length: 50 })
+  domain!: string;
+
+  @Column({ name: 'aggregate_id', type: 'varchar', length: 150 })
+  aggregateId!: string;
+
+  @Column({ name: 'envelope', type: 'jsonb' })
+  envelope!: Record<string, unknown>;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: OutboxStatus,
+    default: OutboxStatus.PENDING,
+  })
+  status!: OutboxStatus;
+
+  @Column({ name: 'attempts', type: 'int', default: 0 })
+  attempts!: number;
+
+  @Column({ name: 'last_error', type: 'text', nullable: true })
+  lastError?: string | null;
+
+  @Column({
+    name: 'next_attempt_at',
+    type: 'timestamp with time zone',
+    default: () => 'NOW()',
+  })
+  nextAttemptAt!: Date;
+
+  @CreateDateColumn({ name: 'created_at', type: 'timestamp with time zone' })
+  createdAt!: Date;
+
+  @Column({ name: 'published_at', type: 'timestamp with time zone', nullable: true })
+  publishedAt?: Date | null;
+}
+
+@Entity({ name: 'events_processed' })
+@Index('idx_events_processed_consumer_event', ['consumerGroup', 'eventId'], { unique: true })
+export class EventsProcessed {
+  @PrimaryColumn({ type: 'uuid', default: () => 'gen_random_uuid()' })
+  id!: string;
+
+  @Column({ name: 'consumer_group', type: 'varchar', length: 120 })
+  consumerGroup!: string;
+
+  @Column({ name: 'event_id', type: 'uuid' })
+  eventId!: string;
+
+  @Column({ name: 'subject', type: 'varchar', length: 150 })
+  subject!: string;
+
+  @CreateDateColumn({ name: 'processed_at', type: 'timestamp with time zone' })
+  processedAt!: Date;
 }
