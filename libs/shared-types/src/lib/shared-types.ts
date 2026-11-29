@@ -13,7 +13,59 @@ export enum CoreJobActions {
   SEND_NOTIFICATION = 'send-notification',
   SEND_EMAIL = 'send-email',
   SET_CONFIGURATION = 'set-configuration',
+  SEND_PUSH_NOTIFICATION = 'send-push-notification', // FCM / APNs / VoIP push delivery (from Communications addendum)
+  CLEANUP_EVENT_TABLES = 'cleanup-event-tables',     // Scheduled purge of old PUBLISHED event_outbox & events_processed rows
+  DEAD_LETTER_ALERT = 'dead-letter-alert',           // Ops alerting / webhook dispatch when dlq.* receives an exhausted event
 }
+
+/**
+ * Identity domain background jobs (Identity.md §5 & §6).
+ */
+export enum IdentityJobActions {
+  PROVISION_USER_SERVICE = 'identity:provision-user-service', // Per-downstream-service account creation with backoff
+  EXECUTE_USER_DELETION = 'identity:execute-user-deletion',   // 30-day delayed grace-period cascade deletion
+}
+
+/**
+ * Finance domain background jobs (Finance.md §4, §5, §6 & Commerce.md §6).
+ */
+export enum FinanceJobActions {
+  EXPIRE_PAYMENT_INTENT = 'finance:expire-payment-intent',         // Delayed job expiring unpaid QR/invoice intents
+  SWEEP_STALE_RESERVATIONS = 'finance:sweep-stale-reservations',   // Reconciles authorized-but-unplaced order holds
+  RECONCILE_LEDGER = 'finance:reconcile-ledger',                   // Scheduled Blnk <-> FireFly chain balance diff loop
+  EXECUTE_WITHDRAWAL = 'finance:execute-withdrawal',               // Async FireFly on-chain payout execution
+}
+
+/**
+ * Commerce domain background jobs (Commerce.md §3, §6, §7).
+ */
+export enum CommerceJobActions {
+  PROVISION_SELLER_CHANNEL = 'commerce:provision-seller-channel', // Vendure Channel + root Collection creation
+  RELEASE_SELLER_PAYOUT = 'commerce:release-seller-payout',       // Delayed D+1 payout trigger after order.fulfilled
+  PURGE_DELETED_SELLER = 'commerce:purge-deleted-seller',         // Post-grace-period hard purge of disabled seller
+}
+
+/**
+ * Communications domain background jobs (Communications.md §5 & §6).
+ */
+export enum CommunicationsJobActions {
+  PROCESS_MEDIA_EGRESS = 'communications:process-media-egress', // LiveKit recording export verification to MinIO
+}
+
+/**
+ * Social domain background jobs (Social.md §3 & §6).
+ */
+export enum SocialJobActions {
+  PURGE_DEACTIVATED_ACCOUNT = 'social:purge-deactivated-account', // Post-grace-period GoToSocial & FalkorDB cleanup
+}
+
+/**
+ * Mini App domain background jobs (Mini-App.md §2 & §7).
+ */
+export enum MiniAppJobActions {
+  VALIDATE_BUNDLE = 'miniapp:validate-bundle', // Async static security & CVE scan on uploaded bundle.zip
+}
+
 
 /**
  * Session payload attached to the request after successful
