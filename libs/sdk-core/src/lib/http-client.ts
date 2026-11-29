@@ -176,14 +176,16 @@ export class HttpClient {
 
     // Unwrap BFF ApiResult<T> envelope if present
     if (this.isApiResult(rawJson)) {
-      if (!rawJson.ok) {
+      if (rawJson.ok === false && 'error' in rawJson) {
         throw new SdkError({
           ...rawJson.error,
           status: rawJson.error.status ?? response.status,
           requestId: rawJson.error.requestId ?? serverRequestId,
         });
       }
-      return this.validatePayload(rawJson.data, options.schema, serverRequestId);
+      if (rawJson.ok === true && 'data' in rawJson) {
+        return this.validatePayload(rawJson.data, options.schema, serverRequestId);
+      }
     }
 
     if (!response.ok) {

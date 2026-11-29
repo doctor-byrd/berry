@@ -1,6 +1,6 @@
 import KeyvRedis from '@keyv/redis';
 import { APP_GUARD } from '@nestjs/core';
-import { Logger, Module, NestModule } from '@nestjs/common';
+import { Logger, Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { CacheModule } from '@nestjs/cache-manager';
@@ -12,13 +12,13 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { DataSource } from 'typeorm';
-import { CoreJobActions } from '@project/shared-types';
 import { environment } from '../common/environment';
 import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
 import { CoreModule } from '../core/core.module';
 import { StorageModule } from '../storage/storage.module';
 import { CacheTTLDefaultOptions, DatabaseOptions, RateLimitDefaultOptions } from '../common/general';
+import { RequestIdMiddleware } from '../bff';
 
 @Module({
   imports: [
@@ -58,15 +58,6 @@ import { CacheTTLDefaultOptions, DatabaseOptions, RateLimitDefaultOptions } from
       inject: [ConfigService],
       useFactory: getBullConfig,
     }),
-    BullModule.registerQueue({
-      name: CoreJobActions.SEND_EMAIL,
-    }),
-    BullModule.registerQueue({
-      name: CoreJobActions.SEND_NOTIFICATION,
-    }),
-    BullModule.registerQueue({
-      name: CoreJobActions.SET_CONFIGURATION,
-    }),
     // Database Module & Configurations
     TypeOrmModule.forRoot({
       type: DatabaseOptions.DATABASE_TYPE,
@@ -102,5 +93,8 @@ export class AppModule implements NestModule {
   constructor(private dataSource: DataSource) {
     Logger.log(`Successfully connected to ${dataSource.driver.database} current environment is ${environment.ENVIRONMENT}`);
   }
-  configure() {}
+  // Apply Middlewares
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(RequestIdMiddleware).forRoutes('*')
+  }
 }
