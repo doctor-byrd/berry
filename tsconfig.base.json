@@ -22,7 +22,17 @@
     "noImplicitReturns": true,
     "noImplicitAny": false,
     "paths": {
-      "@project/shared-types": ["./libs/shared-types/src/index.ts"]
+      "@project/shared-types": ["./libs/shared-types/src/index.ts"],
+      "@project/sdk-core": ["./libs/sdk-core/src/index.ts"],
+      "@project/domain-identity": ["./libs/domain/identity/src/index.ts"],
+      "@project/domain-finance": ["./libs/domain/finance/src/index.ts"],
+      "@project/domain-commerce": ["./libs/domain/commerce/src/index.ts"],
+      "@project/domain-communications": [
+        "./libs/domain/communications/src/index.ts"
+      ],
+      "@project/domain-social": ["./libs/domain/social/src/index.ts"],
+      "@project/miniapp-sdk": ["./libs/miniapp-sdk/src/index.ts"],
+      "@project/platform-sdk": ["./libs/platform-sdk/src/index.ts"]
     }
   },
   "exclude": ["node_modules", "tmp"]
