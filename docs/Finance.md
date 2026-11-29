@@ -291,3 +291,27 @@ timeout-release. Refunds = new opposite-direction ledger entries (never deletion
 
 Each phase lands behind feature flags in the BFF so the mobile SDK can ship ahead of
 downstream readiness (contract returns `not_provisioned` gracefully).
+
+## Addendum: Resolved Architectural Decisions (v1)
+
+The following decisions resolve the initial open questions for the Finance domain, maintaining an **internal-first Blnk ledger**, strict **v1 pragmatism**, and clean regulatory and operational boundaries:
+
+1. **Non-Custodial / Self-Custody Mode**
+   - **Decision:** Keep v1 **100% platform-custodial** (FireFly treasury/deposit accounts + Blnk internal ledger) and defer self-custody wallets until post-v1.
+   - **Rationale:** Zero-gas internal transfers, instant QR merchant checkouts, and atomic `reserve → capture → release` Commerce escrow depend on Blnk controlling internal ledger balances without requiring users to manage seed phrases or native gas tokens. Future non-custodial support can be added by extending `FinanceContract` and `finance_wallets` with a `walletType` discriminator (`custodial` vs. `external`) without breaking existing clients.
+   - **Revisit Trigger:** Strong demand from Web3-native user segments or expansion into jurisdictions where custodial holding triggers prohibitive licensing.
+
+2. **Multi-Asset Scope Beyond the Stablecoin Allowlist**
+   - **Decision:** Launch v1 with **one single USD-pegged stablecoin** (e.g., USDC) on one primary EVM network (Besu in dev, single target EVM in production), while preserving explicit `currency` fields across all database tables, ledger refs, and SDK DTOs.
+   - **Rationale:** Supporting multiple stablecoins or volatile crypto assets in v1 introduces cross-currency FX complexity during Commerce checkout, fragments treasury liquidity, and complicates on-chain reconciliation. Keeping the `currency` column schema-ready allows adding additional allowlisted stablecoins in P2/v2 via configuration rather than schema migrations.
+   - **Revisit Trigger:** Regional expansion into non-USD markets or merchant demand to accept multiple stablecoins with automated FX routing.
+
+3. **Fiat Off-Ramp Integration**
+   - **Decision:** Defer direct fiat bank/card off-ramps from the core Finance domain in v1. Support **on-chain stablecoin withdrawals** (`POST /v1/finance/withdrawals`) natively, and enable regional fiat on/off-ramp partners to integrate as third-party **Mini Apps** via scoped Finance permissions (`finance:transfer:write`).
+   - **Rationale:** Direct banking rails (ACH, SEPA, local payment networks) require jurisdiction-specific banking partnerships and introduce fiat chargeback risk that conflicts with irreversible stablecoin settlement. Delegating local fiat ramps to sandboxed Mini Apps keeps the core Finance domain pure and globally portable.
+   - **Revisit Trigger:** High user concentration in a single target jurisdiction justifying direct banking rail integration.
+
+4. **Regulatory & KYC Tiering per Jurisdiction**
+   - **Decision:** Enforce a **configuration-driven 3-tier KYC policy** (`Tier 0`: unverified/low-limit internal use, `Tier 1`: verified individual with standard P2P/Commerce/withdrawal limits, `Tier 2`: enhanced KYC/merchant KYB with elevated limits) at the BFF layer using **Authentik user attributes** (embedded in Nest-signed JWT claims) paired with **Valkey atomic velocity counters**.
+   - **Rationale:** Decouples KYC provider orchestration (handled via Identity/Authentik) from ledger execution in Blnk, allowing sub-millisecond BFF guard enforcement and dynamic per-jurisdiction transaction limits without hardcoding compliance rules into the ledger.
+   - **Note on Analytics:** Financial volume reporting and compliance BI dashboards will be handled centrally via **Apache SeaTunnel and Apache Doris** (out of scope for the current v1 implementation).

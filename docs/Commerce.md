@@ -258,3 +258,25 @@ pagination — identical conventions to the other domain libs.
 Success criteria for v1: two sellers onboarded via events, buyer completes purchase with
 stablecoin wallet balance, ledger shows correct commission split, zero Vendure GraphQL
 exposed to the client.
+
+## Addendum: Resolved Architectural Decisions (v1)
+
+The following decisions resolve the initial open questions for the Commerce domain, aligning with **v1 pragmatism**, the **Channel = Seller** tenancy model, and strict isolation of transactional vs. analytical workloads:
+
+1. **Multi-Seller Single-Cart ("Split Orders") UX**
+   - **Decision:** Enforce **single-seller checkout per transaction** in v1. The mobile app groups global cart items by seller storefront with individual checkout actions per seller. Add an optional, nullable `checkout_group_id` (UUID) column to the BFF order mapping table now to allow grouping sequential checkouts into a unified receipt view later without schema migrations.
+   - **Rationale:** Keeping checkout 1:1 with a Vendure Channel preserves a simple, atomic `reserve → capture → release` Finance saga and avoids multi-intent distributed rollback complexity in v1.
+   - **Revisit Trigger:** Conversion telemetry showing significant buyer drop-off on multi-seller carts.
+
+2. **Seller Self-Service Analytics & Platform Reporting**
+   - **Decision:** Exclude behavioral telemetry (product views, impression funnels, conversion tracking) and custom analytics endpoints from the v1 Commerce domain. Sellers receive operational order lists and payout/commission summaries derived from existing transactional tables. All cross-domain analytics and seller BI dashboards will be handled centrally by **Apache SeaTunnel and Apache Doris** (explicitly out of scope for the current v1 implementation).
+   - **Rationale:** Keeping Commerce strictly focused on transactional workflows avoids high-volume analytical write contention on the shared Supabase Postgres instance and prevents premature analytics schema duplication across domains.
+
+3. **Search Quality**
+   - **Decision:** Use **Vendure's built-in database search (`DefaultSearchPlugin`)** paired with short-TTL **Valkey caching** on browse endpoints in v1; defer external search engines (e.g., Meilisearch, OpenSearch). If per-channel browse fan-out latency grows as seller count increases, introduce a lightweight BFF `commerce_product_index` read-model table in Postgres updated via NATS events before adding new search infrastructure.
+   - **Rationale:** Avoids deploying and operating an additional stateful search cluster in Kubernetes while keeping v1 catalog queries fast.
+   - **Revisit Trigger:** Catalog size exceeding ~10,000 SKUs, strong demand for typo-tolerant search, or browse latency exceeding 200ms p95.
+
+4. **Dispute & Return Resolution**
+   - **Decision:** Handle returns and disputes via an asynchronous BFF workflow (`POST /v1/commerce/orders/:id/return`) backed by a `commerce_disputes` table and admin-triggered refunds. Link dispute status updates and evidence messages directly to the existing buyer-seller **`comm_room`** in the Communications domain rather than building a standalone dispute UI in v1.
+   - **Rationale:** Reuses existing Communications infrastructure and Finance reverse-transfer primitives to maintain a complete audit trail with minimal v1 UI scope.

@@ -117,15 +117,26 @@ Types are rail-agnostic (no ActivityPub JSON in client types); pagination normal
 
 ---
 
-## 9. Open Items / Risks
 
-- GTS version pinning: upgrade cadence tied to contract tests against staging instance (CI job spins up GTS, runs SocialContract suite).
-- If product later wants any read-heavy feature (trending, search analytics), we add event-driven projections into Postgres rather than querying GTS ad hoc.
-
----
-
-## 10. Roadmap
+## 9. Roadmap
 
 - P0: provisioning saga step + mapping table; profile read/write vertical slice (getProfile, createPost, home timeline) behind SDK contract.
 - P1: follows, notifications, media uploads, hashtag/local timelines; rate limiting; CI contract test against staging GTS.
 - P2: seller↔social integration (Commerce deep links in posts), timeline caching layer, projection tables for trending/analytics; revisit federation posture only if product direction changes.
+
+## Addendum: Resolved Architectural Decisions (v1)
+
+The following decisions resolve the initial open questions for the Social domain, ensuring **GoToSocial** remains an isolated, reliable internal social engine while leveraging the shared platform substrate for discovery and analytics:
+
+1. **GoToSocial Version Pinning & Upgrade Cadence**
+   - **Decision:** Pin GoToSocial in Kubernetes manifests using **exact semantic tags + SHA256 image digests** (never `:latest` or floating tags). All version bumps must pass an automated CI gatekeeper suite that spins up an ephemeral GoToSocial instance and validates full conformance against `SocialContract` (`getProfile`, `createPost`, `listTimelines`, `follow`, `uploadMedia`).
+   - **Rationale:** Because the Nest BFF proxies user operations through GoToSocial's internal REST API using a single system admin token, strict contract verification prevents upstream pagination, header, or payload changes from breaking mobile clients.
+
+2. **Read-Heavy Features (Trending, Discovery) & Platform Analytics**
+   - **Decision:** Never execute ad-hoc analytical or trending queries directly against GoToSocial's API or database. For lightweight v1/P1 in-app discovery, use **FalkorDB** (via `social.follow.changed` and `commerce.order.placed` projections) for creator/seller recommendations and **Valkey sorted sets** (time-decayed counters updated by NATS events) for real-time trending hashtags. Full-text post search is deferred beyond v1. All historical engagement analytics and creator performance dashboards will be handled centrally by **Apache SeaTunnel and Apache Doris** (explicitly out of scope for the current v1 implementation).
+   - **Rationale:** Protects GoToSocial and the shared Supabase Postgres instance from heavy read/aggregation contention while keeping the Social domain focused on core social interactions.
+
+3. **ActivityPub Federation Posture**
+   - **Decision:** Keep federation **strictly disabled** throughout v1 (`GTS_FEDERATION_ALLOWED_DOMAINS=""`, closed public registration, and Kubernetes `NetworkPolicy` rules blocking external ActivityPub ingress/egress), enforced via an automated CI configuration check.
+   - **Rationale:** Prevents external Fediverse moderation liabilities, unauthenticated inbound traffic spikes, and remote media storage bloat on MinIO while preserving the architectural option to enable allowlisted partner federation in the future without schema changes.
+   - **Revisit Trigger:** Domestic network maturity paired with automated content moderation pipelines and an explicit product strategy for allowlisted ecosystem interoperability.

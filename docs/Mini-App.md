@@ -399,11 +399,27 @@ export interface MiniAppSDK {
 
 ---
 
-### Open Decisions
+## Addendum: Resolved Architectural Decisions (v1)
 
-1. **Bundle Storage**: Should bundles be stored in MinIO (consistent with other domains) or a dedicated CDN for faster global distribution?
-2. **Code Signing**: Should the platform require Mini Apps to be code-signed (to prevent tampering after approval)?
-3. **Revenue Model**: Will the platform take a commission from Mini App transactions (e.g., in-app purchases)? If so, how is this integrated with the Finance domain?
-4. **Analytics**: Should the platform provide analytics to Mini App developers (e.g., user engagement, error rates)? If so, how is this data collected and stored?
-5. **Offline Support**: Should Mini Apps support offline mode (caching data locally)? If so, how is this synchronized when the user comes back online?
+The following decisions resolve the initial open questions for the Mini App domain, ensuring **WebView supply-chain integrity**, seamless reuse of **Finance** payment primitives, and strict **v1 pragmatism**:
 
+1. **Bundle Storage & Distribution**
+   - **Decision:** Store approved Mini App bundles canonically in **MinIO** (`miniapp-bundles/{appId}/{version}/bundle.zip`) and serve them with immutable cache headers (`Cache-Control: public, max-age=31536000, immutable`) fronted by an HTTP caching proxy (e.g., Nginx/CDN edge cache).
+   - **Rationale:** Because published versions (`1.0.0`, `1.0.1`) are immutable, edge caching eliminates repeated MinIO reads without requiring a separate CDN storage pipeline in v1.
+   - **Revisit Trigger:** Concurrent bundle download traffic saturating MinIO bandwidth during viral Mini App launches.
+
+2. **Code Signing & Bundle Integrity**
+   - **Decision:** Enforce **platform-side SHA-256 digesting and Ed25519 manifest signing** at bundle approval time, storing `sha256_hash` and `manifest_signature` in `miniapp_versions`. Before extracting or loading any downloaded or locally cached bundle into an Ionic Portal, the native Capacitor bridge verifies both the SHA-256 hash and the platform signature, aborting launch on any mismatch.
+   - **Rationale:** Protects users against bundle tampering in transit or on the device filesystem without imposing complex PGP/X.509 certificate management overhead on third-party developers in v1.
+
+3. **Revenue Model & Platform Commission**
+   - **Decision:** Reuse the **Finance domain's merchant payment intent and Blnk commission-split model** (`Commerce.md §6–7`). Monetized Mini App developers register as `merchant` payees in Finance with a configured `commission_rate` on `miniapp_registry`. When a Mini App initiates a payment intent, Finance automatically splits captured funds between `platform_commission` and `merchant_balance:{developerId}`. All payment calls originating from a Mini App must trigger a **mandatory native OS confirmation sheet** (biometric/PIN) before the bridge proxies the request to the BFF.
+   - **Rationale:** Avoids building a duplicate billing engine while guaranteeing explicit user consent on every financial transaction inside third-party WebViews.
+
+4. **Developer Analytics & Telemetry**
+   - **Decision:** Exclude developer analytics dashboards and telemetry ingestion from the v1 Mini App domain. All Mini App usage metrics (launches, active sessions, SDK error rates, transaction volume) will be aggregated centrally via **Apache SeaTunnel and Apache Doris** (explicitly out of scope for the current v1 implementation).
+   - **Rationale:** Prevents high-volume telemetry writes from impacting transactional Supabase Postgres performance and keeps cross-domain analytics unified in Doris.
+
+5. **Offline Support**
+   - **Decision:** Support **static bundle asset caching only** on the mobile device (allowing previously downloaded Mini Apps to boot instantaneously), while failing fast with a normalized `NETWORK_OFFLINE` error on `@superapp/miniapp-sdk` bridge calls when offline.
+   - **Rationale:** Avoids complex bidirectional offline state synchronization and conflict resolution across sandboxed third-party WebViews, particularly around scoped JWT expiration and authoritative Finance/Commerce state.

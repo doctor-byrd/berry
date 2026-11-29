@@ -160,7 +160,20 @@ Deliberately absent: Raw XMPP stanzas or WebRTC SDP handling. The SDK provides t
 
 ---
 
-### Open Decisions
-1. **Message History**: Relying purely on ejabberd MAM is efficient, but does the business require a Postgres-backed search index for compliance/eDiscovery in v1, or is client-side MAM fetching sufficient?
-2. **Push Notifications**: Should the Communications domain own the Firebase Cloud Messaging (FCM) / APNs integration for offline message alerts, or does that belong in a dedicated "Notifications" service/domain?
-3. **End-to-End Encryption (E2EE)**: v1 assumes transport-level encryption (TLS) and server-side trust (standard XMPP/LiveKit). If E2EE (e.g., Signal Protocol) is a v1 requirement, the mobile app must handle encryption *before* sending to ejabberd, which changes the MAM and search dynamics significantly.
+## Addendum: Resolved Architectural Decisions (v1)
+
+The following decisions resolve the initial open questions for the Communications domain, prioritizing **v1 pragmatism**, shared Postgres IOPS preservation, and seamless cross-domain event integration:
+
+1. **Message History & Search (Client-Side MAM Only)**
+   - **Decision:** Rely exclusively on **ejabberd MAM (XEP-0313)** fetched directly by the mobile client for message history in v1. Do not mirror message bodies into Postgres or deploy an external search engine (e.g., Meilisearch) in v1.
+   - **Rationale:** Mirroring high-volume chat messages into the shared Supabase Postgres instance creates unnecessary write amplification and risks starving Finance and Commerce of IOPS. Lightweight room previews and unread counts are already covered by `comm_message_metadata`.
+   - **Revisit Trigger:** Regulatory eDiscovery mandates or strong user demand for cross-room global keyword search (targeted for P2+).
+
+2. **Push Notifications (Shared Platform `NotificationsModule`)**
+   - **Decision:** Centralize FCM and APNs (including VoIP push) delivery in a **shared platform `NotificationsModule`** (in `server/src/notifications`) driven by NATS JetStream events, rather than coupling push infrastructure to the Communications domain.
+   - **Rationale:** Finance (`finance.deposit.credited`, `finance.transfer.completed`), Commerce (`commerce.order.placed`), Social (`social.follow.changed`), and Communications (offline XMPP via `mod_push` and incoming LiveKit calls) all require push delivery. A single event-driven consumer avoids duplicating device token registries, retry queues, and provider credentials across domains.
+
+3. **End-to-End Encryption (TLS + Server-Side Trust)**
+   - **Decision:** Defer client-side E2EE (e.g., Signal Protocol / OMEMO) in v1. Rely on **TLS in transit** and **server-side trust** with strict BFF room-membership authorization.
+   - **Rationale:** Full E2EE breaks core super-app workflows—specifically BFF-injected system messages (payment receipts, order status updates), commerce dispute auditing, and LiveKit server-side egress recordings—while introducing heavy multi-device key synchronization complexity on mobile.
+   - **Revisit Trigger:** Product requirement for opt-in, 1:1 "Secret Chats" in a future release without altering standard commerce/group room behavior.
