@@ -1,4 +1,4 @@
-import { UserRoles, AssetCategory, AssetVisibility, OutboxStatus } from "./shared-types";
+import { UserRoles, AssetCategory, AssetVisibility, OutboxStatus, AccountStatus, DownstreamService, ProvisioningStepState } from "./shared-types";
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryColumn, UpdateDateColumn, Index } from "typeorm";
 
 // ============================================================================
@@ -41,30 +41,134 @@ export abstract class ImmutableBaseEntity {
 
 @Entity({ name: 'users' })
 export class User extends BaseEntity {
+  @Column({ name: 'authentik_sub', type: 'varchar', length: 255, unique: true })
+  authentikSub!: string;
 
-    @Column({ name: 'email', type: 'varchar', length: 100, unique: true, nullable: false })
-    email: string;
+  @Column({ name: 'email', type: 'varchar', length: 150, unique: true })
+  email!: string;
 
-    @Column({ name: 'password_hash', type: 'varchar', length: 250, nullable: true })
-    passwordHash: string | null;
+  @Column({ name: 'display_name', type: 'varchar', length: 120, nullable: true })
+  displayName!: string | null;
 
-    @Column({
-        name: 'role',
-        type: 'enum',
-        enum: UserRoles,
-        default: UserRoles.USER,
-    })
-    role: UserRoles;
+  @Column({
+    name: 'role',
+    type: 'enum',
+    enum: UserRoles,
+    default: UserRoles.USER,
+  })
+  role!: UserRoles;
 
-    @Column({ name: 'external_id', type: 'varchar', length: 255, unique: true, nullable: true })
-    externalId: string | null;
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: AccountStatus,
+    default: AccountStatus.PROVISIONING,
+  })
+  status!: AccountStatus;
 
-    @Column({ name: 'reset_token', type: 'varchar', length: 255, nullable: true })
-    resetToken: string | null;
+  /** KYC compliance tier (0 = unverified, 1 = verified individual, 2 = enhanced/merchant) */
+  @Column({ name: 'kyc_tier', type: 'int', default: 0 })
+  kycTier!: number;
+}
 
-    @Column({ name: 'reset_token_expires_at', type: 'timestamp', nullable: true })
-    resetTokenExpiresAt: Date | null;
+@Entity({ name: 'user_external_accounts' })
+@Index('uq_user_external_account_user_svc', ['userId', 'service'], { unique: true })
+@Index('uq_user_external_account_svc_ext', ['service', 'externalId'], { unique: true })
+export class UserExternalAccount extends BaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
 
+  @Column({
+    name: 'service',
+    type: 'enum',
+    enum: DownstreamService,
+  })
+  service!: DownstreamService;
+
+  @Column({ name: 'external_id', type: 'varchar', length: 255 })
+  externalId!: string;
+
+  @Column({ name: 'metadata', type: 'jsonb', nullable: true })
+  metadata?: Record<string, unknown> | null;
+
+  @Column({ name: 'status', type: 'varchar', length: 40, default: 'active' })
+  status!: string;
+
+  @Column({ name: 'provisioned_at', type: 'timestamp with time zone', default: () => 'NOW()' })
+  provisionedAt!: Date;
+}
+
+@Entity({ name: 'user_provisionings' })
+@Index('uq_user_provisioning_user_svc', ['userId', 'service'], { unique: true })
+export class UserProvisioning extends ImmutableBaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  @Column({
+    name: 'service',
+    type: 'enum',
+    enum: DownstreamService,
+  })
+  service!: DownstreamService;
+
+  @Column({
+    name: 'state',
+    type: 'enum',
+    enum: ProvisioningStepState,
+    default: ProvisioningStepState.PENDING,
+  })
+  state!: ProvisioningStepState;
+
+  @Column({ name: 'attempts', type: 'int', default: 0 })
+  attempts!: number;
+
+  @Column({ name: 'last_error', type: 'text', nullable: true })
+  lastError?: string | null;
+}
+
+@Entity({ name: 'auth_sessions' })
+@Index('idx_auth_sessions_user_id', ['userId'])
+@Index('idx_auth_sessions_family_id', ['familyId'])
+export class AuthSession extends ImmutableBaseEntity {
+  @Column({ name: 'family_id', type: 'uuid' })
+  familyId!: string;
+
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  @Column({ name: 'hashed_refresh_token', type: 'varchar', length: 255, unique: true })
+  hashedRefreshToken!: string;
+
+  @Column({ name: 'authentik_tokens_encrypted', type: 'text', nullable: true })
+  authentikTokensEncrypted?: string | null;
+
+  @Column({ name: 'expires_at', type: 'timestamp with time zone' })
+  expiresAt!: Date;
+
+  @Column({ name: 'revoked_at', type: 'timestamp with time zone', nullable: true })
+  revokedAt?: Date | null;
+}
+
+@Entity({ name: 'webhook_inbox' })
+@Index('uq_webhook_inbox_provider_event', ['provider', 'externalEventId'], { unique: true })
+export class WebhookInbox {
+  @PrimaryColumn({ type: 'uuid', default: () => 'gen_random_uuid()' })
+  id!: string;
+
+  @Column({ name: 'provider', type: 'varchar', length: 60 })
+  provider!: string;
+
+  @Column({ name: 'external_event_id', type: 'varchar', length: 255 })
+  externalEventId!: string;
+
+  @Column({ name: 'event_type', type: 'varchar', length: 120 })
+  eventType!: string;
+
+  @Column({ name: 'payload', type: 'jsonb' })
+  payload!: Record<string, unknown>;
+
+  @CreateDateColumn({ name: 'received_at', type: 'timestamp with time zone' })
+  receivedAt!: Date;
 }
 
 @Entity({ name: 'asset_metadata' })

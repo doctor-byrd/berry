@@ -4,9 +4,49 @@ export function sharedTypes(): string {
 
 export enum UserRoles {
   USER = 'user',
+  SELLER = 'seller',
   ADMIN = 'admin',
 }
 
+export enum AccountStatus {
+  PROVISIONING = 'provisioning',
+  ACTIVE = 'active',
+  SUSPENDED = 'suspended',
+  DELETED_PENDING = 'deleted_pending',
+  DELETED = 'deleted',
+}
+
+
+export enum DownstreamService {
+  VENDURE = 'vendure',
+  BLNK = 'blnk',
+  FIREFLY = 'firefly',
+  GOTOSOCIAL = 'gotosocial',
+  EJABBERD = 'ejabberd',
+  LIVEKIT = 'livekit',
+  FALKORDB = 'falkordb',
+}
+
+export enum ProvisioningStepState {
+  PENDING = 'pending',
+  RUNNING = 'running',
+  SUCCEEDED = 'succeeded',
+  FAILED = 'failed',
+  BLOCKED = 'blocked',
+}
+
+/**
+ * Verified principal attached to `req.user` by JwtAuthGuard (Nest-signed JWT).
+ */
+export interface AuthenticatedUser {
+  userId: string;
+  sessionId: string;
+  role: UserRoles;
+  kycTier: number;
+  scopes: string[];
+  /** Present when request originates from a Mini App scoped JWT */
+  miniAppId?: string;
+}
 
 // Define core job actions
 export enum CoreJobActions {

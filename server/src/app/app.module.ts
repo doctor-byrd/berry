@@ -14,8 +14,6 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { DataSource } from 'typeorm';
 import { environment } from '../common/environment';
-import { AuthModule } from '../auth/auth.module';
-import { UsersModule } from '../users/users.module';
 import { CoreModule } from '../core/core.module';
 import { StorageModule } from '../storage/storage.module';
 import { CacheTTLDefaultOptions, DatabaseOptions, JWT_EXPIRY_OPTIONS, RateLimitDefaultOptions } from '../common/general';
@@ -80,8 +78,6 @@ import { RequestIdMiddleware } from '../bff';
       limit: RateLimitDefaultOptions.LIMIT,
     }]),
     // Feature Modules & Configurations
-    UsersModule,
-    AuthModule,
     CoreModule,
     StorageModule,
   ],
