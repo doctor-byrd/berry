@@ -4,6 +4,7 @@ import { Logger, Module, NestModule, MiddlewareConsumer } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { CacheModule } from '@nestjs/cache-manager';
+import { JwtModule } from '@nestjs/jwt';
 import { BullModule } from '@nestjs/bullmq';
 import { ConfigModule } from '@nestjs/config';
 import { ConfigService } from '@nestjs/config';
@@ -17,7 +18,7 @@ import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from '../users/users.module';
 import { CoreModule } from '../core/core.module';
 import { StorageModule } from '../storage/storage.module';
-import { CacheTTLDefaultOptions, DatabaseOptions, RateLimitDefaultOptions } from '../common/general';
+import { CacheTTLDefaultOptions, DatabaseOptions, JWT_EXPIRY_OPTIONS, RateLimitDefaultOptions } from '../common/general';
 import { RequestIdMiddleware } from '../bff';
 
 @Module({
@@ -67,6 +68,12 @@ import { RequestIdMiddleware } from '../bff';
       synchronize: environment.ENVIRONMENT === "development" ? true : false, 
     }),
     // General Server Modules & Configurations
+    ConfigModule.forRoot({ isGlobal: true }),
+    JwtModule.register({
+      global: true,
+      secret: environment.JWT_SECRET,
+      signOptions: { expiresIn: JWT_EXPIRY_OPTIONS.FIFTEEN_MINUTES },
+    }),
     ThrottlerModule.forRoot([{
       name: 'default',
       ttl: RateLimitDefaultOptions.ONE_MINUTE,

@@ -28,10 +28,10 @@ import { EventCleanupProcessor } from './event-cleanup.processor';
       EventsProcessed,
     ]),
     BullModule.registerQueue(
+      { name: CoreJobActions.SEND_EMAIL},
       { name: CoreJobActions.SET_CONFIGURATION },
       { name: CoreJobActions.SEND_NOTIFICATION },
       { name: CoreJobActions.CLEANUP_EVENT_TABLES },
-      { name: CoreJobActions.SEND_EMAIL},
     ),
   ],
   providers: [

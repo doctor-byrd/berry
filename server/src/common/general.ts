@@ -34,6 +34,11 @@ export enum PaginationOptions {
     DEFAULT_MAX_LIMIT = 100,
 }
 
+// Default JWT expiry options
+export enum JWT_EXPIRY_OPTIONS {
+  FIFTEEN_MINUTES = '15m'
+}
+
 // Default rate limit options
 export enum RateLimitDefaultOptions {
     ONE_SECOND = 1000,
