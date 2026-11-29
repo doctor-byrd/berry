@@ -1,8 +1,11 @@
 Priority
-    - Add Real Time Communications services for `ProsodyIM` & `LiveKit`
-    - Build service layer APIs for `PayRam` & `Blnk`
-    - Validate auth implemnetation
-    - Determine service that should be used for mini app bundles, recommend using `Ionic Portals` to run apps client side and store and serve app bundles from `MinIO`, Third party developers can build their apps using `Ionic Capcitor`
+    Phase 2 — Finance Domain (@project/domain-finance + DomainFinanceModule)
+
+    Moving into Phase 2: Finance now will immediately turn your BLNK and FIREFLY placeholders inside ProvisioningProcessor into real provisioned ledger accounts and on-chain deposit addresses whenever a user signs in.
+    Here is the clean 3-step build plan for Finance:
+    1. Step 2.1 — @project/domain-finance (libs/domain/finance/src/): Define FinanceContract, Zod DTOs (WalletSummary, Transaction, PaymentIntent, ResolvedIntent, Transfer, Withdrawal, DepositStatus—using integer minor-unit strings/numbers for exact precision), and FinanceClient.
+    2. Step 2.2 — Finance TypeORM Entities & @Idempotent() Guard (shared-database.ts & common/bff/): Create FinanceWallet, FinanceLedgerRef, FinancePaymentIntent, FinanceTransfer, FinanceChainAccount, FinanceDeposit, FinanceWithdrawal, and FinanceReconciliationRun, plus a reusable Valkey-backed @Idempotent() interceptor.
+    3. Step 2.3 — DomainFinanceModule (server/src/domain/finance/): Implement BlnkClient (@blnkfinance/blnk-typescript), FireflyClient (@hyperledger/firefly-sdk), FinanceController implements FinanceContract (/v1/finance/*), and real Blnk + FireFly user provisioning.
     
 Non-Priority
     - We have the `@pydantic/monty` library, should implement a scripting engine module in NestJS application
