@@ -1,0 +1,144 @@
+# Master Implementation Roadmap — DRAFT v 1.0 (SUBJECT TO CHANGE NOT FINAL)
+
+Depends on: `Platform-Architecture.md`, `SDK-Architecture.md`, `Identity.md`, `Finance.md`, `Commerce.md`, `Communications.md`, `Social.md`, `Mini-App.md`
+
+Scope: Dependency-ordered execution plan from the completed `CoreModule` substrate through all five core domains (`Identity`, `Finance`, `Commerce`, `Communications`, `Social`), the `Mini App` platform, and post-v1 lifecycle/analytics milestones.
+
+Guiding constraint: **v1 pragmatism** — ship vertical slices end-to-end (BFF → SDK → Expo mobile app) using already-deployed Kubernetes services and verified Nx monorepo packages.
+
+---
+
+## Baseline Completed (`CoreModule` Substrate)
+
+The following foundational primitives are implemented and verified in `server/src/core`:
+- **Database & TypeORM:** Shared Supabase Postgres connection, `BaseEntity` / `ImmutableBaseEntity`, `User`, `SystemConfig`, `EventOutbox`, and `EventsProcessed`.
+- **Transactional Outbox & Event Bus:** `EventBusService` (`enqueue` + durable `subscribe` with idempotency and `dlq.*` routing), `OutboxPollerService` (`FOR UPDATE SKIP LOCKED` drainer), and `EventCleanupProcessor` (daily BullMQ retention purge).
+- **NATS JetStream (`nats`):** `JetStreamService` asserting all domain streams (`APP_STREAM`, `IDENTITY`, `PROVISIONING`, `FINANCE`, `COMMERCE`, `COMMUNICATIONS`, `SOCIAL`, `MINIAPP`, `DLQ`).
+- **Cache, Queues & Graph:** Valkey-backed `CacheModule` (`@keyv/redis`), `BullModule` queues with domain-scoped job enums, `GraphService` (`falkordb`), and `StorageModule` (`@aws-sdk/client-s3` / MinIO).
+
+---
+
+## Phase 0: SDK Foundation & Multi-Pod BFF Guardrails
+
+**Goal:** Establish contracts-first monorepo packages and ensure multi-pod Socket.IO and error-handling readiness before implementing domain business logic.
+
+1. **Scaffold Nx SDK Libraries (`libs/`):**
+   - `libs/sdk-core`: Implement framework-free `HttpClient` (`fetch`-based, Bearer injection via `getToken()`, **401 refresh request queueing**, `x-request-id` correlation header, `zod` runtime parsing, and normalized `SdkError`) plus `TokenStorage` adapter (`expo-secure-store` on native, memory/storage on web).
+   - `libs/domain/identity`, `finance`, `commerce`, `social`, `communications`: Scaffold `types/` (Zod schemas), `contracts/` (`*Contract` interfaces), and `client/` (thin Promise-based HTTP clients aligned with `@tanstack/react-query`).
+   - `libs/sdk`: Compose `createClient()` aggregating all five domain clients and a `socket.io-client` realtime channel wrapper.
+2. **Multi-Pod Realtime & Push Notifications (`CoreModule` / `NotificationsModule`):**
+   - Upgrade `NotificationGateway` with `@socket.io/redis-adapter` backed by Valkey (`REDIS_URL`) so `sendToUser(recipientId, ...)` routes reliably across horizontally scaled NestJS pods.
+   - Implement shared `NotificationsModule` (`CoreJobActions.SEND_PUSH_NOTIFICATION` for FCM/APNs/VoIP) driven by NATS JetStream domain events.
+3. **Global BFF Edge Guardrails (`server/src/main.ts`):**
+   - Configure global `ValidationPipe` (`class-validator`), `SdkErrorExceptionFilter` (normalizing errors to `{ ok: false, error: { code, message, details, requestId } }`), and `x-request-id` correlation middleware.
+
+---
+
+## Phase 1: Identity Vertical Slice (Join-Key Backbone)
+
+**Goal:** Transition from raw Authentik ID tokens to Nest-signed session JWTs, persist user provisioning state, and execute the multi-service provisioning saga.
+
+1. **Database Entities (`shared-database.ts`):**
+   - Extend `User` with `authentikSub`, `displayName`, and `status` (`provisioning | active | suspended | deleted_pending | deleted`).
+   - Add `UserExternalAccount`, `UserProvisioning`, `AuthSession` (refresh token rotation + reuse detection), and `WebhookInbox`.
+2. **OIDC PKCE & Nest-Signed JWT Flow (`server/src/domain/identity/`):**
+   - Implement `OidcService` (`openid-client` + `@nestjs/jwt`): `GET /v1/identity/auth/url`, `POST /v1/identity/auth/token` (code exchange → upsert `User` → enqueue `identity.user.created` via `EventBusService.enqueue` → mint 15-min Nest JWT + 30-day refresh token), `POST /v1/identity/auth/refresh`, and `POST /v1/identity/auth/logout` (Valkey denylist).
+   - Implement `WebhooksController` (`POST /v1/identity/webhooks/authentik` with HMAC verification + `WebhookInbox` idempotency).
+   - Update `JwtStrategy` (`passport-jwt`) to validate Nest-signed JWTs and attach `{ userId, sid, role, kycTier }` to `req.user`.
+3. **Provisioning Coordinator & First Provisioners (`ProvisioningCoordinatorService`):**
+   - Subscribe to `identity.user.created` (`cg-identity-provisioning`) and fan out BullMQ jobs (`IdentityJobActions.PROVISION_USER_SERVICE`) for `vendure`, `blnk`, `firefly`, `gotosocial`, `ejabberd`, `livekit`, and `falkordb`.
+   - Ship the **FalkorDB** (`MERGE (u:User {id: $userId})`) and **Vendure** provisioners first to verify end-to-end saga tracking (`GET /v1/identity/me/provisioning`).
+4. **Expo Mobile Vertical Slice (`apps/mobile/`):**
+   - Wire `expo-auth-session` + `expo-secure-store` + `@superapp/sdk` (`client.identity.*`) + `@tanstack/react-query` login flow and provisioning status gate.
+
+---
+
+## Phase 2: Finance Domain (Custodial Stablecoin Ledger)
+
+**Goal:** Provision Blnk wallets and FireFly deposit addresses on user signup, and deliver instant internal P2P and QR payments (single USD stablecoin, 100% custodial in v1).
+
+1. **Database Entities & Idempotency Guard (`server/src/domain/finance/`):**
+   - Create `FinanceWallet`, `FinanceLedgerRef`, `FinancePaymentIntent`, `FinanceTransfer`, `FinanceChainAccount`, `FinanceDeposit`, `FinanceWithdrawal`, and `FinanceReconciliationRun`.
+   - Implement a reusable `@Idempotent()` interceptor backed by Valkey (`SET idemp:{userId}:{key} ... NX EX 86400`) on all mutating Finance routes.
+2. **Downstream Adapters & Provisioner:**
+   - Implement `BlnkClient` (`@blnkfinance/blnk-typescript`) using integer minor units for balances and double-entry postings.
+   - Implement `FireflyClient` (`@hyperledger/firefly-sdk`) for deposit address derivation, deposit confirmation watching, and on-chain withdrawal execution (`FinanceJobActions.EXECUTE_WITHDRAWAL`).
+   - Register Finance's `identity.user.created` provisioner (`cg-finance-provisioner`) to create the user's Blnk account and request a FireFly deposit address.
+3. **Core BFF Endpoints (`/v1/finance`):**
+   - Implement `GET /wallet`, `GET /transactions`, `POST /transfers` (enforcing Authentik-backed KYC tier guards + Valkey daily velocity limits + FalkorDB trust checks), `POST /intents` (Static & HMAC-signed Dynamic QR), `GET /intents/:id`, `POST /intents/:id/capture`, and `POST /intents/:id/cancel`.
+   - Schedule `FinanceJobActions.EXPIRE_PAYMENT_INTENT` and `FinanceJobActions.RECONCILE_LEDGER` (detection + circuit breaker alerting, human resolution).
+4. **Expo Mobile Vertical Slice:**
+   - Wallet home screen (balances + `@shopify/flash-list` statement), QR code generator/scanner, and P2P transfer confirmation flow.
+
+---
+
+## Phase 3: Commerce Domain (Multi-Vendor Vendure Marketplace)
+
+**Goal:** Enable seller onboarding (`Channel = Seller`), single-seller grouped cart checkouts, and Finance-backed escrow with automatic commission splits.
+
+1. **Database Entities & Vendure Clients (`server/src/domain/commerce/`):**
+   - Create `Seller` (`userId`, `channelId`, `channelToken`, `commissionRate`, `status`), `CommerceIdentity` (encrypted per-channel Vendure shop `authToken` + `cartToken`), and `CommerceDispute`.
+   - Build typed `VendureAdminClient` and `VendureShopClient` (GraphQL over `axios`, never exposed to mobile).
+2. **Seller Provisioning Saga:**
+   - `POST /v1/commerce/sellers/onboard` → enqueues `CommerceJobActions.PROVISION_SELLER_CHANNEL` → creates Vendure Channel + root Collection → emits `commerce.seller.provisioned`.
+3. **Buyer & Seller BFF Endpoints (`/v1/commerce`):**
+   - **Buyer:** `GET /sellers`, `GET /products` (Valkey-cached, invalidated on `commerce.product.updated`), `POST /cart/*`, `POST /checkout` (with optional `checkout_group_id`; executes Finance `reserve` → Vendure order placement → `commerce.order.placed` → Finance `capture` with commission split), `GET /orders`, and `POST /orders/:id/return` (linked to buyer-seller `comm_room`).
+   - **Seller (`role:seller` guard):** `POST/PATCH /seller/products`, `GET /seller/orders`, `POST /seller/orders/:id/fulfil` (schedules `CommerceJobActions.RELEASE_SELLER_PAYOUT` for D+1), and `GET /seller/payouts`.
+4. **Expo Mobile Vertical Slice:**
+   - Marketplace browse feed, seller storefront, seller-grouped cart screen, checkout flow, and order status tracker.
+
+---
+
+## Phase 4: Communications Domain (XMPP Messaging + LiveKit Calls)
+
+**Goal:** Deliver direct-to-ejabberd messaging and LiveKit audio/video calls bootstrapped by BFF short-lived tokens and automated payment/order receipts.
+
+1. **Database Entities & Provisioner (`server/src/domain/communications/`):**
+   - Create `CommUserMapping` (`userId`, `ejabberdJid`, `livekitIdentity`), `CommRoom`, `CommRoomMembership`, and `CommMessageMetadata`.
+   - Register ejabberd provisioner (`cg-comms-provisioner`) on `identity.user.created` via ejabberd Admin HTTP API.
+2. **Control Plane & Token Minting (`/v1/communications`):**
+   - Implement `GET /messaging/token` (mints 15-min scoped JWT/SASL credentials for ejabberd WebSocket).
+   - Implement `POST /rooms` and `GET /media/token?roomId=...` (mints scoped `AccessToken` via `livekit-server-sdk`).
+3. **Cross-Domain Event-to-Message Bridge:**
+   - Subscribe to `finance.transfer.completed` and `commerce.order.placed` / `.fulfilled` → inject structured system receipt cards into the relevant 1:1 or buyer-seller `CommRoom` via ejabberd Admin API.
+4. **Expo Mobile Vertical Slice:**
+   - Chat inbox (`comm_message_metadata`), 1:1 and order chat screen (`strophe.js` over WebSocket + client-side MAM history), and audio/video call screen (`@livekit/react-native`).
+
+---
+
+## Phase 5: Social Domain (Private GoToSocial + FalkorDB Discovery)
+
+**Goal:** Launch a private, non-federated social network with timelines, MinIO media attachments, and FalkorDB graph recommendations.
+
+1. **Database Entities & Provisioner (`server/src/domain/social/`):**
+   - Create `SocialIdentity` (`userId`, `gtsActorId`, `gtsUsername`) and `CommerceSocialLink` (linking seller posts to Commerce products).
+   - Register GoToSocial provisioner (`cg-social-provisioner`) on `identity.user.created` alongside an automated CI check verifying `GTS_FEDERATION_ALLOWED_DOMAINS=""`.
+2. **BFF Proxy & Graph Projection (`/v1/social`):**
+   - Wrap GoToSocial `/api/v2/*` (via `masto` / `axios` using system admin token + strict caller-actor ownership guard): `GET /profile/:handle`, `POST /posts`, `GET /timelines/home|local|hashtag/:tag` (Valkey-cached), `POST/DELETE /follows/:handle`, and `POST /media` (reusing `StorageModule` MinIO).
+   - Project `social.follow.changed` into **FalkorDB** (`(u1)-[:FOLLOWS]->(u2)`) for creator/seller discovery and update Valkey sorted sets for real-time trending hashtags.
+3. **Expo Mobile Vertical Slice:**
+   - Social feed (`@shopify/flash-list`), post composer with MinIO image upload, profile screens, and "Who to Follow" discovery powered by FalkorDB.
+
+---
+
+## Phase 6: Mini App Platform (Ionic Portals Sandboxing)
+
+**Goal:** Enable third-party web Mini Apps inside `@ionic/portals-react-native` with SHA-256/Ed25519 bundle verification, scoped JWTs, and mandatory native payment confirmation sheets.
+
+1. **Database Entities & Bundle Pipeline (`server/src/domain/miniapp/`):**
+   - Create `MiniAppRegistry`, `MiniAppVersion` (`sha256Hash`, `manifestSignature`), `MiniAppPermission`, `MiniAppUserConsent`, and `MiniAppSession`.
+   - Implement bundle upload (`MinIO` storage with immutable `Cache-Control` headers), static security validation (`MiniAppJobActions.VALIDATE_BUNDLE`), and platform Ed25519 manifest signing.
+2. **Scoped JWT & BFF Scope Enforcement:**
+   - Mint short-lived scoped JWTs (`app_id`, `scopes[]`) upon user consent, immediately revocable via Valkey denylist.
+   - Apply `@RequireScopes(...)` guards on BFF routes to enforce Mini App permission boundaries, and route monetized Mini App transactions through Finance's merchant commission split model.
+3. **Web SDK & Native Capacitor Bridge (`libs/miniapp-sdk` + `apps/mobile`):**
+   - Build `@superapp/miniapp-sdk` (`window.Capacitor` bridge wrapper) and native `SuperAppBridge` plugin inside `@ionic/portals-react-native` with pre-launch SHA-256/Ed25519 verification, local static asset caching, and mandatory native biometric/PIN confirmation on `finance.*` calls.
+
+---
+
+## Post-v1 Milestones (Deferred from Initial Implementation)
+
+1. **GDPR Deletion Cascade (`IdentityJobActions.EXECUTE_USER_DELETION`):**
+   - 30-day delayed grace-period job emitting `identity.user.deleted` → cascading soft-delete/anonymization across all seven downstream services and FalkorDB graph node removal.
+2. **Centralized Platform Analytics (`Apache SeaTunnel` + `Apache Doris`):**
+   - Connect **Apache SeaTunnel** to NATS JetStream subjects and Supabase Read Replica CDC streams to populate **Apache Doris** for unified cross-domain BI, seller conversion funnels, financial compliance reporting, and Mini App developer analytics (explicitly out of scope for v1).
