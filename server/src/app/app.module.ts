@@ -20,6 +20,7 @@ import { CacheTTLDefaultOptions, DatabaseOptions, JWT_EXPIRY_OPTIONS, RateLimitD
 import { RequestIdMiddleware } from '../bff';
 import { DomainIdentityModule } from '../domain/identity/identity.module';
 import { DomainFinanceModule } from '../domain/finance/finance.module';
+import { DomainCommerceModule } from '../domain/commerce/commerce.module';
 
 @Module({
   imports: [
@@ -84,6 +85,7 @@ import { DomainFinanceModule } from '../domain/finance/finance.module';
     StorageModule,
     DomainIdentityModule,
     DomainFinanceModule,
+    DomainCommerceModule,
   ],
   controllers: [AppController],
   providers: [

@@ -14,6 +14,10 @@ import {
   FinanceTransferStatus,
   FinanceChainAccountRole,
   FinanceOnChainStatus,
+  SellerStatus,
+  CommerceOrderStatus,
+  CommerceDisputeStatus,
+  CommercePayoutStatus,
 } from "./shared-types";
 
 // ============================================================================
@@ -601,4 +605,196 @@ export class FinanceReconciliationRun extends ImmutableBaseEntity {
 
   @Column({ name: 'status', type: 'varchar', length: 40 })
   status!: string;
+}
+
+// ============================================================================
+// COMMERCE DOMAIN ENTITIES (Commerce.md §4–7)
+// ============================================================================
+
+@Entity({ name: 'sellers' })
+@Index('uq_sellers_user_id', ['userId'], { unique: true })
+@Index('uq_sellers_slug', ['slug'], { unique: true })
+export class Seller extends BaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  @Column({ name: 'store_name', type: 'varchar', length: 120 })
+  storeName!: string;
+
+  @Column({ name: 'slug', type: 'varchar', length: 80 })
+  slug!: string;
+
+  @Column({ name: 'description', type: 'text', nullable: true })
+  description?: string | null;
+
+  @Column({ name: 'logo_url', type: 'varchar', length: 500, nullable: true })
+  logoUrl?: string | null;
+
+  /** Vendure Channel ID */
+  @Column({ name: 'channel_id', type: 'varchar', length: 80, unique: true, nullable: true })
+  channelId?: string | null;
+
+  /** Vendure `vendure-token` header value for this seller's Channel */
+  @Column({ name: 'channel_token', type: 'varchar', length: 120, unique: true, nullable: true })
+  channelToken?: string | null;
+
+  /** Vendure root Collection ID for this seller's catalog */
+  @Column({ name: 'root_collection_id', type: 'varchar', length: 80, nullable: true })
+  rootCollectionId?: string | null;
+
+  /** Platform commission rate in basis points (e.g., 500 = 5.00%) */
+  @Column({ name: 'commission_bps', type: 'int', default: 500 })
+  commissionBps!: number;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: SellerStatus,
+    default: SellerStatus.PROVISIONING,
+  })
+  status!: SellerStatus;
+}
+
+@Entity({ name: 'commerce_identities' })
+@Index('uq_commerce_identities_user_channel', ['userId', 'channelId'], { unique: true })
+export class CommerceIdentity extends BaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  @Column({ name: 'seller_id', type: 'uuid' })
+  sellerId!: string;
+
+  @Column({ name: 'channel_id', type: 'varchar', length: 80 })
+  channelId!: string;
+
+  @Column({ name: 'vendure_customer_id', type: 'varchar', length: 80, nullable: true })
+  vendureCustomerId?: string | null;
+
+  /** AES-256-GCM encrypted Vendure Shop API bearer token for this channel session */
+  @Column({ name: 'shop_token_encrypted', type: 'text', nullable: true })
+  shopTokenEncrypted?: string | null;
+
+  /** Active Vendure order code for the buyer's cart in this channel */
+  @Column({ name: 'active_cart_code', type: 'varchar', length: 80, nullable: true })
+  activeCartCode?: string | null;
+}
+
+@Entity({ name: 'commerce_orders' })
+@Index('idx_commerce_orders_buyer', ['buyerId', 'createdAt'])
+@Index('idx_commerce_orders_seller', ['sellerId', 'createdAt'])
+@Index('idx_commerce_orders_checkout_group', ['checkoutGroupId'])
+export class CommerceOrder extends BaseEntity {
+  @Column({ name: 'checkout_group_id', type: 'uuid', nullable: true })
+  checkoutGroupId?: string | null;
+
+  @Column({ name: 'vendure_order_id', type: 'varchar', length: 80, unique: true })
+  vendureOrderId!: string;
+
+  @Column({ name: 'vendure_order_code', type: 'varchar', length: 80, unique: true })
+  vendureOrderCode!: string;
+
+  @Column({ name: 'buyer_id', type: 'uuid' })
+  buyerId!: string;
+
+  @Column({ name: 'seller_id', type: 'uuid' })
+  sellerId!: string;
+
+  @Column({ name: 'finance_intent_id', type: 'uuid', nullable: true })
+  financeIntentId?: string | null;
+
+  @Column({ name: 'comm_room_id', type: 'uuid', nullable: true })
+  commRoomId?: string | null;
+
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  currency!: string;
+
+  @Column({ name: 'total_minor', type: 'bigint' })
+  totalMinor!: string;
+
+  @Column({ name: 'fee_minor', type: 'bigint', default: '0' })
+  feeMinor!: string;
+
+  @Column({ name: 'net_seller_minor', type: 'bigint' })
+  netSellerMinor!: string;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: CommerceOrderStatus,
+    default: CommerceOrderStatus.PAID,
+  })
+  status!: CommerceOrderStatus;
+
+  @Column({ name: 'carrier', type: 'varchar', length: 80, nullable: true })
+  carrier?: string | null;
+
+  @Column({ name: 'tracking_code', type: 'varchar', length: 120, nullable: true })
+  trackingCode?: string | null;
+
+  @Column({ name: 'lines_snapshot', type: 'jsonb', default: () => "'[]'" })
+  linesSnapshot!: Record<string, unknown>[];
+}
+
+@Entity({ name: 'commerce_payouts' })
+@Index('idx_commerce_payouts_seller', ['sellerId', 'createdAt'])
+@Index('uq_commerce_payouts_order', ['orderId'], { unique: true })
+export class CommercePayout extends BaseEntity {
+  @Column({ name: 'order_id', type: 'uuid' })
+  orderId!: string;
+
+  @Column({ name: 'seller_id', type: 'uuid' })
+  sellerId!: string;
+
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  currency!: string;
+
+  @Column({ name: 'gross_minor', type: 'bigint' })
+  grossMinor!: string;
+
+  @Column({ name: 'fee_minor', type: 'bigint' })
+  feeMinor!: string;
+
+  @Column({ name: 'net_minor', type: 'bigint' })
+  netMinor!: string;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: CommercePayoutStatus,
+    default: CommercePayoutStatus.SCHEDULED,
+  })
+  status!: CommercePayoutStatus;
+
+  @Column({ name: 'scheduled_release_at', type: 'timestamp with time zone' })
+  scheduledReleaseAt!: Date;
+
+  @Column({ name: 'released_at', type: 'timestamp with time zone', nullable: true })
+  releasedAt?: Date | null;
+}
+
+@Entity({ name: 'commerce_disputes' })
+@Index('idx_commerce_disputes_order', ['orderId'])
+export class CommerceDispute extends BaseEntity {
+  @Column({ name: 'order_id', type: 'uuid' })
+  orderId!: string;
+
+  @Column({ name: 'buyer_id', type: 'uuid' })
+  buyerId!: string;
+
+  @Column({ name: 'seller_id', type: 'uuid' })
+  sellerId!: string;
+
+  @Column({ name: 'reason', type: 'text' })
+  reason!: string;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: CommerceDisputeStatus,
+    default: CommerceDisputeStatus.OPEN,
+  })
+  status!: CommerceDisputeStatus;
+
+  @Column({ name: 'comm_room_id', type: 'uuid', nullable: true })
+  commRoomId?: string | null;
 }

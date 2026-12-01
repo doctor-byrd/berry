@@ -304,3 +304,39 @@ export enum FinanceOnChainStatus {
   CONFIRMED = 'confirmed',
   FAILED = 'failed',
 }
+
+// ============================================================================
+// COMMERCE DOMAIN ENUMS (Commerce.md §4–7)
+// ============================================================================
+
+export enum SellerStatus {
+  PROVISIONING = 'provisioning',
+  ACTIVE = 'active',
+  SUSPENDED = 'suspended',
+  DELETED = 'deleted',
+}
+
+export enum CommerceOrderStatus {
+  PAYMENT_PENDING = 'payment_pending',
+  PAID = 'paid',
+  PROCESSING = 'processing',
+  SHIPPED = 'shipped',
+  DELIVERED = 'delivered',
+  CANCELLED = 'cancelled',
+  RETURN_REQUESTED = 'return_requested',
+  REFUNDED = 'refunded',
+}
+
+export enum CommerceDisputeStatus {
+  OPEN = 'open',
+  UNDER_REVIEW = 'under_review',
+  RESOLVED_REFUND = 'resolved_refund',
+  RESOLVED_RELEASED = 'resolved_released',
+  CLOSED = 'closed',
+}
+
+export enum CommercePayoutStatus {
+  SCHEDULED = 'scheduled',
+  RELEASED = 'released',
+  HELD_DISPUTE = 'held_dispute',
+}
