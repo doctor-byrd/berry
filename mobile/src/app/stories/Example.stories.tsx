@@ -1,10 +1,10 @@
 import React from 'react';
 
 export default {
-  title: 'React Components/Normal Button',
+  title: 'React Components/Examples',
 };
 
-export const DefaultButton = {
+export const ExampleButton = {
   render: () => (
     <button 
       style={{
