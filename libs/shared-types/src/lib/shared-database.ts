@@ -18,6 +18,7 @@ import {
   CommerceOrderStatus,
   CommerceDisputeStatus,
   CommercePayoutStatus,
+  SocialAccountStatus,
 } from "./shared-types";
 
 // ============================================================================
@@ -797,4 +798,58 @@ export class CommerceDispute extends BaseEntity {
 
   @Column({ name: 'comm_room_id', type: 'uuid', nullable: true })
   commRoomId?: string | null;
+}
+
+// ============================================================================
+// SOCIAL DOMAIN ENTITIES (Social.md §4–6)
+// ============================================================================
+
+@Entity({ name: 'social_accounts' })
+@Index('uq_social_accounts_user_id', ['userId'], { unique: true })
+@Index('uq_social_accounts_handle', ['handle'], { unique: true })
+@Index('uq_social_accounts_gts_id', ['gotosocialAccountId'], { unique: true })
+export class SocialAccount extends BaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  /** GoToSocial internal ULID account identifier */
+  @Column({ name: 'gotosocial_account_id', type: 'varchar', length: 80 })
+  gotosocialAccountId!: string;
+
+  /** Unique lowercase handle without leading '@' (e.g. "alice_92") */
+  @Column({ name: 'handle', type: 'varchar', length: 64 })
+  handle!: string;
+
+  /** AES-256-GCM encrypted GoToSocial user OAuth bearer token */
+  @Column({ name: 'access_token_encrypted', type: 'text' })
+  accessTokenEncrypted!: string;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: SocialAccountStatus,
+    default: SocialAccountStatus.ACTIVE,
+  })
+  status!: SocialAccountStatus;
+}
+
+@Entity({ name: 'social_post_meta' })
+@Index('uq_social_post_meta_status_id', ['gotosocialStatusId'], { unique: true })
+@Index('idx_social_post_meta_author', ['authorUserId', 'createdAt'])
+export class SocialPostMeta extends BaseEntity {
+  @Column({ name: 'gotosocial_status_id', type: 'varchar', length: 80 })
+  gotosocialStatusId!: string;
+
+  @Column({ name: 'author_user_id', type: 'uuid' })
+  authorUserId!: string;
+
+  /** Optional shoppable product tag linking post to Commerce */
+  @Column({ name: 'tagged_seller_id', type: 'uuid', nullable: true })
+  taggedSellerId?: string | null;
+
+  @Column({ name: 'tagged_product_id', type: 'varchar', length: 80, nullable: true })
+  taggedProductId?: string | null;
+
+  @Column({ name: 'tagged_product_snapshot', type: 'jsonb', nullable: true })
+  taggedProductSnapshot?: Record<string, unknown> | null;
 }

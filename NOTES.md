@@ -521,6 +521,37 @@ We are using GoToSocial, a headless ActivityPub server based on Mastodon.
 
 API Endpoint `http://localhost:8081`
 
+You must create a default user, we are using the default credentials:
+- Default Email: `dev@email.com`
+- Default Username: `dev_admin`
+- Default Password: `Dev_Passw0rd!`
+
+The default user must be created using the cli:
+```sh
+# 1. Create the account
+kubectl exec deploy/social-api -- /gotosocial/gotosocial admin account create --username dev_admin --email dev@email.com --password 'Dev_Passw0rd!'
+
+# 2. Confirm the account
+kubectl exec deploy/social-api -- /gotosocial/gotosocial admin account confirm --username dev_admin
+
+# 3. Promote to admin
+kubectl exec deploy/social-api -- /gotosocial/gotosocial admin account promote --username dev_admin
+```
+
+Once you have generated the user and logged in using the endpoint url
+1. In the left sidebar of http://localhost:8080/settings, click Applications.
+2. Click Create new application with these details:
+	• Application Name: BFF Admin
+	• Scopes: read write admin
+3. Click Save / Submit.
+
+Be sure to copy the `client_id` and `client_secret`
+
+Navigate to the browser using this link, replace with your actual values:
+```
+http://localhost:8081/oauth/authorize?client_id=<client_id>&redirect_uri=urn:ietf:wg:oauth:2.0:oob&response_type=code&scope=read+write+admin
+```
+
 Example integration:
 ```ts
 import { Injectable, OnModuleInit, Logger } from '@nestjs/common';

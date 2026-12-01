@@ -21,6 +21,7 @@ import { RequestIdMiddleware } from '../bff';
 import { DomainIdentityModule } from '../domain/identity/identity.module';
 import { DomainFinanceModule } from '../domain/finance/finance.module';
 import { DomainCommerceModule } from '../domain/commerce/commerce.module';
+import { DomainSocialModule } from '../domain/social/social.module';
 
 @Module({
   imports: [
@@ -86,6 +87,7 @@ import { DomainCommerceModule } from '../domain/commerce/commerce.module';
     DomainIdentityModule,
     DomainFinanceModule,
     DomainCommerceModule,
+    DomainSocialModule,
   ],
   controllers: [AppController],
   providers: [

@@ -340,3 +340,14 @@ export enum CommercePayoutStatus {
   RELEASED = 'released',
   HELD_DISPUTE = 'held_dispute',
 }
+
+// ============================================================================
+// SOCIAL DOMAIN ENUMS (Social.md §4–6)
+// ============================================================================
+
+export enum SocialAccountStatus {
+  PROVISIONING = 'provisioning',
+  ACTIVE = 'active',
+  SUSPENDED = 'suspended',
+  DEACTIVATED = 'deactivated',
+}

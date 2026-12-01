@@ -248,4 +248,21 @@ export class StorageService {
       return false;
     }
   }
+
+  /**
+   * Downloads an object from S3 into a Node.js Buffer (used by domains
+   * that forward uploaded assets to downstream services like GoToSocial).
+   */
+  async getObjectBuffer(assetKey: string): Promise<Buffer> {
+    const command = new GetObjectCommand({
+      Bucket: this.bucketName,
+      Key: assetKey,
+    });
+    const response = await this.s3Client.send(command);
+    if (!response.Body) {
+      throw new NotFoundException(`Object body missing for key: ${assetKey}`);
+    }
+    const bytes = await response.Body.transformToByteArray();
+    return Buffer.from(bytes);
+  }
 }

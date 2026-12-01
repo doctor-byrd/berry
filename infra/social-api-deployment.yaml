@@ -44,7 +44,9 @@ spec:
             - name: GTS_DB_USER
               value: postgres
             - name: GTS_HOST
-              value: localhost
+              value: "localhost:8000"
+            - name: GTS_PROTOCOL
+              value: "http"
             - name: GTS_PORT
               value: "8080"
             - name: GTS_REDIS_ADDRESS
