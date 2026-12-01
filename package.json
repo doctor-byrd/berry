@@ -125,6 +125,7 @@
     "@tanstack/react-table": "^9.1.2",
     "@tanstack/react-virtual": "^3.14.9",
     "@types/three": "^0.186.0",
+    "@urql/core": "^6.0.3",
     "@xmpp/client": "^0.14.0",
     "@xmpp/jid": "^0.14.0",
     "@xmpp/xml": "^0.14.0",
@@ -192,7 +193,6 @@
     "three": "^0.186.1",
     "three-nebula": "^13.3.0",
     "typeorm": "^1.1.0",
-    "urql": "^5.0.4",
     "zod": "^4.4.3"
   }
 }
