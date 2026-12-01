@@ -20,3 +20,9 @@ export function createPagedSchema<T extends z.ZodTypeAny>(itemSchema: T) {
     hasMore: z.boolean(),
   });
 }
+
+export const MinorAmountSchema = z
+  .string()
+  .regex(/^\d+$/, 'Amount must be an integer minor-unit string');
+
+export type MinorAmount = z.infer<typeof MinorAmountSchema>;

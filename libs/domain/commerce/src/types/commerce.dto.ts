@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createPagedSchema, PageOptsSchema } from '@project/sdk-core';
+import { createPagedSchema, PageOptsSchema, MinorAmountSchema } from '@project/sdk-core';
 
 // ============================================================================
 // ENUMS & VALUE SCHEMAS
@@ -40,10 +40,6 @@ export const PayoutStatusSchema = z.enum([
   'held_dispute',
 ]);
 export type PayoutStatus = z.infer<typeof PayoutStatusSchema>;
-
-export const MinorAmountSchema = z
-  .string()
-  .regex(/^\d+$/, 'Amount must be an integer minor-unit string');
 
 // ============================================================================
 // SELLERS & CATALOG DTOs

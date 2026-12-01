@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { createPagedSchema, PageOptsSchema } from '@project/sdk-core';
+import { createPagedSchema, PageOptsSchema, MinorAmountSchema } from '@project/sdk-core';
 
 // ============================================================================
 // SHARED ENUMS & VALUE SCHEMAS
@@ -56,9 +56,6 @@ export const OnChainStatusSchema = z.enum([
   'failed',
 ]);
 export type OnChainStatus = z.infer<typeof OnChainStatusSchema>;
-
-/** Integer minor-unit string (e.g. "5000000" = 5.00 USDC at 6 decimals) */
-export const MinorAmountSchema = z.string().regex(/^\d+$/, 'Amount must be an integer minor-unit string');
 
 // ============================================================================
 // WALLET & STATEMENT DTOs
