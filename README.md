@@ -212,14 +212,6 @@ const bundle = await platform.miniapps.launchMiniApp(appId);
 
 See `NOTES.md`
 
-Generate the Mini App Ed25519 Signing Key
-
-```sh
-mkdir -p secrets
-openssl genpkey -algorithm Ed25519 -out secrets/miniapp-signing.pem
-chmod 600 secrets/miniapp-signing.pem
-```
-
 ```sh
 # Build all SDK packages
 npx nx build platform-sdk
