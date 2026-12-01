@@ -39,6 +39,6 @@ Here is what a user can already do from end to end on your running API:
 
 6. Sandboxed Mini App Publishing, Ed25519 Signing & Launch
 
-1. Developer Submission & Static Security Scan: A developer uploads a .zip bundle to MinIO and submits it via POST /v1/miniapps/developer/apps/:appId/versions. BundleValidatorProcessor unpacks it in memory with fflate, validates manifest.json, blocks eval() / remote <script> tags, hashes it (SHA-256), and signs it with your Ed25519 key (secrets/miniapp-signing.pem).
+1. Developer Submission & Static Security Scan: A developer uploads a .zip bundle to MinIO and submits it via POST /v1/miniapps/developer/apps/:appId/versions. BundleValidatorProcessor unpacks it in memory with fflate, validates manifest.json, blocks eval() / remote <script> tags, hashes it (SHA-256), and signs it with your Ed25519 key (secrets/private_key.pem).
 2. User Consent & Scoped Sandbox Token: A user approves requested scopes (POST /v1/miniapps/:appId/grant) and calls POST /v1/miniapps/:appId/launch, receiving a presigned MinIO bundle URL, the Ed25519 signature + public key for offline mobile verification, and a 15-minute aud: "miniapp" JWT enforced by MiniappScopesGuard.
 If you're ready to bring these journeys to life on mobile, let me know your Expo app folder path (e.g., apps/mobile or mobile) and whether expo-router (app/) is already set up so we can start Slice 1!
