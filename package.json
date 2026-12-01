@@ -155,6 +155,7 @@
     "expo-system-ui": "~56.0.5",
     "expo-web-browser": "~56.0.5",
     "falkordb": "^6.8.0",
+    "graphql": "^17.1.0",
     "gsap": "^3.15.0",
     "ioredis": "^5.11.1",
     "keyv": "^6.1.0",
@@ -191,6 +192,7 @@
     "three": "^0.186.1",
     "three-nebula": "^13.3.0",
     "typeorm": "^1.1.0",
+    "urql": "^5.0.4",
     "zod": "^4.4.3"
   }
 }
