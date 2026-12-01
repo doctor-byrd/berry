@@ -505,10 +505,18 @@ We are using ejabberd for messaging and LiveKit for rich media
 LiveKit headless server `http://localhost:7880`
 ejabberd admin endpoint `http://localhost:5280/admin`
 
+These values are set inside of the deployment and config files in the infra/ directory
+LIVEKIT_API_KEY - `dev_media_key_change_me`
+LIVEKIT_API_SECRET - `dev_media_secret_change_me!!32bytes`
+
 Add the superadmin account after the first time starting the server:
 ```sh
-# docker exec -it nx_communication_messaging ejabberdctl register admin localhost dev_admin_secure_password
 kubectl exec -it deployment/communication-messaging -- ejabberdctl register admin localhost dev_admin_secure_password
+```
+
+Provision Admin token, Be sure to save the value:
+```sh
+kubectl exec -it deployment/communication-messaging -- ejabberdctl oauth_issue_token admin@localhost 9223372035000000000 "ejabberd:admin"
 ```
 
 - ejabberd admin: admin@localhost

@@ -1,39 +1,30 @@
 Priority
-We are roughly 40% through the entire backend & SDK roadmap—and the hardest architectural parts are already behind you.
-Because your core infrastructure substrate (OutboxPollerService, EventBusService, JetStreamService, Valkey CacheModule, multi-pod NotificationGateway, @Idempotent(), @project/sdk-core, Identity, and Finance) is completely built and running, the remaining domains are standardized patterns rather than new infrastructure engineering.
+We are at ~80% completion on the entire backend & SDK platform—all five core business domains are built, wired, and running live.
+Here is the updated scorecard against your Master Implementation Roadmap:
 
-Progress Scorecard Against Your Master Roadmap
-
-
-Phase	Deliverable	Status	What's Done vs. Remaining
+Phase	Deliverable	Status	What's Running vs. Remaining
 Baseline	CoreModule Substrate	100% Done	Postgres, Outbox poller, 9 NATS JetStream streams, FalkorDB, Valkey cache, BullMQ, MinIO storage, daily cleanup cron.
-Phase 0	SDK Core & BFF Guardrails	85% Done	@project/sdk-core (HttpClient, 401 refresh queue, SdkError), BFF ApiResultInterceptor, SdkErrorExceptionFilter, @Idempotent(), multi-pod Socket.IO. Left: @project/platform-sdk barrel + shared NotificationsModule push worker.
+Phase 0	SDK Core & BFF Guardrails	95% Done	@project/sdk-core (HttpClient, 401 refresh queue, SdkError), BFF ApiResultInterceptor, SdkErrorExceptionFilter, @Idempotent(), multi-pod Socket.IO. Left: @project/platform-sdk barrel composing all clients.
 Phase 1	Identity Domain	100% Done	@project/domain-identity, Nest JWT sessions + refresh rotation, Authentik PKCE + auto-provisioned HMAC webhooks, ProvisioningCoordinatorService, FalkorDB provisioner.
 Phase 2	Finance Domain	100% Done	@project/domain-finance, 8 Postgres entities, Blnk + FireFly clients, auto wallet/address provisioning, P2P, QR intents, KYC velocity limits, FireFly webhooks, hourly reconciliation + expiry workers.
-Phase 3	Commerce Domain	Next (0%)	@project/domain-commerce, Vendure Admin/Shop GraphQL clients, seller channel provisioning, single-seller cart, Finance escrow checkout + D+1 payout worker.
-Phase 4	Communications Domain	0%	@project/domain-communications, ejabberd + LiveKit token minting, cross-domain NATS receipt injector (finance.transfer.completed & commerce.order.* → chat room messages).
-Phase 5	Social Domain	0%	@project/domain-social, GoToSocial proxy (masto), social.follow.changed → FalkorDB graph projection, Valkey trending hashtags.
-Phase 6	Mini App Platform	0%	@project/miniapp-sdk, MinIO bundle upload + static security validator, Ed25519 manifest signing, @RequireScopes(...) JWT guard.
-Frontend	Expo Mobile App	0%	Wiring @project/platform-sdk + @tanstack/react-query + expo-router screens across the 5 domains + @ionic/portals-react-native host.
+Phase 3	Commerce Domain	100% Done	@project/domain-commerce, 5 Postgres entities, @urql/core Vendure Admin/Shop clients, seller channel provisioning, multi-vendor seller-grouped cart, Finance escrow checkout (checkoutGroupId), D+1 payout worker.
+Phase 4	Social Domain	100% Done	@project/domain-social, 2 Postgres entities, GoToSocial client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending tags.
+Phase 5	Communications Domain	100% Done	@project/domain-communications, 4 Postgres entities, ejabberd + LiveKit clients, auto XMPP/LiveKit provisioning, DMs/groups, cross-domain NATS receipt cards (payment_receipt, order_placed, order_shipped, dispute_opened).
+Phase 6	Mini App Platform & Unified SDK	Next (0%)	Left on Backend/SDK: @project/miniapp-sdk + DomainMiniappsModule (MinIO bundle hosting, Ed25519 manifest signing, @RequireScopes guard) + @project/platform-sdk barrel.
+Frontend	Expo Mobile App	0%	Wiring @project/platform-sdk + @tanstack/react-query + expo-router screens across all 6 capabilities (apps/mobile/).
 
 
-Realistically, What Is Left?
+Realistically, What Is Left to Reach a Complete End-to-End Platform?
 
-From a workload standpoint, the remaining work breaks down into three distinct buckets:
-1. Remaining Backend Domains + Unified SDK (~4–5 focused sessions):
-	• Commerce (Phase 3): The heaviest remaining backend slice because it coordinates Vendure GraphQL (Channel = Seller) + Finance's escrow hold/capture + D+1 payout scheduling.
-	• Communications (Phase 4) & Social (Phase 5): Much lighter than Finance/Commerce—mostly thin BFF token minters/proxies (livekit-server-sdk, ejabberd Admin API, GoToSocial REST) plus NATS event listeners projecting into FalkorDB and chat rooms.
-	• Mini App Platform (Phase 6) & @project/platform-sdk: Bundle upload/signing, @RequireScopes(...) guard, and composing all 5 domain clients into createClient().
-2. End-to-End Integration Verification against Minikube Services (~1 session):
-	• Running an actual OIDC PKCE login against your Minikube Authentik (10.106.5.214:9002), watching OutboxPollerService → NATS → Blnk + FireFly + FalkorDB provision a real user, and testing a P2P transfer + Commerce order end-to-end.
-3. Expo Mobile App UI (apps/mobile/, ~4–6 sessions):
-	• Implementing the Expo Router navigation, expo-auth-session login + provisioning gate, Finance wallet/QR screens, Commerce marketplace/cart, strophe.js chat + @livekit/react-native calls, Social feed, and @ionic/portals-react-native Mini App container.
+1. Mini App Platform (@project/miniapp-sdk + DomainMiniappsModule — 1 session):
+	• @project/miniapp-sdk (manifest/scope schemas, MiniAppsClient, and the @ionic/portals-react-native host/guest bridge protocol).
+	• DomainMiniappsModule (MinIO .zip bundle validation worker, Ed25519 manifest signing, user consent grants, @RequireScopes(...) guard, and /v1/miniapps/* routes).
+2. Unified @project/platform-sdk (libs/platform-sdk — 15 minutes):
+	• Composing IdentityClient, FinanceClient, CommerceClient, SocialClient, CommunicationsClient, and MiniAppsClient into a single createClient(config) package.
+3. Expo Mobile App (apps/mobile/ — final phase):
+	• Authentication & provisioning gate, Wallet/QR payments, Multi-vendor Marketplace, Social feed, @xmpp/client + @livekit/react-native chat/calls, and @ionic/portals-react-native Mini App runner.
+Ready to kick off Phase 6 — Step 6.1: @project/miniapp-sdk (libs/miniapp-sdk/src/) now?
 
-Why Momentum Will Speed Up From Here
-
-• Zero new plumbing: You won't touch NATS streams, Outbox polling, BullMQ setup, JWT guards, idempotency interceptors, or HttpClient again—every remaining domain just plugs into what you already built.
-• Vendure provisioner slot is already waiting: ProvisioningProcessor already has the DownstreamService.VENDURE, EJABBERD, LIVEKIT, and GOTOSOCIAL hooks ready to swap from placeholders to real calls as each domain lands.
-Ready to keep rolling into Phase 3 (Commerce Domain) starting with Step 3.1: @project/domain-commerce (libs/domain/commerce/src/), or would you like to wire @project/platform-sdk first so you can smoke-test Identity + Finance right now?
 
     
 Non-Priority

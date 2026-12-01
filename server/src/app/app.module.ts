@@ -22,6 +22,7 @@ import { DomainIdentityModule } from '../domain/identity/identity.module';
 import { DomainFinanceModule } from '../domain/finance/finance.module';
 import { DomainCommerceModule } from '../domain/commerce/commerce.module';
 import { DomainSocialModule } from '../domain/social/social.module';
+import { DomainCommunicationsModule } from '../domain/communications/communications.module';
 
 @Module({
   imports: [
@@ -88,6 +89,7 @@ import { DomainSocialModule } from '../domain/social/social.module';
     DomainFinanceModule,
     DomainCommerceModule,
     DomainSocialModule,
+    DomainCommunicationsModule,
   ],
   controllers: [AppController],
   providers: [

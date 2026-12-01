@@ -1,0 +1,136 @@
+import { z } from 'zod';
+import { createPagedSchema, PageOptsSchema } from '@project/sdk-core';
+
+// ============================================================================
+// ENUMS & VALUE SCHEMAS
+// ============================================================================
+
+export const RoomKindSchema = z.enum(['dm', 'group', 'order', 'support']);
+export type RoomKind = z.infer<typeof RoomKindSchema>;
+
+export const RoomMemberRoleSchema = z.enum(['owner', 'admin', 'member']);
+export type RoomMemberRole = z.infer<typeof RoomMemberRoleSchema>;
+
+export const CallKindSchema = z.enum(['audio', 'video']);
+export type CallKind = z.infer<typeof CallKindSchema>;
+
+export const CallStatusSchema = z.enum(['ringing', 'active', 'ended']);
+export type CallStatus = z.infer<typeof CallStatusSchema>;
+
+// ============================================================================
+// XMPP CONNECTION CREDENTIALS (FOR @xmpp/client ON MOBILE)
+// ============================================================================
+
+export const CommCredentialsSchema = z.object({
+  userId: z.string().uuid(),
+  /** Full XMPP bare JID, e.g. "u_9a8b7c@chat.superapp.local" */
+  jid: z.string(),
+  /** App-scoped XMPP password (never the user's OIDC password) */
+  password: z.string(),
+  /** WebSocket endpoint for @xmpp/client, e.g. "wss://chat.superapp.local/ws" */
+  websocketUrl: z.string(),
+  /** Multi-User Chat (MUC) conference domain, e.g. "conference.chat.superapp.local" */
+  conferenceDomain: z.string(),
+});
+export type CommCredentials = z.infer<typeof CommCredentialsSchema>;
+
+// ============================================================================
+// ROOMS & MEMBERSHIPS
+// ============================================================================
+
+export const RoomMemberSchema = z.object({
+  userId: z.string().uuid(),
+  jid: z.string(),
+  displayName: z.string(),
+  avatarUrl: z.string().nullable(),
+  role: RoomMemberRoleSchema,
+  joinedAt: z.string(),
+});
+export type RoomMember = z.infer<typeof RoomMemberSchema>;
+
+export const RoomSchema = z.object({
+  id: z.string().uuid(),
+  /** XMPP MUC room JID, e.g. "room_1234@conference.chat.superapp.local" */
+  roomJid: z.string(),
+  kind: RoomKindSchema,
+  title: z.string().nullable(),
+  /** Optional linked Commerce order ID for order/support threads */
+  linkedOrderId: z.string().uuid().nullable(),
+  members: z.array(RoomMemberSchema),
+  lastActivityAt: z.string(),
+  createdAt: z.string(),
+});
+export type Room = z.infer<typeof RoomSchema>;
+
+export const PagedRoomsSchema = createPagedSchema(RoomSchema);
+
+export const CreateDmInputSchema = z.object({
+  peerUserId: z.string().uuid(),
+});
+export type CreateDmInput = z.infer<typeof CreateDmInputSchema>;
+
+export const CreateGroupRoomInputSchema = z.object({
+  title: z.string().min(1).max(120),
+  memberUserIds: z.array(z.string().uuid()).min(1).max(100),
+});
+export type CreateGroupRoomInput = z.infer<typeof CreateGroupRoomInputSchema>;
+
+export const AddRoomMembersInputSchema = z.object({
+  userIds: z.array(z.string().uuid()).min(1).max(50),
+});
+export type AddRoomMembersInput = z.infer<typeof AddRoomMembersInputSchema>;
+
+// ============================================================================
+// STRUCTURED SYSTEM / RECEIPT STANZA PAYLOADS
+// ============================================================================
+
+export const ReceiptCardTypeSchema = z.enum([
+  'payment_receipt',
+  'order_placed',
+  'order_shipped',
+  'dispute_opened',
+]);
+export type ReceiptCardType = z.infer<typeof ReceiptCardTypeSchema>;
+
+export const ReceiptCardPayloadSchema = z.object({
+  cardType: ReceiptCardTypeSchema,
+  referenceId: z.string(),
+  title: z.string(),
+  subtitle: z.string().nullable(),
+  amountMinor: z.string().nullable(),
+  currency: z.string().nullable(),
+  deepLink: z.string(),
+  timestamp: z.string(),
+});
+export type ReceiptCardPayload = z.infer<typeof ReceiptCardPayloadSchema>;
+
+// ============================================================================
+// LIVEKIT AUDIO / VIDEO CALLS
+// ============================================================================
+
+export const StartCallInputSchema = z.object({
+  roomId: z.string().uuid(),
+  kind: CallKindSchema.default('audio'),
+});
+export type StartCallInput = z.infer<typeof StartCallInputSchema>;
+
+export const CallSessionSchema = z.object({
+  id: z.string().uuid(),
+  roomId: z.string().uuid(),
+  livekitRoomName: z.string(),
+  kind: CallKindSchema,
+  status: CallStatusSchema,
+  initiatedBy: z.string().uuid(),
+  startedAt: z.string(),
+  endedAt: z.string().nullable(),
+});
+export type CallSession = z.infer<typeof CallSessionSchema>;
+
+export const CallTokenResponseSchema = z.object({
+  session: CallSessionSchema,
+  /** LiveKit server WebSocket URL */
+  serverUrl: z.string(),
+  /** Short-lived participant JWT for @livekit/react-native */
+  token: z.string(),
+});
+export type CallTokenResponse = z.infer<typeof CallTokenResponseSchema>;

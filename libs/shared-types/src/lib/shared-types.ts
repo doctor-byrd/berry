@@ -351,3 +351,31 @@ export enum SocialAccountStatus {
   SUSPENDED = 'suspended',
   DEACTIVATED = 'deactivated',
 }
+
+// ============================================================================
+// COMMUNICATIONS DOMAIN ENUMS (Communications.md §4–7)
+// ============================================================================
+
+export enum CommRoomKind {
+  DM = 'dm',
+  GROUP = 'group',
+  ORDER = 'order',
+  SUPPORT = 'support',
+}
+
+export enum CommMemberRole {
+  OWNER = 'owner',
+  ADMIN = 'admin',
+  MEMBER = 'member',
+}
+
+export enum CommCallKind {
+  AUDIO = 'audio',
+  VIDEO = 'video',
+}
+
+export enum CommCallStatus {
+  RINGING = 'ringing',
+  ACTIVE = 'active',
+  ENDED = 'ended',
+}

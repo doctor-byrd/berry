@@ -38,6 +38,7 @@ data:
           /ws: ejabberd_http_ws
           /bosh: mod_bosh
           /admin: ejabberd_web_admin
+          /api: mod_http_api
 
     # Global Speed Caps (Bytes/Sec)
     shaper:
@@ -66,6 +67,29 @@ data:
         - allow
       announce:
         - allow: admin
+
+    oauth_access: all
+
+    api_permissions:
+      "console commands":
+        from:
+          - ejabberd_ctl
+        who:
+          - all
+        what:
+          - "*"
+      "admin access":
+        who:
+          - access:
+              - allow:
+                - acl: admin
+          - oauth:
+              - scope: "ejabberd:admin"
+              - access:
+                - allow:
+                  - acl: admin
+        what:
+          - "*"
 
     modules:
       mod_adhoc: {}

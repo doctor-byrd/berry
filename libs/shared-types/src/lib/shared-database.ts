@@ -19,6 +19,10 @@ import {
   CommerceDisputeStatus,
   CommercePayoutStatus,
   SocialAccountStatus,
+  CommRoomKind,
+  CommMemberRole,
+  CommCallKind,
+  CommCallStatus,
 } from "./shared-types";
 
 // ============================================================================
@@ -852,4 +856,109 @@ export class SocialPostMeta extends BaseEntity {
 
   @Column({ name: 'tagged_product_snapshot', type: 'jsonb', nullable: true })
   taggedProductSnapshot?: Record<string, unknown> | null;
+}
+
+// ============================================================================
+// COMMUNICATIONS DOMAIN ENTITIES (Communications.md §4–7)
+// ============================================================================
+
+@Entity({ name: 'comm_identities' })
+@Index('uq_comm_identities_user_id', ['userId'], { unique: true })
+@Index('uq_comm_identities_jid', ['jid'], { unique: true })
+export class CommIdentity extends BaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  /** Localpart username in ejabberd (e.g., "u_9a8b7c") */
+  @Column({ name: 'xmpp_username', type: 'varchar', length: 80, unique: true })
+  xmppUsername!: string;
+
+  /** Full bare JID (e.g., "u_9a8b7c@chat.superapp.local") */
+  @Column({ name: 'jid', type: 'varchar', length: 200 })
+  jid!: string;
+
+  /** AES-256-GCM encrypted app-scoped XMPP password */
+  @Column({ name: 'password_encrypted', type: 'text' })
+  passwordEncrypted!: string;
+}
+
+@Entity({ name: 'comm_rooms' })
+@Index('uq_comm_rooms_room_jid', ['roomJid'], { unique: true })
+@Index('idx_comm_rooms_linked_order', ['linkedOrderId'])
+export class CommRoom extends BaseEntity {
+  /** Full MUC room JID (e.g., "room_uuid@conference.chat.superapp.local") */
+  @Column({ name: 'room_jid', type: 'varchar', length: 255 })
+  roomJid!: string;
+
+  @Column({
+    name: 'kind',
+    type: 'enum',
+    enum: CommRoomKind,
+    default: CommRoomKind.DM,
+  })
+  kind!: CommRoomKind;
+
+  /** Canonical deterministic key for 1:1 DMs ("dm:{smallerUserId}:{largerUserId}") */
+  @Column({ name: 'dm_pair_key', type: 'varchar', length: 120, unique: true, nullable: true })
+  dmPairKey?: string | null;
+
+  @Column({ name: 'title', type: 'varchar', length: 150, nullable: true })
+  title?: string | null;
+
+  @Column({ name: 'linked_order_id', type: 'uuid', nullable: true })
+  linkedOrderId?: string | null;
+
+  @Column({ name: 'last_activity_at', type: 'timestamp with time zone', default: () => 'CURRENT_TIMESTAMP' })
+  lastActivityAt!: Date;
+}
+
+@Entity({ name: 'comm_room_members' })
+@Index('uq_comm_room_members_room_user', ['roomId', 'userId'], { unique: true })
+@Index('idx_comm_room_members_user', ['userId'])
+export class CommRoomMember extends BaseEntity {
+  @Column({ name: 'room_id', type: 'uuid' })
+  roomId!: string;
+
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  @Column({
+    name: 'role',
+    type: 'enum',
+    enum: CommMemberRole,
+    default: CommMemberRole.MEMBER,
+  })
+  role!: CommMemberRole;
+}
+
+@Entity({ name: 'comm_call_sessions' })
+@Index('idx_comm_call_sessions_room', ['roomId', 'status'])
+export class CommCallSession extends BaseEntity {
+  @Column({ name: 'room_id', type: 'uuid' })
+  roomId!: string;
+
+  @Column({ name: 'livekit_room_name', type: 'varchar', length: 150, unique: true })
+  livekitRoomName!: string;
+
+  @Column({
+    name: 'kind',
+    type: 'enum',
+    enum: CommCallKind,
+    default: CommCallKind.AUDIO,
+  })
+  kind!: CommCallKind;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: CommCallStatus,
+    default: CommCallStatus.ACTIVE,
+  })
+  status!: CommCallStatus;
+
+  @Column({ name: 'initiated_by', type: 'uuid' })
+  initiatedBy!: string;
+
+  @Column({ name: 'ended_at', type: 'timestamp with time zone', nullable: true })
+  endedAt?: Date | null;
 }

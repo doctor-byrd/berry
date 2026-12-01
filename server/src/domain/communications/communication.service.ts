@@ -1,0 +1,636 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { DataSource, In, Repository } from 'typeorm';
+import { randomUUID } from 'crypto';
+import {
+  CommCallKind,
+  CommCallSession,
+  CommCallStatus,
+  CommIdentity,
+  CommMemberRole,
+  CommRoom,
+  CommRoomKind,
+  CommRoomMember,
+  User,
+} from '@project/shared-types';
+import { Paged, PageOpts } from '@project/sdk-core';
+import {
+  AddRoomMembersInput,
+  CallSession,
+  CallTokenResponse,
+  CommCredentials,
+  CreateDmInput,
+  CreateGroupRoomInput,
+  Room,
+  StartCallInput,
+} from '@project/domain-communications';
+import { EncryptionService } from '../../core/encryption.service';
+import { EventBusService } from '../../core/event-bus.service';
+import { GraphService } from '../../core/graph.service';
+import { BffException } from '../../bff';
+import { environment } from '../../common/environment';
+import { EjabberdAdminClient } from './ejabberd-admin.client';
+import { LivekitTokenService } from './livekit-token.service';
+
+@Injectable()
+export class CommunicationsService {
+  private readonly logger = new Logger(CommunicationsService.name);
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly ejabberdClient: EjabberdAdminClient,
+    private readonly livekitService: LivekitTokenService,
+    private readonly encryptionService: EncryptionService,
+    private readonly eventBus: EventBusService,
+    private readonly graphService: GraphService,
+    @InjectRepository(CommIdentity)
+    private readonly identityRepo: Repository<CommIdentity>,
+    @InjectRepository(CommRoom)
+    private readonly roomRepo: Repository<CommRoom>,
+    @InjectRepository(CommRoomMember)
+    private readonly memberRepo: Repository<CommRoomMember>,
+    @InjectRepository(CommCallSession)
+    private readonly callRepo: Repository<CommCallSession>,
+    @InjectRepository(User)
+    private readonly userRepo: Repository<User>,
+  ) {}
+
+  // ==========================================================================
+  // XMPP CREDENTIALS & ROOM LISTING
+  // ==========================================================================
+
+  async getCredentials(userId: string): Promise<CommCredentials> {
+    const identity = await this.getIdentityOrThrow(userId);
+    const password = this.encryptionService.decryptPii(
+      identity.passwordEncrypted,
+    );
+
+    return {
+      userId: identity.userId,
+      jid: identity.jid,
+      password,
+      websocketUrl:
+        environment.EJABBERD_WS_URL ||
+        `wss://${this.ejabberdClient.xmppDomain}/ws`,
+      conferenceDomain: this.ejabberdClient.conferenceDomain,
+    };
+  }
+
+  async listRooms(userId: string, q?: PageOpts): Promise<Paged<Room>> {
+    const limit = Math.min(q?.limit ?? 20, 100);
+    const memberships = await this.memberRepo.find({ where: { userId } });
+
+    if (memberships.length === 0) {
+      return { items: [], nextCursor: null, hasMore: false };
+    }
+
+    const roomIds = memberships.map((m) => m.roomId);
+    const qb = this.roomRepo
+      .createQueryBuilder('r')
+      .where('r.id IN (:...roomIds)', { roomIds })
+      .orderBy('r.lastActivityAt', 'DESC')
+      .limit(limit + 1);
+
+    if (q?.cursor) {
+      qb.andWhere('r.lastActivityAt < :cursorDate', {
+        cursorDate: new Date(q.cursor),
+      });
+    }
+
+    const rows = await qb.getMany();
+    const hasMore = rows.length > limit;
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+
+    const items = await this.hydrateRooms(pageRows);
+    return {
+      items,
+      nextCursor: hasMore
+        ? pageRows[pageRows.length - 1].lastActivityAt.toISOString()
+        : null,
+      hasMore,
+    };
+  }
+
+  async getRoom(userId: string, roomId: string): Promise<Room> {
+    await this.assertMembership(userId, roomId);
+    const room = await this.roomRepo.findOne({ where: { id: roomId } });
+    if (!room) {
+      throw new BffException('ROOM_NOT_FOUND', 'Chat room not found', 404);
+    }
+    const [hydrated] = await this.hydrateRooms([room]);
+    return hydrated;
+  }
+
+  async createOrGetDm(
+    actorUserId: string,
+    input: CreateDmInput,
+    traceId?: string,
+  ): Promise<Room> {
+    if (actorUserId === input.peerUserId) {
+      throw new BffException(
+        'SELF_DM_NOT_ALLOWED',
+        'Cannot create a direct message room with yourself',
+        400,
+      );
+    }
+
+    await this.assertNotBlockedInGraph(actorUserId, input.peerUserId);
+
+    const [a, b] = [actorUserId, input.peerUserId].sort();
+    const dmPairKey = `dm:${a}:${b}`;
+
+    const existing = await this.roomRepo.findOne({ where: { dmPairKey } });
+    if (existing) {
+      const [hydrated] = await this.hydrateRooms([existing]);
+      return hydrated;
+    }
+
+    const actorIdentity = await this.getIdentityOrThrow(actorUserId);
+    const peerIdentity = await this.getIdentityOrThrow(input.peerUserId);
+
+    const roomSlug = `dm_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    const roomJid = await this.ejabberdClient.createMucRoom({
+      roomName: roomSlug,
+      title: 'Direct Message',
+      memberJids: [actorIdentity.jid, peerIdentity.jid],
+    });
+
+    const savedRoom = await this.dataSource.transaction(async (manager) => {
+      const room = manager.create(CommRoom, {
+        roomJid,
+        kind: CommRoomKind.DM,
+        dmPairKey,
+        title: null,
+        lastActivityAt: new Date(),
+      });
+      const persisted = await manager.save(CommRoom, room);
+
+      await manager.save(CommRoomMember, [
+        manager.create(CommRoomMember, {
+          roomId: persisted.id,
+          userId: actorUserId,
+          role: CommMemberRole.MEMBER,
+        }),
+        manager.create(CommRoomMember, {
+          roomId: persisted.id,
+          userId: input.peerUserId,
+          role: CommMemberRole.MEMBER,
+        }),
+      ]);
+
+      await this.eventBus.enqueue(manager, {
+        type: 'comm.room.created',
+        domain: 'communications',
+        aggregateId: persisted.id,
+        actorId: actorUserId,
+        traceId,
+        payload: {
+          roomId: persisted.id,
+          roomJid: persisted.roomJid,
+          kind: persisted.kind,
+          memberIds: [actorUserId, input.peerUserId],
+        },
+      });
+
+      return persisted;
+    });
+
+    const [hydrated] = await this.hydrateRooms([savedRoom]);
+    return hydrated;
+  }
+
+  async createGroupRoom(
+    actorUserId: string,
+    input: CreateGroupRoomInput,
+    traceId?: string,
+  ): Promise<Room> {
+    const allMemberIds = [...new Set([actorUserId, ...input.memberUserIds])];
+    const identities = await this.identityRepo.find({
+      where: { userId: In(allMemberIds) },
+    });
+
+    if (identities.length !== allMemberIds.length) {
+      throw new BffException(
+        'MEMBER_COMM_NOT_PROVISIONED',
+        'One or more invited users do not have active messaging accounts',
+        400,
+      );
+    }
+
+    const roomSlug = `grp_${randomUUID().replace(/-/g, '').slice(0, 16)}`;
+    const roomJid = await this.ejabberdClient.createMucRoom({
+      roomName: roomSlug,
+      title: input.title,
+      memberJids: identities.map((i) => i.jid),
+    });
+
+    const savedRoom = await this.dataSource.transaction(async (manager) => {
+      const room = manager.create(CommRoom, {
+        roomJid,
+        kind: CommRoomKind.GROUP,
+        title: input.title,
+        lastActivityAt: new Date(),
+      });
+      const persisted = await manager.save(CommRoom, room);
+
+      const members = allMemberIds.map((uid) =>
+        manager.create(CommRoomMember, {
+          roomId: persisted.id,
+          userId: uid,
+          role: uid === actorUserId ? CommMemberRole.OWNER : CommMemberRole.MEMBER,
+        }),
+      );
+      await manager.save(CommRoomMember, members);
+
+      await this.eventBus.enqueue(manager, {
+        type: 'comm.room.created',
+        domain: 'communications',
+        aggregateId: persisted.id,
+        actorId: actorUserId,
+        traceId,
+        payload: {
+          roomId: persisted.id,
+          roomJid: persisted.roomJid,
+          kind: persisted.kind,
+          memberIds: allMemberIds,
+        },
+      });
+
+      return persisted;
+    });
+
+    const [hydrated] = await this.hydrateRooms([savedRoom]);
+    return hydrated;
+  }
+
+  async addRoomMembers(
+    actorUserId: string,
+    roomId: string,
+    input: AddRoomMembersInput,
+  ): Promise<Room> {
+    const actorMember = await this.assertMembership(actorUserId, roomId);
+    const room = await this.roomRepo.findOne({ where: { id: roomId } });
+    if (!room) {
+      throw new BffException('ROOM_NOT_FOUND', 'Chat room not found', 404);
+    }
+
+    if (room.kind === CommRoomKind.DM) {
+      throw new BffException(
+        'CANNOT_ADD_TO_DM',
+        'Cannot add members to a 1:1 direct message room',
+        400,
+      );
+    }
+
+    if (
+      actorMember.role !== CommMemberRole.OWNER &&
+      actorMember.role !== CommMemberRole.ADMIN
+    ) {
+      throw new BffException(
+        'FORBIDDEN',
+        'Only room owners or admins can add members',
+        403,
+      );
+    }
+
+    const existingMembers = await this.memberRepo.find({ where: { roomId } });
+    const existingSet = new Set(existingMembers.map((m) => m.userId));
+    const newUserIds = [...new Set(input.userIds)].filter(
+      (id) => !existingSet.has(id),
+    );
+
+    if (newUserIds.length > 0) {
+      const identities = await this.identityRepo.find({
+        where: { userId: In(newUserIds) },
+      });
+      const roomLocalName = room.roomJid.split('@')[0];
+
+      for (const ident of identities) {
+        await this.ejabberdClient.addMucMember(roomLocalName, ident.jid);
+      }
+
+      await this.memberRepo.save(
+        identities.map((ident) =>
+          this.memberRepo.create({
+            roomId,
+            userId: ident.userId,
+            role: CommMemberRole.MEMBER,
+          }),
+        ),
+      );
+    }
+
+    const [hydrated] = await this.hydrateRooms([room]);
+    return hydrated;
+  }
+
+  async leaveRoom(actorUserId: string, roomId: string): Promise<void> {
+    await this.assertMembership(actorUserId, roomId);
+    await this.memberRepo.delete({ roomId, userId: actorUserId });
+  }
+
+  /**
+   * Used by CommReceiptProjectorService to create or fetch a dedicated
+   * buyer <-> seller thread linked to a Commerce order.
+   */
+  async ensureLinkedOrderRoom(params: {
+    orderId: string;
+    orderCode: string;
+    buyerId: string;
+    sellerUserId: string;
+    sellerName: string;
+  }): Promise<CommRoom> {
+    const existing = await this.roomRepo.findOne({
+      where: { linkedOrderId: params.orderId },
+    });
+    if (existing) {
+      return existing;
+    }
+
+    const buyerIdent = await this.getIdentityOrThrow(params.buyerId);
+    const sellerIdent = await this.getIdentityOrThrow(params.sellerUserId);
+
+    const title = `Order #${params.orderCode} • ${params.sellerName}`;
+    const roomSlug = `ord_${params.orderId.replace(/-/g, '').slice(0, 16)}`;
+    const roomJid = await this.ejabberdClient.createMucRoom({
+      roomName: roomSlug,
+      title,
+      memberJids: [buyerIdent.jid, sellerIdent.jid],
+    });
+
+    return this.dataSource.transaction(async (manager) => {
+      const room = manager.create(CommRoom, {
+        roomJid,
+        kind: CommRoomKind.ORDER,
+        title,
+        linkedOrderId: params.orderId,
+        lastActivityAt: new Date(),
+      });
+      const persisted = await manager.save(CommRoom, room);
+
+      await manager.save(CommRoomMember, [
+        manager.create(CommRoomMember, {
+          roomId: persisted.id,
+          userId: params.buyerId,
+          role: CommMemberRole.MEMBER,
+        }),
+        manager.create(CommRoomMember, {
+          roomId: persisted.id,
+          userId: params.sellerUserId,
+          role: CommMemberRole.OWNER,
+        }),
+      ]);
+
+      return persisted;
+    });
+  }
+
+  // ==========================================================================
+  // LIVEKIT AUDIO / VIDEO CALLS
+  // ==========================================================================
+
+  async startCall(
+    actorUserId: string,
+    input: StartCallInput,
+    traceId?: string,
+  ): Promise<CallTokenResponse> {
+    await this.assertMembership(actorUserId, input.roomId);
+
+    // Reuse an already-active call in this room if one exists
+    let session = await this.callRepo.findOne({
+      where: { roomId: input.roomId, status: CommCallStatus.ACTIVE },
+    });
+
+    if (!session) {
+      const livekitRoomName = `lk_${input.roomId.replace(/-/g, '').slice(0, 12)}_${randomUUID().slice(0, 8)}`;
+      session = await this.dataSource.transaction(async (manager) => {
+        const created = manager.create(CommCallSession, {
+          roomId: input.roomId,
+          livekitRoomName,
+          kind: (input.kind as CommCallKind) ?? CommCallKind.AUDIO,
+          status: CommCallStatus.ACTIVE,
+          initiatedBy: actorUserId,
+        });
+        const persisted = await manager.save(CommCallSession, created);
+
+        await this.eventBus.enqueue(manager, {
+          type: 'comm.call.started',
+          domain: 'communications',
+          aggregateId: persisted.id,
+          actorId: actorUserId,
+          traceId,
+          payload: {
+            callId: persisted.id,
+            roomId: persisted.roomId,
+            kind: persisted.kind,
+            initiatedBy: actorUserId,
+          },
+        });
+
+        return persisted;
+      });
+    }
+
+    const user = await this.userRepo.findOne({ where: { id: actorUserId } });
+    const token = await this.livekitService.mintParticipantToken({
+      roomName: session.livekitRoomName,
+      participantIdentity: actorUserId,
+      participantName: user?.displayName || actorUserId.slice(0, 8),
+      canPublishVideo: session.kind === CommCallKind.VIDEO,
+    });
+
+    return {
+      session: this.toCallSessionDto(session),
+      serverUrl: this.livekitService.serverUrl,
+      token,
+    };
+  }
+
+  async joinCall(
+    actorUserId: string,
+    callId: string,
+  ): Promise<CallTokenResponse> {
+    const session = await this.callRepo.findOne({ where: { id: callId } });
+    if (!session || session.status === CommCallStatus.ENDED) {
+      throw new BffException(
+        'CALL_NOT_ACTIVE',
+        'Call session not found or has already ended',
+        404,
+      );
+    }
+
+    await this.assertMembership(actorUserId, session.roomId);
+
+    const user = await this.userRepo.findOne({ where: { id: actorUserId } });
+    const token = await this.livekitService.mintParticipantToken({
+      roomName: session.livekitRoomName,
+      participantIdentity: actorUserId,
+      participantName: user?.displayName || actorUserId.slice(0, 8),
+      canPublishVideo: session.kind === CommCallKind.VIDEO,
+    });
+
+    return {
+      session: this.toCallSessionDto(session),
+      serverUrl: this.livekitService.serverUrl,
+      token,
+    };
+  }
+
+  async endCall(
+    actorUserId: string,
+    callId: string,
+    traceId?: string,
+  ): Promise<CallSession> {
+    const session = await this.callRepo.findOne({ where: { id: callId } });
+    if (!session) {
+      throw new BffException('CALL_NOT_FOUND', 'Call session not found', 404);
+    }
+
+    await this.assertMembership(actorUserId, session.roomId);
+
+    if (session.status !== CommCallStatus.ENDED) {
+      await this.dataSource.transaction(async (manager) => {
+        session.status = CommCallStatus.ENDED;
+        session.endedAt = new Date();
+        await manager.save(CommCallSession, session);
+
+        await this.eventBus.enqueue(manager, {
+          type: 'comm.call.ended',
+          domain: 'communications',
+          aggregateId: session.id,
+          actorId: actorUserId,
+          traceId,
+          payload: {
+            callId: session.id,
+            roomId: session.roomId,
+            endedBy: actorUserId,
+          },
+        });
+      });
+    }
+
+    return this.toCallSessionDto(session);
+  }
+
+  // ==========================================================================
+  // PRIVATE HELPERS
+  // ==========================================================================
+
+  private async getIdentityOrThrow(userId: string): Promise<CommIdentity> {
+    const identity = await this.identityRepo.findOne({ where: { userId } });
+    if (!identity) {
+      throw new BffException(
+        'COMM_IDENTITY_NOT_READY',
+        'Messaging profile is still provisioning or unavailable',
+        404,
+      );
+    }
+    return identity;
+  }
+
+  private async assertMembership(
+    userId: string,
+    roomId: string,
+  ): Promise<CommRoomMember> {
+    const member = await this.memberRepo.findOne({
+      where: { roomId, userId },
+    });
+    if (!member) {
+      throw new BffException(
+        'ROOM_ACCESS_DENIED',
+        'You are not a member of this chat room',
+        403,
+      );
+    }
+    return member;
+  }
+
+  private async assertNotBlockedInGraph(
+    userA: string,
+    userB: string,
+  ): Promise<void> {
+    try {
+      const res = await this.graphService.readQuery<{ blocked: boolean }>(
+        `
+        MATCH (a:User {id: $userA})-[:BLOCKED]-(b:User {id: $userB})
+        RETURN true AS blocked
+        LIMIT 1
+        `,
+        { userA, userB },
+      );
+      if (res && res.length > 0) {
+        throw new BffException(
+          'USER_BLOCKED',
+          'Direct messaging is unavailable between these accounts',
+          403,
+        );
+      }
+    } catch (err) {
+      if (err instanceof BffException) throw err;
+      // Non-blocking if FalkorDB is temporarily unreachable
+    }
+  }
+
+  private async hydrateRooms(rooms: CommRoom[]): Promise<Room[]> {
+    if (rooms.length === 0) return [];
+    const roomIds = rooms.map((r) => r.id);
+
+    const allMembers = await this.memberRepo.find({
+      where: { roomId: In(roomIds) },
+    });
+    const userIds = [...new Set(allMembers.map((m) => m.userId))];
+
+    const [identities, users] = await Promise.all([
+      userIds.length > 0
+        ? this.identityRepo.find({ where: { userId: In(userIds) } })
+        : Promise.resolve([]),
+      userIds.length > 0
+        ? this.userRepo.find({ where: { id: In(userIds) } })
+        : Promise.resolve([]),
+    ]);
+
+    const identByUser = new Map(identities.map((i) => [i.userId, i]));
+    const userById = new Map(users.map((u) => [u.id, u]));
+
+    return rooms.map((r) => {
+      const roomMembers = allMembers
+        .filter((m) => m.roomId === r.id)
+        .map((m) => {
+          const ident = identByUser.get(m.userId);
+          const u = userById.get(m.userId);
+          return {
+            userId: m.userId,
+            jid: ident?.jid ?? `${m.userId}@${this.ejabberdClient.xmppDomain}`,
+            displayName: u?.displayName || ident?.xmppUsername || 'Member',
+            avatarUrl: u?.avatarUrl ?? null,
+            role: m.role,
+            joinedAt: m.createdAt.toISOString(),
+          };
+        });
+
+      return {
+        id: r.id,
+        roomJid: r.roomJid,
+        kind: r.kind,
+        title: r.title ?? null,
+        linkedOrderId: r.linkedOrderId ?? null,
+        members: roomMembers,
+        lastActivityAt: r.lastActivityAt.toISOString(),
+        createdAt: r.createdAt.toISOString(),
+      };
+    });
+  }
+
+  private toCallSessionDto(session: CommCallSession): CallSession {
+    return {
+      id: session.id,
+      roomId: session.roomId,
+      livekitRoomName: session.livekitRoomName,
+      kind: session.kind,
+      status: session.status,
+      initiatedBy: session.initiatedBy,
+      startedAt: session.createdAt.toISOString(),
+      endedAt: session.endedAt ? session.endedAt.toISOString() : null,
+    };
+  }
+}
