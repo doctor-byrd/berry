@@ -210,28 +210,15 @@ const bundle = await platform.miniapps.launchMiniApp(appId);
 
 ## 5. Local Development Setup
 
-1. Generate the Mini App Ed25519 Signing Key
+See `NOTES.md`
+
+Generate the Mini App Ed25519 Signing Key
 
 ```sh
 mkdir -p secrets
 openssl genpkey -algorithm Ed25519 -out secrets/miniapp-signing.pem
 chmod 600 secrets/miniapp-signing.pem
 ```
-
-
-2. Configure Environment Variables (server/.env)
-
-Ensure your .env includes endpoints and credentials for:
-• Core: DATABASE_*, VALKEY_*, NATS_URL, FALKORDB_*, JWT_SECRET, ENCRYPTION_KEY
-• Storage: STORAGE_ENDPOINT, STORAGE_PORT, STORAGE_ACCESS_KEY, STORAGE_SECRET_KEY, STORAGE_BUCKET
-• Identity: AUTHENTIK_URL, AUTHENTIK_CLIENT_ID, AUTHENTIK_CLIENT_SECRET, AUTHENTIK_API_TOKEN
-• Finance: BLNK_URL, BLNK_API_KEY, FIREFLY_URL, FIREFLY_WEBHOOK_SECRET
-• Commerce: VENDURE_SHOP_API_URL, VENDURE_ADMIN_API_URL, VENDURE_ADMIN_USERNAME, VENDURE_ADMIN_PASSWORD
-• Social: GOTOSOCIAL_URL, GOTOSOCIAL_ADMIN_TOKEN
-• Communications: EJABBERD_API_URL, EJABBERD_XMPP_DOMAIN, EJABBERD_CONFERENCE_DOMAIN, EJABBERD_WS_URL, EJABBERD_ADMIN_TOKEN, LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET
-• Mini Apps: MINIAPP_SIGNING_PRIVATE_KEY_PATH=./secrets/miniapp-signing.pem
-
-3. Build SDK Libraries & Run the BFF
 
 ```sh
 # Build all SDK packages
