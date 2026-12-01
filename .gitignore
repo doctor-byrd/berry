@@ -2,6 +2,7 @@
 .env
 scratch.txt
 *.log
+*.pem
 # compiled output
 dist
 tmp

@@ -41,4 +41,5 @@ export const environment = {
     LIVEKIT_URL:process.env.LIVEKIT_URL,
     LIVEKIT_API_KEY:process.env.LIVEKIT_API_KEY,
     LIVEKIT_API_SECRET:process.env.LIVEKIT_API_SECRET,
+    MINIAPP_SIGNING_PRIVATE_KEY_PATH:process.env.MINIAPP_SIGNING_PRIVATE_KEY_PATH,
 }

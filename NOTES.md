@@ -626,3 +626,10 @@ await this.dataSource.transaction(async (manager) => {
   });
 });
 ```
+
+### Mini-Apps
+
+Generate a signing key with the command and place it in the secrets/ directory:
+```sh
+openssl genrsa -out private_key.pem 2048
+```

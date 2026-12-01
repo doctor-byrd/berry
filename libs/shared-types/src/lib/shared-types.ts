@@ -379,3 +379,21 @@ export enum CommCallStatus {
   ACTIVE = 'active',
   ENDED = 'ended',
 }
+
+// ============================================================================
+// MINI APP PLATFORM ENUMS (MiniApps.md §4–7)
+// ============================================================================
+
+export enum MiniAppStatus {
+  DRAFT = 'draft',
+  ACTIVE = 'active',
+  SUSPENDED = 'suspended',
+  ARCHIVED = 'archived',
+}
+
+export enum MiniAppVersionStatus {
+  VALIDATING = 'validating',
+  PUBLISHED = 'published',
+  REJECTED = 'rejected',
+  DEPRECATED = 'deprecated',
+}

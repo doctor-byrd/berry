@@ -23,6 +23,8 @@ import {
   CommMemberRole,
   CommCallKind,
   CommCallStatus,
+  MiniAppStatus,
+  MiniAppVersionStatus,
 } from "./shared-types";
 
 // ============================================================================
@@ -961,4 +963,96 @@ export class CommCallSession extends BaseEntity {
 
   @Column({ name: 'ended_at', type: 'timestamp with time zone', nullable: true })
   endedAt?: Date | null;
+}
+
+// ============================================================================
+// MINI APP PLATFORM ENTITIES (MiniApps.md §4–7)
+// ============================================================================
+
+@Entity({ name: 'mini_apps' })
+@Index('uq_mini_apps_slug', ['slug'], { unique: true })
+@Index('idx_mini_apps_developer', ['developerUserId'])
+export class MiniApp extends BaseEntity {
+  @Column({ name: 'slug', type: 'varchar', length: 80 })
+  slug!: string;
+
+  @Column({ name: 'developer_user_id', type: 'uuid' })
+  developerUserId!: string;
+
+  @Column({ name: 'name', type: 'varchar', length: 120 })
+  name!: string;
+
+  @Column({ name: 'tagline', type: 'varchar', length: 160, nullable: true })
+  tagline?: string | null;
+
+  @Column({ name: 'description', type: 'text', nullable: true })
+  description?: string | null;
+
+  @Column({ name: 'icon_url', type: 'varchar', length: 500, nullable: true })
+  iconUrl?: string | null;
+
+  @Column({ name: 'category', type: 'varchar', length: 60, default: 'utilities' })
+  category!: string;
+
+  @Column({ name: 'requested_scopes', type: 'jsonb', default: () => "'[]'" })
+  requestedScopes!: string[];
+
+  @Column({ name: 'latest_version', type: 'varchar', length: 40, nullable: true })
+  latestVersion?: string | null;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: MiniAppStatus,
+    default: MiniAppStatus.DRAFT,
+  })
+  status!: MiniAppStatus;
+}
+
+@Entity({ name: 'mini_app_versions' })
+@Index('uq_mini_app_versions_app_ver', ['appId', 'version'], { unique: true })
+export class MiniAppVersion extends BaseEntity {
+  @Column({ name: 'app_id', type: 'uuid' })
+  appId!: string;
+
+  @Column({ name: 'version', type: 'varchar', length: 40 })
+  version!: string;
+
+  /** MinIO object key for the uploaded `.zip` bundle */
+  @Column({ name: 'bundle_object_key', type: 'varchar', length: 500 })
+  bundleObjectKey!: string;
+
+  @Column({ name: 'bundle_sha256', type: 'varchar', length: 64, nullable: true })
+  bundleSha256?: string | null;
+
+  /** Ed25519 base64 signature over `${appId}:${version}:${bundleSha256}` */
+  @Column({ name: 'manifest_signature', type: 'text', nullable: true })
+  manifestSignature?: string | null;
+
+  @Column({ name: 'release_notes', type: 'text', nullable: true })
+  releaseNotes?: string | null;
+
+  @Column({ name: 'rejection_reason', type: 'text', nullable: true })
+  rejectionReason?: string | null;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: MiniAppVersionStatus,
+    default: MiniAppVersionStatus.VALIDATING,
+  })
+  status!: MiniAppVersionStatus;
+}
+
+@Entity({ name: 'mini_app_grants' })
+@Index('uq_mini_app_grants_user_app', ['userId', 'appId'], { unique: true })
+export class MiniAppGrant extends BaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  @Column({ name: 'app_id', type: 'uuid' })
+  appId!: string;
+
+  @Column({ name: 'granted_scopes', type: 'jsonb', default: () => "'[]'" })
+  grantedScopes!: string[];
 }
