@@ -1,31 +1,21 @@
 Priority
-We are at ~80% completion on the entire backend & SDK platform—all five core business domains are built, wired, and running live.
-Here is the updated scorecard against your Master Implementation Roadmap:
+Suggested Phase 7 Mobile Build Plan (apps/mobile/)
 
-Phase	Deliverable	Status	What's Running vs. Remaining
-Baseline	CoreModule Substrate	100% Done	Postgres, Outbox poller, 9 NATS JetStream streams, FalkorDB, Valkey cache, BullMQ, MinIO storage, daily cleanup cron.
-Phase 0	SDK Core & BFF Guardrails	95% Done	@project/sdk-core (HttpClient, 401 refresh queue, SdkError), BFF ApiResultInterceptor, SdkErrorExceptionFilter, @Idempotent(), multi-pod Socket.IO. Left: @project/platform-sdk barrel composing all clients.
-Phase 1	Identity Domain	100% Done	@project/domain-identity, Nest JWT sessions + refresh rotation, Authentik PKCE + auto-provisioned HMAC webhooks, ProvisioningCoordinatorService, FalkorDB provisioner.
-Phase 2	Finance Domain	100% Done	@project/domain-finance, 8 Postgres entities, Blnk + FireFly clients, auto wallet/address provisioning, P2P, QR intents, KYC velocity limits, FireFly webhooks, hourly reconciliation + expiry workers.
-Phase 3	Commerce Domain	100% Done	@project/domain-commerce, 5 Postgres entities, @urql/core Vendure Admin/Shop clients, seller channel provisioning, multi-vendor seller-grouped cart, Finance escrow checkout (checkoutGroupId), D+1 payout worker.
-Phase 4	Social Domain	100% Done	@project/domain-social, 2 Postgres entities, GoToSocial client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending tags.
-Phase 5	Communications Domain	100% Done	@project/domain-communications, 4 Postgres entities, ejabberd + LiveKit clients, auto XMPP/LiveKit provisioning, DMs/groups, cross-domain NATS receipt cards (payment_receipt, order_placed, order_shipped, dispute_opened).
-Phase 6	Mini App Platform & Unified SDK	Next (0%)	Left on Backend/SDK: @project/miniapp-sdk + DomainMiniappsModule (MinIO bundle hosting, Ed25519 manifest signing, @RequireScopes guard) + @project/platform-sdk barrel.
-Frontend	Expo Mobile App	0%	Wiring @project/platform-sdk + @tanstack/react-query + expo-router screens across all 6 capabilities (apps/mobile/).
-
-
-Realistically, What Is Left to Reach a Complete End-to-End Platform?
-
-1. Mini App Platform (@project/miniapp-sdk + DomainMiniappsModule — 1 session):
-	• @project/miniapp-sdk (manifest/scope schemas, MiniAppsClient, and the @ionic/portals-react-native host/guest bridge protocol).
-	• DomainMiniappsModule (MinIO .zip bundle validation worker, Ed25519 manifest signing, user consent grants, @RequireScopes(...) guard, and /v1/miniapps/* routes).
-2. Unified @project/platform-sdk (libs/platform-sdk — 15 minutes):
-	• Composing IdentityClient, FinanceClient, CommerceClient, SocialClient, CommunicationsClient, and MiniAppsClient into a single createClient(config) package.
-3. Expo Mobile App (apps/mobile/ — final phase):
-	• Authentication & provisioning gate, Wallet/QR payments, Multi-vendor Marketplace, Social feed, @xmpp/client + @livekit/react-native chat/calls, and @ionic/portals-react-native Mini App runner.
-Ready to kick off Phase 6 — Step 6.1: @project/miniapp-sdk (libs/miniapp-sdk/src/) now?
-
-
+1. Step 7.1 — Core Mobile Wiring & Auth Gate:
+	• expo-secure-store TokenStorage adapter + singleton platformClient + @tanstack/react-query QueryClientProvider.
+	• Authentik PKCE login (expo-auth-session), useSession() hook, and the provisioning progress gate screen (polling /v1/identity/me/provisioning until all 6 downstream services are succeeded).
+2. Step 7.2 — Tab Shell & Wallet / QR Finance Screens:
+	• 5-tab expo-router layout (Home/Feed, Marketplace, Chat, Wallet, Mini Apps).
+	• Wallet balance, transaction history, P2P send, and QR scan/pay flow.
+3. Step 7.3 — Multi-Vendor Marketplace & Seller-Grouped Cart:
+	• Storefront/product browser, seller-grouped unified cart, and multi-seller escrow checkout.
+4. Step 7.4 — Social Feed & Shoppable Posts:
+	• Home/Explore/Trending feeds, post composer with MinIO image upload & product tagging, and friend-of-friend discovery.
+5. Step 7.5 — Real-Time XMPP Chat (@xmpp/client), Receipt Cards & LiveKit Calls:
+	• WebSocket XMPP client rendering inline <superapp-card> receipts + LiveKit audio/video call screen.
+6. Step 7.6 — Mini App Launcher (@ionic/portals-react-native):
+	• Catalog, scope consent modal, SHA-256 + Ed25519 verification, and Portals WebView bridge.
+Before we generate Step 7.1 (apps/mobile/ SDK & Auth/Provisioning Gate), could you share your mobile app's directory structure (e.g., whether your Expo app lives at apps/mobile/ or mobile/ and uses app/ with expo-router) so every file path matches your repo?
     
 Non-Priority
     - We have the `@pydantic/monty` library, should implement a scripting engine module in NestJS application

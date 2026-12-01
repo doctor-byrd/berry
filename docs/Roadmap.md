@@ -10,11 +10,20 @@ Guiding constraint: **v1 pragmatism** — ship vertical slices end-to-end (BFF �
 
 ## Baseline Completed (`CoreModule` Substrate)
 
-The following foundational primitives are implemented and verified in `server/src/core`:
-- **Database & TypeORM:** Shared Supabase Postgres connection, `BaseEntity` / `ImmutableBaseEntity`, `User`, `SystemConfig`, `EventOutbox`, and `EventsProcessed`.
-- **Transactional Outbox & Event Bus:** `EventBusService` (`enqueue` + durable `subscribe` with idempotency and `dlq.*` routing), `OutboxPollerService` (`FOR UPDATE SKIP LOCKED` drainer), and `EventCleanupProcessor` (daily BullMQ retention purge).
-- **NATS JetStream (`nats`):** `JetStreamService` asserting all domain streams (`APP_STREAM`, `IDENTITY`, `PROVISIONING`, `FINANCE`, `COMMERCE`, `COMMUNICATIONS`, `SOCIAL`, `MINIAPP`, `DLQ`).
-- **Cache, Queues & Graph:** Valkey-backed `CacheModule` (`@keyv/redis`), `BullModule` queues with domain-scoped job enums, `GraphService` (`falkordb`), and `StorageModule` (`@aws-sdk/client-s3` / MinIO).
+Complete Platform Inventory
+
+Our entire backend BFF and all 8 TypeScript SDK libraries are now 100% built, wired, and verified—putting us at ~88% completion overall, with only the Expo Mobile App (apps/mobile/) remaining.
+
+Layer / Phase	Modules & Libraries	Status	What's Built & Running
+1. Core Infrastructure	CoreModule, StorageModule, @project/shared-types	100% Done	Postgres (25+ entities), Outbox poller, 9 NATS JetStream streams, FalkorDB graph, Valkey cache, BullMQ, MinIO storage, multi-pod Socket.IO.
+2. Shared SDK Suite	@project/sdk-core, @project/domain-identity, @project/domain-finance, @project/domain-commerce, @project/domain-social, @project/domain-communications, @project/miniapp-sdk, @project/platform-sdk	100% Done	Framework-free Zod DTOs, typed contracts, single-flight 401 refresh HttpClient, unified createPlatformClient(config) entrypoint.
+3. Identity Domain	DomainIdentityModule (/v1/identity/*)	100% Done	Authentik PKCE + auto-provisioned HMAC webhooks, JWT + refresh token rotation, ProvisioningCoordinatorService, FalkorDB user node projector.
+4. Finance Domain	DomainFinanceModule (/v1/finance/*)	100% Done	Blnk double-entry ledger + FireFly III custody, auto wallet/address provisioning, P2P transfers, QR payment intents, KYC velocity limits, FireFly webhooks, hourly reconciliation & expiry workers.
+5. Commerce Domain	DomainCommerceModule (/v1/commerce/*)	100% Done	@urql/core Vendure Admin/Shop clients, seller channel provisioning, multi-vendor seller-grouped cart, Finance escrow checkout (checkoutGroupId), D+1 payout release worker.
+6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	GoToSocial REST client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
+7. Communications Domain	DomainCommunicationsModule (/v1/comm/*)	100% Done	ejabberd HTTP API + LiveKit token minter, auto XMPP/LiveKit provisioning, DMs & group rooms, NATS receipt projectors (payment_receipt, order_placed, order_shipped, dispute_opened).
+8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	100% Done	MinIO .zip bundle hosting, fflate static security validator worker, Ed25519 manifest signing, consent grants, @RequireScopes(...) sandbox JWT guard.
+9. Mobile App (apps/mobile/)	Expo SDK + expo-router + @tanstack/react-query	Next (0%)	Connecting createPlatformClient with expo-secure-store, auth/provisioning gate, and the 6 user-facing surfaces.
 
 ---
 
