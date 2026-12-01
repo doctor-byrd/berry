@@ -53,6 +53,7 @@ import { EventCleanupProcessor } from './event-cleanup.processor';
     GraphService,
     EventBusService,
     BullModule,
+    NotificationGateway,
   ],
 })
 export class CoreModule {}

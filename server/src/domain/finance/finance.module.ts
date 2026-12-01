@@ -14,6 +14,7 @@ import {
   User,
   UserExternalAccount,
   UserProvisioning,
+  WebhookInbox,
 } from '@project/shared-types';
 import { CoreModule } from '../../core/core.module';
 import { FinanceController } from './finance.controller';
@@ -22,6 +23,10 @@ import { BlnkClient } from './blnk.client';
 import { FireflyClient } from './firefly.client';
 import { FinanceProvisioningService } from './finance-provisioning.service';
 import { FinanceService } from './finance.service';
+import { FinanceChainWebhookController } from './finance-chain-webhook.controller';
+import { FinanceSettlementService } from './finance-settlement.service';
+import { IntentExpiryProcessor } from './intent-expiry.processor';
+import { FinanceReconciliationProcessor } from './finance-reconciliation.processor';
 
 @Module({
   imports: [
@@ -39,6 +44,7 @@ import { FinanceService } from './finance.service';
       User,
       UserExternalAccount,
       UserProvisioning,
+      WebhookInbox,
     ]),
     BullModule.registerQueue(
       { name: FinanceJobActions.EXPIRE_PAYMENT_INTENT },
@@ -47,12 +53,15 @@ import { FinanceService } from './finance.service';
       { name: FinanceJobActions.EXECUTE_WITHDRAWAL },
     ),
   ],
-  controllers: [FinanceController],
+  controllers: [FinanceController, FinanceChainWebhookController],
   providers: [
     BlnkClient,
     FireflyClient,
     FinanceProvisioningService,
     FinanceService,
+    FinanceSettlementService,
+    FinanceReconciliationProcessor,
+    IntentExpiryProcessor,
   ],
   exports: [FinanceService, BlnkClient, FireflyClient],
 })

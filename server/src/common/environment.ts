@@ -26,4 +26,5 @@ export const environment = {
     BLNK_URL:process.env.BLNK_URL,
     BLNK_API_KEY:process.env.BLNK_API_KEY,
     FIREFLY_URL:process.env.FIREFLY_URL,
+    FIREFLY_WEBHOOK_SECRET:process.env.FIREFLY_WEBHOOK_SECRET,
 }
