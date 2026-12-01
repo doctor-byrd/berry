@@ -1,5 +1,20 @@
-import { UserRoles, AssetCategory, AssetVisibility, OutboxStatus, AccountStatus, DownstreamService, ProvisioningStepState } from "./shared-types";
 import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryColumn, UpdateDateColumn, Index } from "typeorm";
+import { 
+  UserRoles, 
+  AssetCategory, 
+  AssetVisibility, 
+  OutboxStatus, 
+  AccountStatus, 
+  DownstreamService, 
+  ProvisioningStepState, 
+  WalletOwnerType,
+  FinanceWalletStatus,
+  FinanceIntentKind,
+  FinanceIntentStatus,
+  FinanceTransferStatus,
+  FinanceChainAccountRole,
+  FinanceOnChainStatus,
+} from "./shared-types";
 
 // ============================================================================
 // BASE ENTITIES
@@ -302,4 +317,288 @@ export class EventsProcessed {
 
   @CreateDateColumn({ name: 'processed_at', type: 'timestamp with time zone' })
   processedAt!: Date;
+}
+
+// ============================================================================
+// FINANCE DOMAIN ENTITIES (Finance.md §5)
+// ============================================================================
+
+@Entity({ name: 'finance_wallets' })
+@Index('uq_finance_wallets_owner_currency', ['ownerId', 'currency'], { unique: true })
+export class FinanceWallet extends BaseEntity {
+  @Column({ name: 'owner_id', type: 'uuid' })
+  ownerId!: string;
+
+  @Column({
+    name: 'owner_type',
+    type: 'enum',
+    enum: WalletOwnerType,
+    default: WalletOwnerType.USER,
+  })
+  ownerType!: WalletOwnerType;
+
+  @Column({ name: 'blnk_account_id', type: 'varchar', length: 150, unique: true })
+  blnkAccountId!: string;
+
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  currency!: string;
+
+  @Column({ name: 'decimals', type: 'int', default: 6 })
+  decimals!: number;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: FinanceWalletStatus,
+    default: FinanceWalletStatus.ACTIVE,
+  })
+  status!: FinanceWalletStatus;
+}
+
+@Entity({ name: 'finance_ledger_refs' })
+@Index('uq_finance_ledger_refs_blnk_txn', ['blnkTxnId'], { unique: true })
+@Index('idx_finance_ledger_refs_domain_ref', ['domainRefType', 'domainRefId'])
+export class FinanceLedgerRef extends ImmutableBaseEntity {
+  @Column({ name: 'blnk_txn_id', type: 'varchar', length: 150 })
+  blnkTxnId!: string;
+
+  @Column({ name: 'domain_ref_type', type: 'varchar', length: 60 })
+  domainRefType!: string;
+
+  @Column({ name: 'domain_ref_id', type: 'varchar', length: 150 })
+  domainRefId!: string;
+
+  @Column({ name: 'amount_minor', type: 'bigint' })
+  amountMinor!: string;
+
+  @Column({ name: 'currency', type: 'varchar', length: 16 })
+  currency!: string;
+}
+
+@Entity({ name: 'finance_payment_intents' })
+@Index('idx_finance_intents_payee_status', ['payeeId', 'status'])
+@Index('idx_finance_intents_order_id', ['orderId'])
+export class FinancePaymentIntent extends BaseEntity {
+  @Column({ name: 'payee_id', type: 'uuid' })
+  payeeId!: string;
+
+  @Column({ name: 'payer_id', type: 'uuid', nullable: true })
+  payerId?: string | null;
+
+  @Column({
+    name: 'kind',
+    type: 'enum',
+    enum: FinanceIntentKind,
+    default: FinanceIntentKind.MERCHANT_QR,
+  })
+  kind!: FinanceIntentKind;
+
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  currency!: string;
+
+  /** Null for open-amount static QR intents */
+  @Column({ name: 'amount_minor', type: 'bigint', nullable: true })
+  amountMinor?: string | null;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: FinanceIntentStatus,
+    default: FinanceIntentStatus.PENDING,
+  })
+  status!: FinanceIntentStatus;
+
+  /** Optional commission rate in basis points (e.g. 500 = 5.00%) */
+  @Column({ name: 'commission_bps', type: 'int', default: 0 })
+  commissionBps!: number;
+
+  @Column({ name: 'order_id', type: 'uuid', nullable: true })
+  orderId?: string | null;
+
+  @Column({ name: 'blnk_inflight_txn_id', type: 'varchar', length: 150, nullable: true })
+  blnkInflightTxnId?: string | null;
+
+  @Column({ name: 'memo', type: 'varchar', length: 240, nullable: true })
+  memo?: string | null;
+
+  @Column({ name: 'expires_at', type: 'timestamp with time zone', nullable: true })
+  expiresAt?: Date | null;
+}
+
+@Entity({ name: 'finance_transfers' })
+@Index('idx_finance_transfers_payer', ['payerId', 'createdAt'])
+@Index('idx_finance_transfers_payee', ['payeeId', 'createdAt'])
+export class FinanceTransfer extends ImmutableBaseEntity {
+  @Column({ name: 'reference', type: 'varchar', length: 80, unique: true })
+  reference!: string;
+
+  @Column({ name: 'intent_id', type: 'uuid', nullable: true })
+  intentId?: string | null;
+
+  @Column({ name: 'payer_id', type: 'uuid' })
+  payerId!: string;
+
+  @Column({ name: 'payee_id', type: 'uuid' })
+  payeeId!: string;
+
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  currency!: string;
+
+  @Column({ name: 'amount_minor', type: 'bigint' })
+  amountMinor!: string;
+
+  @Column({ name: 'fee_minor', type: 'bigint', default: '0' })
+  feeMinor!: string;
+
+  @Column({ name: 'net_amount_minor', type: 'bigint' })
+  netAmountMinor!: string;
+
+  @Column({ name: 'blnk_txn_id', type: 'varchar', length: 150, nullable: true })
+  blnkTxnId?: string | null;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: FinanceTransferStatus,
+    default: FinanceTransferStatus.COMPLETED,
+  })
+  status!: FinanceTransferStatus;
+
+  @Column({ name: 'memo', type: 'varchar', length: 240, nullable: true })
+  memo?: string | null;
+
+  @Column({ name: 'idempotency_key', type: 'varchar', length: 128, nullable: true })
+  idempotencyKey?: string | null;
+}
+
+@Entity({ name: 'finance_chain_accounts' })
+@Index('uq_finance_chain_accounts_owner_chain', ['ownerId', 'chain'], { unique: true })
+export class FinanceChainAccount extends BaseEntity {
+  @Column({ name: 'owner_id', type: 'uuid', nullable: true })
+  ownerId?: string | null;
+
+  @Column({ name: 'chain', type: 'varchar', length: 40 })
+  chain!: string;
+
+  @Column({ name: 'address', type: 'varchar', length: 100, unique: true })
+  address!: string;
+
+  @Column({ name: 'firefly_identity', type: 'varchar', length: 200, nullable: true })
+  fireflyIdentity?: string | null;
+
+  @Column({
+    name: 'role',
+    type: 'enum',
+    enum: FinanceChainAccountRole,
+    default: FinanceChainAccountRole.USER_DEPOSIT,
+  })
+  role!: FinanceChainAccountRole;
+}
+
+@Entity({ name: 'finance_deposits' })
+@Index('uq_finance_deposits_chain_tx_log', ['chain', 'txHash', 'logIndex'], { unique: true })
+export class FinanceDeposit extends ImmutableBaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  @Column({ name: 'chain', type: 'varchar', length: 40 })
+  chain!: string;
+
+  @Column({ name: 'address', type: 'varchar', length: 100 })
+  address!: string;
+
+  @Column({ name: 'tx_hash', type: 'varchar', length: 120 })
+  txHash!: string;
+
+  @Column({ name: 'log_index', type: 'int', default: 0 })
+  logIndex!: number;
+
+  @Column({ name: 'currency', type: 'varchar', length: 16 })
+  currency!: string;
+
+  @Column({ name: 'amount_minor', type: 'bigint' })
+  amountMinor!: string;
+
+  @Column({ name: 'confirmations', type: 'int', default: 0 })
+  confirmations!: number;
+
+  @Column({ name: 'required_confirmations', type: 'int', default: 12 })
+  requiredConfirmations!: number;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: FinanceOnChainStatus,
+    default: FinanceOnChainStatus.DETECTED,
+  })
+  status!: FinanceOnChainStatus;
+
+  @Column({ name: 'blnk_txn_id', type: 'varchar', length: 150, nullable: true })
+  blnkTxnId?: string | null;
+}
+
+@Entity({ name: 'finance_withdrawals' })
+@Index('idx_finance_withdrawals_user_status', ['userId', 'status'])
+export class FinanceWithdrawal extends ImmutableBaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  @Column({ name: 'chain', type: 'varchar', length: 40 })
+  chain!: string;
+
+  @Column({ name: 'currency', type: 'varchar', length: 16 })
+  currency!: string;
+
+  @Column({ name: 'amount_minor', type: 'bigint' })
+  amountMinor!: string;
+
+  @Column({ name: 'fee_minor', type: 'bigint', default: '0' })
+  feeMinor!: string;
+
+  @Column({ name: 'destination_address', type: 'varchar', length: 100 })
+  destinationAddress!: string;
+
+  @Column({ name: 'blnk_hold_txn_id', type: 'varchar', length: 150, nullable: true })
+  blnkHoldTxnId?: string | null;
+
+  @Column({ name: 'firefly_tx_id', type: 'varchar', length: 150, nullable: true })
+  fireflyTxId?: string | null;
+
+  @Column({ name: 'tx_hash', type: 'varchar', length: 120, nullable: true })
+  txHash?: string | null;
+
+  @Column({
+    name: 'status',
+    type: 'enum',
+    enum: FinanceOnChainStatus,
+    default: FinanceOnChainStatus.SUBMITTED,
+  })
+  status!: FinanceOnChainStatus;
+
+  @Column({ name: 'idempotency_key', type: 'varchar', length: 128, nullable: true })
+  idempotencyKey?: string | null;
+}
+
+@Entity({ name: 'finance_reconciliation_runs' })
+export class FinanceReconciliationRun extends ImmutableBaseEntity {
+  @Column({ name: 'chain', type: 'varchar', length: 40 })
+  chain!: string;
+
+  @Column({ name: 'currency', type: 'varchar', length: 16 })
+  currency!: string;
+
+  @Column({ name: 'block_height', type: 'bigint' })
+  blockHeight!: string;
+
+  @Column({ name: 'blnk_total_minor', type: 'bigint' })
+  blnkTotalMinor!: string;
+
+  @Column({ name: 'chain_total_minor', type: 'bigint' })
+  chainTotalMinor!: string;
+
+  @Column({ name: 'delta_minor', type: 'bigint' })
+  deltaMinor!: string;
+
+  @Column({ name: 'status', type: 'varchar', length: 40 })
+  status!: string;
 }

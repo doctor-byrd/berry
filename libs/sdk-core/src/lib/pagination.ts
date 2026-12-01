@@ -9,11 +9,11 @@ export type PageOpts = z.infer<typeof PageOptsSchema>;
 
 export interface Paged<T> {
   items: T[];
-  nextCursor: string | null;
+  nextCursor?: string | null;
   hasMore: boolean;
 }
 
-export function createPagedSchema<T extends z.ZodType>(itemSchema: T) {
+export function createPagedSchema<T extends z.ZodTypeAny>(itemSchema: T) {
   return z.object({
     items: z.array(itemSchema),
     nextCursor: z.string().nullable(),

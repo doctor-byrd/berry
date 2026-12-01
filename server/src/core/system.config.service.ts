@@ -14,6 +14,7 @@ import {
   SystemConfigResponseDto,
   SystemConfig,
 } from '@project/shared-types';
+import { DefaultFinanceProcessorOptions } from '../common/general';
 
 /**
  * Global Operations Configuration Service
@@ -41,10 +42,20 @@ export class SystemConfigService implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     this.logger.log('Verifying operational system configurations...');
     try {
-      await this.ensureDefaultConfig(
-        'EXAMPLE_CONFIG',
-        '0.000000',
-        'Example configuration',
+      await this.ensureDefaultTextConfig(
+        'FIREFLY_NAMESPACE',
+        DefaultFinanceProcessorOptions.FIREFLY_NAMESPACE,
+        'Active Hyperledger FireFly namespace',
+      );
+      await this.ensureDefaultTextConfig(
+        'FIREFLY_TOKEN_POOL',
+        DefaultFinanceProcessorOptions.FIREFLY_TOKEN_POOL,
+        'Active FireFly ERC-20 stablecoin token pool',
+      );
+      await this.ensureDefaultTextConfig(
+        'PRIMARY_CHAIN',
+        DefaultFinanceProcessorOptions.PRIMARY_CHAIN,
+        'Primary settlement blockchain identifier',
       );
     } catch (error) {
       this.logger.error('Failed to run system configuration startup seeds', error);
@@ -70,6 +81,29 @@ export class SystemConfigService implements OnApplicationBootstrap {
       await this.configRepository.save(seedConfig);
       this.logger.log(
         `Successfully seeded system configuration default: [${key} = ${defaultNumericValue}]`,
+      );
+    }
+  }
+
+  /**
+   * Internal Helper: Check and seed missing string/text global configurations
+   */
+  private async ensureDefaultTextConfig(
+    key: string,
+    defaultTextValue: string,
+    description: string,
+  ): Promise<void> {
+    const exists = await this.configRepository.findOne({ where: { key } });
+    if (!exists) {
+      const seedConfig = this.configRepository.create({
+        key,
+        valueText: defaultTextValue,
+        description,
+        updatedBy: undefined,
+      });
+      await this.configRepository.save(seedConfig);
+      this.logger.log(
+        `Successfully seeded system text configuration default: [${key} = ${defaultTextValue}]`,
       );
     }
   }

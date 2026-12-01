@@ -250,3 +250,57 @@ export interface ProvisionServiceJobData {
   email: string;
   displayName: string | null;
 }
+
+// ============================================================================
+// FINANCE DOMAIN ENUMS (Finance.md §5 & §9)
+// ============================================================================
+
+export enum WalletOwnerType {
+  USER = 'user',
+  MERCHANT = 'merchant',
+  PLATFORM = 'platform',
+}
+
+export enum FinanceWalletStatus {
+  PROVISIONING = 'provisioning',
+  ACTIVE = 'active',
+  FROZEN = 'frozen',
+  CLOSED = 'closed',
+}
+
+export enum FinanceIntentKind {
+  P2P = 'p2p',
+  MERCHANT_QR = 'merchant_qr',
+  COMMERCE_ORDER = 'commerce_order',
+  MINIAPP = 'miniapp',
+}
+
+export enum FinanceIntentStatus {
+  PENDING = 'pending',
+  RESERVED = 'reserved',
+  CAPTURED = 'captured',
+  CANCELLED = 'cancelled',
+  EXPIRED = 'expired',
+}
+
+export enum FinanceTransferStatus {
+  PENDING = 'pending',
+  COMPLETED = 'completed',
+  FAILED = 'failed',
+  REVERSED = 'reversed',
+}
+
+export enum FinanceChainAccountRole {
+  USER_DEPOSIT = 'user_deposit',
+  HOT_WALLET = 'hot_wallet',
+  COLD_TREASURY = 'cold_treasury',
+}
+
+export enum FinanceOnChainStatus {
+  DETECTED = 'detected',
+  CONFIRMING = 'confirming',
+  CREDITED = 'credited',
+  SUBMITTED = 'submitted',
+  CONFIRMED = 'confirmed',
+  FAILED = 'failed',
+}

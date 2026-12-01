@@ -19,6 +19,7 @@ import { StorageModule } from '../storage/storage.module';
 import { CacheTTLDefaultOptions, DatabaseOptions, JWT_EXPIRY_OPTIONS, RateLimitDefaultOptions } from '../common/general';
 import { RequestIdMiddleware } from '../bff';
 import { DomainIdentityModule } from '../domain/identity/identity.module';
+import { DomainFinanceModule } from '../domain/finance/finance.module';
 
 @Module({
   imports: [
@@ -82,6 +83,7 @@ import { DomainIdentityModule } from '../domain/identity/identity.module';
     CoreModule,
     StorageModule,
     DomainIdentityModule,
+    DomainFinanceModule,
   ],
   controllers: [AppController],
   providers: [

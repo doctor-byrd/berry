@@ -466,8 +466,11 @@ Blnk is headless, you can access data from endpoints such as `http://localhost:5
 You can also use the cli:
 ```sh
 npm i -g @blnkfinance/blnk-cli
-
-blnk balances list --url http://localhost:5001
+blnk connect http://localhost:5001 # Pass the API KEY
+# Check Status
+blnk info
+# List balances
+blnk balances list
 ```
 
 Example usage of SDK:

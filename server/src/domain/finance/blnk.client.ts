@@ -1,0 +1,186 @@
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { BlnkInit } from '@blnkfinance/blnk-typescript';
+import { environment } from '../../common/environment';
+import { BffException } from '../../bff';
+import { DefaultLedgerOptions } from '../../common/general';
+
+export interface BlnkBalanceSnapshot {
+  accountId: string;
+  balanceMinor: bigint;
+  inflightDebitMinor: bigint;
+  inflightCreditMinor: bigint;
+  availableMinor: bigint;
+}
+
+@Injectable()
+export class BlnkClient implements OnModuleInit {
+  private readonly logger = new Logger(BlnkClient.name);
+  private readonly blnk: ReturnType<typeof BlnkInit>;
+  private ledgerId: string | null = null;
+
+  private readonly ledgerName = DefaultLedgerOptions.LEDGER_NAME;
+  private readonly defaultCurrency = DefaultLedgerOptions.DEFAULT_CURRENCY;
+  private readonly defaultPrecision = DefaultLedgerOptions.DEFAULT_PRECISION;
+
+  constructor() {
+    this.blnk = BlnkInit(environment.BLNK_API_KEY, {
+      baseUrl: environment.BLNK_URL,
+    });
+  }
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.ensurePlatformLedger();
+    } catch (error) {
+      this.logger.warn(
+        `Blnk ledger bootstrap deferred (Blnk may still be starting): ${
+          error instanceof Error ? error.message : error
+        }`,
+      );
+    }
+  }
+
+  /**
+   * Idempotently ensures the platform's primary General Ledger exists in Blnk.
+   */
+  async ensurePlatformLedger(): Promise<string> {
+    if (this.ledgerId) return this.ledgerId;
+
+    const { Ledgers } = this.blnk;
+    const listRes = await Ledgers.list();
+    const existing = listRes.data?.find((l) => l.name === this.ledgerName);
+
+    if (existing?.ledger_id) {
+      this.ledgerId = existing.ledger_id;
+      return this.ledgerId;
+    }
+
+    const created = await Ledgers.create({
+      name: this.ledgerName,
+    });
+
+    if (!created.data?.ledger_id) {
+      throw new Error('Blnk Ledgers.create did not return a ledger_id');
+    }
+
+    this.ledgerId = created.data.ledger_id;
+    this.logger.log(`Created Blnk General Ledger [${this.ledgerId}]`);
+    return this.ledgerId;
+  }
+
+  /**
+   * Creates a user or merchant balance account inside the platform ledger.
+   */
+  async createWalletBalance(params: {
+    ownerId: string;
+    ownerType: string;
+    currency?: string;
+  }): Promise<string> {
+    const ledgerId = await this.ensurePlatformLedger();
+    const { LedgerBalances } = this.blnk;
+
+    const res = await LedgerBalances.create({
+      ledger_id: ledgerId,
+      currency: params.currency ?? this.defaultCurrency,
+      meta_data: {
+        owner_id: params.ownerId,
+        owner_type: params.ownerType,
+      },
+    });
+
+    if (!res.data?.balance_id) {
+      throw new BffException(
+        'BLNK_ACCOUNT_CREATE_FAILED',
+        'Failed to provision ledger balance account',
+        502,
+      );
+    }
+
+    return res.data.balance_id;
+  }
+
+  async getBalance(blnkAccountId: string): Promise<BlnkBalanceSnapshot> {
+    const { LedgerBalances } = this.blnk;
+    const res = await LedgerBalances.get(blnkAccountId);
+    const data = res.data;
+
+    if (!data) {
+      throw new BffException(
+        'BLNK_BALANCE_NOT_FOUND',
+        `Ledger balance ${blnkAccountId} not found`,
+        404,
+      );
+    }
+
+    const balanceMinor = BigInt(Math.round(Number(data.balance ?? 0)));
+    const inflightDebitMinor = BigInt(
+      Math.round(Number(data.inflight_debit_balance ?? 0)),
+    );
+    const inflightCreditMinor = BigInt(
+      Math.round(Number(data.inflight_credit_balance ?? 0)),
+    );
+    const availableMinor =
+      balanceMinor > inflightDebitMinor
+        ? balanceMinor - inflightDebitMinor
+        : 0n;
+
+    return {
+      accountId: blnkAccountId,
+      balanceMinor,
+      inflightDebitMinor,
+      inflightCreditMinor,
+      availableMinor,
+    };
+  }
+
+  /**
+   * Executes an immediate or inflight (escrow hold) double-entry posting in Blnk.
+   * Source & destination support Blnk internal accounts (`@World`, `@Fees`) or balance IDs.
+   */
+  async recordTransaction(params: {
+    source: string;
+    destination: string;
+    amountMinor: bigint;
+    currency?: string;
+    reference: string;
+    description: string;
+    inflight?: boolean;
+    metaData?: Record<string, unknown>;
+  }): Promise<string> {
+    const { Transactions } = this.blnk;
+
+    const res = await Transactions.create({
+      amount: Number(params.amountMinor),
+      precision: this.defaultPrecision,
+      currency: params.currency ?? this.defaultCurrency,
+      reference: params.reference,
+      source: params.source,
+      destination: params.destination,
+      description: params.description,
+      inflight: params.inflight ?? false,
+      allow_overdraft: params.source.startsWith('@World'),
+      meta_data: params.metaData,
+    });
+
+    if (!res.data?.transaction_id) {
+      throw new BffException(
+        'LEDGER_POSTING_FAILED',
+        res.message || 'Blnk transaction posting failed',
+        400,
+      );
+    }
+
+    return res.data.transaction_id;
+  }
+
+  /**
+   * Commits or voids a previously created inflight (escrow) transaction.
+   */
+  async updateInflightTransaction(
+    blnkTxnId: string,
+    status: 'commit' | 'void',
+  ): Promise<void> {
+    const { Transactions } = this.blnk;
+    await Transactions.updateStatus(blnkTxnId, { status });
+  }
+}

@@ -154,3 +154,17 @@ export const DomainStreamConfigs = [
     max_age: 90 * 24 * 60 * 60 * 1_000_000_000,
   },
 ];
+
+// Default ledger options
+export const DefaultLedgerOptions = {
+    LEDGER_NAME: 'App Main Ledger',
+    DEFAULT_CURRENCY: 'USDC',
+    DEFAULT_PRECISION: 1_000_000, // 6 decimals
+} as const
+
+// Default finance processor options
+export const DefaultFinanceProcessorOptions = {
+  FIREFLY_NAMESPACE: "default",
+  FIREFLY_TOKEN_POOL:"usdc",
+  PRIMARY_CHAIN:"besu"
+} as const
