@@ -18,8 +18,24 @@ interface ThreadMessage {
   sender: 'me' | 'them';
   text?: string;
   miniAppCard?: RichMiniAppCard;
+  sticker?: StickerMessageData;
   timestamp: string;
   read?: boolean;
+}
+
+interface StickerMessageData {
+  packId: string;
+  stickerId: string;
+  label: string;
+  glyph: string;
+  bgTint: string;
+}
+
+interface StickerPackMock {
+  id: string;
+  title: string;
+  tabLabel: string;
+  items: StickerMessageData[];
 }
 
 const INITIAL_THREAD: ThreadMessage[] = [
@@ -64,11 +80,58 @@ const QUICK_ATTACHMENTS = [
   { id: 'split', label: 'Split Bill', initials: 'SB' },
 ];
 
+const STICKER_PACKS: StickerPackMock[] = [
+  {
+    id: 'pack-mascots',
+    title: 'Indigo Mascots',
+    tabLabel: 'Mascots',
+    items: [
+      { packId: 'pack-mascots', stickerId: 's1', label: 'Wave Hi!', glyph: '👋', bgTint: colors.brand[50] },
+      { packId: 'pack-mascots', stickerId: 's2', label: 'On My Way', glyph: '🚀', bgTint: colors.brand[50] },
+      { packId: 'pack-mascots', stickerId: 's3', label: 'Big Thanks', glyph: '💜', bgTint: colors.brand[50] },
+      { packId: 'pack-mascots', stickerId: 's4', label: 'Celebration', glyph: '🎉', bgTint: colors.brand[50] },
+      { packId: 'pack-mascots', stickerId: 's5', label: 'Thinking...', glyph: '🤔', bgTint: colors.brand[50] },
+      { packId: 'pack-mascots', stickerId: 's6', label: 'Approved!', glyph: '✨', bgTint: colors.brand[50] },
+    ],
+  },
+  {
+    id: 'pack-vibes',
+    title: 'Daily Vibes',
+    tabLabel: 'Vibes',
+    items: [
+      { packId: 'pack-vibes', stickerId: 'v1', label: 'Coffee Break', glyph: '☕', bgTint: '#F3F4F6' },
+      { packId: 'pack-vibes', stickerId: 'v2', label: 'Food Time', glyph: '🍜', bgTint: '#F3F4F6' },
+      { packId: 'pack-vibes', stickerId: 'v3', label: 'Night Out', glyph: '🎶', bgTint: '#F3F4F6' },
+      { packId: 'pack-vibes', stickerId: 'v4', label: 'Let’s Go', glyph: '🔥', bgTint: '#F3F4F6' },
+    ],
+  },
+];
+
 const ChatThreadScreenView: React.FC = () => {
   const [messages, setMessages] = useState<ThreadMessage[]>(INITIAL_THREAD);
   const [draft, setDraft] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [bannerInfo, setBannerInfo] = useState<string | null>(null);
+  const [stickerDrawerOpen, setStickerDrawerOpen] = useState(false);
+  const [activePackId, setActivePackId] = useState<string>(STICKER_PACKS[0].id);
+  const [previewSticker, setPreviewSticker] = useState<StickerMessageData | null>(null);
+
+  const currentPack =
+    STICKER_PACKS.find((p) => p.id === activePackId) ?? STICKER_PACKS[0];
+
+  const handleSendSticker = (sticker: StickerMessageData) => {
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `stk-${Date.now()}`,
+        sender: 'me',
+        sticker,
+        timestamp: '1:45 PM',
+        read: false,
+      },
+    ]);
+    setPreviewSticker(null);
+  };
 
   const handleSend = () => {
     if (!draft.trim()) return;
@@ -259,6 +322,72 @@ const ChatThreadScreenView: React.FC = () => {
                     }}
                   >
                     {msg.text}
+                  </span>
+                </div>
+              )}
+
+              {msg.sticker && (
+                <div
+                  style={{
+                    width: 124,
+                    height: 124,
+                    borderRadius: radius['2xl'],
+                    backgroundColor: msg.sticker.bgTint,
+                    border: `1.5px solid ${colors.brand[100]}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <span style={{ fontSize: 52, lineHeight: '58px' }}>{msg.sticker.glyph}</span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '700',
+                      color: colors.brand[900],
+                      backgroundColor: colors.surface.primary,
+                      paddingLeft: 8,
+                      paddingRight: 8,
+                      paddingTop: 2,
+                      paddingBottom: 2,
+                      borderRadius: radius.full,
+                    }}
+                  >
+                    {msg.sticker.label}
+                  </span>
+                </div>
+              )}              {msg.sticker && (
+                <div
+                  style={{
+                    width: 124,
+                    height: 124,
+                    borderRadius: radius['2xl'],
+                    backgroundColor: msg.sticker.bgTint,
+                    border: `1.5px solid ${colors.brand[100]}`,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 4,
+                  }}
+                >
+                  <span style={{ fontSize: 52, lineHeight: '58px' }}>{msg.sticker.glyph}</span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: '700',
+                      color: colors.brand[900],
+                      backgroundColor: colors.surface.primary,
+                      paddingLeft: 8,
+                      paddingRight: 8,
+                      paddingTop: 2,
+                      paddingBottom: 2,
+                      borderRadius: radius.full,
+                    }}
+                  >
+                    {msg.sticker.label}
                   </span>
                 </div>
               )}
@@ -526,6 +655,208 @@ const ChatThreadScreenView: React.FC = () => {
             ))}
           </div>
         )}
+      {/* Tap-to-Preview Bar (Appears above composer when a sticker is tapped once) */}
+      {previewSticker && (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '10px 16px',
+            backgroundColor: colors.brand[50],
+            borderTop: `1px solid ${colors.brand[100]}`,
+          }}
+        >
+          <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <span style={{ fontSize: 40, lineHeight: '44px' }}>{previewSticker.glyph}</span>
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <span style={{ ...typography.itemTitle, color: colors.brand[900] }}>
+                {previewSticker.label}
+              </span>
+              <span style={typography.caption}>Tap sticker again or Send to post</span>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => handleSendSticker(previewSticker)}
+              style={{
+                height: 32,
+                paddingLeft: 14,
+                paddingRight: 14,
+                borderRadius: radius.full,
+                border: 'none',
+                backgroundColor: colors.brand[700],
+                color: colors.text.inverse,
+                fontSize: 12,
+                fontWeight: '600',
+                cursor: 'pointer',
+              }}
+            >
+              Send
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewSticker(null)}
+              style={{ border: 'none', background: 'none', color: colors.text.secondary, fontSize: 16, cursor: 'pointer', padding: 4 }}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Sticker Toggle Button (Place inside the right edge of your text input pill) */}
+      <button
+        type="button"
+        onClick={() => {
+          setDrawerOpen(false);
+          setPreviewSticker(null);
+          setStickerDrawerOpen((prev) => !prev);
+        }}
+        aria-label="Toggle sticker picker"
+        style={{
+          width: 28,
+          height: 28,
+          borderRadius: radius.full,
+          border: 'none',
+          backgroundColor: stickerDrawerOpen ? colors.brand[700] : 'transparent',
+          color: stickerDrawerOpen ? colors.text.inverse : colors.text.secondary,
+          fontSize: 15,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          cursor: 'pointer',
+        }}
+      >
+        ☺
+      </button>
+
+      {/* Expandable Sticker Pack Tray & Grid */}
+      {stickerDrawerOpen && (
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            height: 228,
+            borderTop: `1px solid ${colors.border.subtle}`,
+            backgroundColor: colors.surface.primary,
+          }}
+        >
+          {/* Pack Tabs */}
+          <div
+            style={{
+              display: 'flex',
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              paddingLeft: 12,
+              paddingRight: 12,
+              height: 38,
+              borderBottom: `1px solid ${colors.border.subtle}`,
+              backgroundColor: colors.surface.secondary,
+            }}
+          >
+            <div style={{ display: 'flex', flexDirection: 'row', gap: 6 }}>
+              {STICKER_PACKS.map((pack) => {
+                const isCurrent = pack.id === currentPack.id;
+                return (
+                  <button
+                    key={pack.id}
+                    type="button"
+                    onClick={() => {
+                      setActivePackId(pack.id);
+                      setPreviewSticker(null);
+                    }}
+                    style={{
+                      height: 26,
+                      paddingLeft: 10,
+                      paddingRight: 10,
+                      borderRadius: radius.full,
+                      border: 'none',
+                      backgroundColor: isCurrent ? colors.brand[700] : 'transparent',
+                      color: isCurrent ? colors.text.inverse : colors.text.secondary,
+                      fontSize: 11,
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {pack.tabLabel}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setBannerInfo('Opened Sticker Pack Catalog')}
+              style={{
+                border: 'none',
+                background: 'none',
+                color: colors.brand[700],
+                fontSize: 11,
+                fontWeight: '700',
+                cursor: 'pointer',
+              }}
+            >
+              + Store
+            </button>
+          </div>
+
+          {/* 4-Column Sticker Grid */}
+          <div
+            style={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'row',
+              flexWrap: 'wrap',
+              padding: 10,
+              overflowY: 'auto',
+              alignContent: 'flex-start',
+            }}
+          >
+            {currentPack.items.map((stk) => {
+              const isSelected = previewSticker?.stickerId === stk.stickerId;
+              return (
+                <button
+                  key={stk.stickerId}
+                  type="button"
+                  onClick={() => (isSelected ? handleSendSticker(stk) : setPreviewSticker(stk))}
+                  style={{
+                    width: '25%',
+                    height: 82,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 3,
+                    borderRadius: radius.xl,
+                    border: isSelected ? `1.5px solid ${colors.brand[700]}` : '1.5px solid transparent',
+                    backgroundColor: isSelected ? colors.brand[50] : 'transparent',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span style={{ fontSize: 34, lineHeight: '38px' }}>{stk.glyph}</span>
+                  <span
+                    style={{
+                      ...typography.caption,
+                      fontSize: 10,
+                      maxWidth: '90%',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {stk.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       </div>
     </div>
   );
