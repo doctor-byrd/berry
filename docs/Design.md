@@ -126,7 +126,7 @@ Used for primary actions, active navigation states, sent chat bubbles, badges, a
 ---
 
 ## 6. Storybook-to-NativeWind Conversion Rules
-To ensure every component we build in your React Web Storybook converts cleanly to Expo + NativeWind:
+To ensure every component we build in React Web Storybook converts cleanly to Expo + NativeWind:
 
 1. **Avoid Web-Only CSS:** Do not use CSS Grid (`grid`) for complex layouts unless trivial; prefer `flex flex-row` and `flex flex-col` since React Native uses Yoga (Flexbox).
 2. **Explicit Text Wrappers:** In Storybook, avoid bare text strings inside `<div>` containers alongside other elements—wrap text in `<p>` or `<span>` so they map 1:1 to React Native `<Text>`.
