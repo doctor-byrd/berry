@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
 import {
+  AssetCategory,
   CommCallKind,
   CommCallSession,
   CommCallStatus,
@@ -11,6 +12,9 @@ import {
   CommRoom,
   CommRoomKind,
   CommRoomMember,
+  CommStickerPack,
+  CommSticker,
+  CommUserStickerPack,
   User,
 } from '@project/shared-types';
 import { Paged, PageOpts } from '@project/sdk-core';
@@ -23,6 +27,11 @@ import {
   CreateGroupRoomInput,
   Room,
   StartCallInput,
+  StickerPackSummary,
+  CreateStickerUploadInput,
+  CreateStickerPackInput,
+  StickerItem,
+  StickerUploadResponse,
 } from '@project/domain-communications';
 import { EncryptionService } from '../../core/encryption.service';
 import { EventBusService } from '../../core/event-bus.service';
@@ -31,6 +40,7 @@ import { BffException } from '../../bff';
 import { environment } from '../../common/environment';
 import { EjabberdAdminClient } from './ejabberd-admin.client';
 import { LivekitTokenService } from './livekit-token.service';
+import { StorageService } from '../../storage/storage.service';
 
 @Injectable()
 export class CommunicationsService {
@@ -43,6 +53,7 @@ export class CommunicationsService {
     private readonly encryptionService: EncryptionService,
     private readonly eventBus: EventBusService,
     private readonly graphService: GraphService,
+    private readonly storageService: StorageService,
     @InjectRepository(CommIdentity)
     private readonly identityRepo: Repository<CommIdentity>,
     @InjectRepository(CommRoom)
@@ -51,6 +62,12 @@ export class CommunicationsService {
     private readonly memberRepo: Repository<CommRoomMember>,
     @InjectRepository(CommCallSession)
     private readonly callRepo: Repository<CommCallSession>,
+    @InjectRepository(CommStickerPack)
+    private readonly stickerPackRepo: Repository<CommStickerPack>,
+    @InjectRepository(CommSticker)
+    private readonly stickerRepo: Repository<CommSticker>,
+    @InjectRepository(CommUserStickerPack)
+    private readonly userStickerPackRepo: Repository<CommUserStickerPack>,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
   ) {}
@@ -511,6 +528,198 @@ export class CommunicationsService {
 
     return this.toCallSessionDto(session);
   }
+
+  // ==========================================================================
+  // STICKER PACKS & USER TRAY
+  // ==========================================================================
+
+  async listStickerCatalog(): Promise<StickerPackSummary[]> {
+    const packs = await this.stickerPackRepo.find({
+      where: { isPublished: true },
+      relations: { stickers: true },
+      order: { createdAt: 'DESC' },
+    });
+    return packs.map((p) => this.mapStickerPack(p));
+  }
+
+  async getUserStickerTray(userId: string): Promise<StickerPackSummary[]> {
+    const owned = await this.userStickerPackRepo.find({
+      where: { userId },
+      relations: {
+        pack: {
+          stickers: true,
+        },
+      },
+      order: { sortOrder: 'ASC', createdAt: 'ASC' },
+    });
+
+    return owned.map((entry) => this.mapStickerPack(entry.pack));
+  }
+
+  async claimStickerPack(userId: string, packId: string): Promise<void> {
+    const pack = await this.stickerPackRepo.findOne({ where: { id: packId } });
+    if (!pack || !pack.isPublished) {
+      throw new BffException('STICKER_PACK_NOT_FOUND', 'Sticker pack not found', 404);
+    }
+
+    const existing = await this.userStickerPackRepo.findOne({
+      where: { userId, packId },
+    });
+    if (existing) return;
+
+    if (!pack.isFree && pack.priceCents > 0) {
+      throw new BffException(
+        'STICKER_PACK_PAYMENT_REQUIRED',
+        'Paid sticker pack requires ledger settlement first',
+        402,
+      );
+    }
+
+    const count = await this.userStickerPackRepo.count({ where: { userId } });
+    await this.userStickerPackRepo.save(
+      this.userStickerPackRepo.create({ userId, packId, sortOrder: count }),
+    );
+  }
+
+  async reorderUserStickerPacks(
+    userId: string,
+    orderedPackIds: string[],
+  ): Promise<void> {
+    const rows = await this.userStickerPackRepo.find({
+      where: { userId, packId: In(orderedPackIds) },
+    });
+
+    const orderMap = new Map(orderedPackIds.map((id, idx) => [id, idx]));
+    for (const row of rows) {
+      const next = orderMap.get(row.packId);
+      if (next !== undefined) row.sortOrder = next;
+    }
+
+    await this.userStickerPackRepo.save(rows);
+  }
+
+  async suggestStickersByEmoji(
+    userId: string,
+    emoji: string,
+  ): Promise<StickerItem[]> {
+    const owned = await this.userStickerPackRepo.find({
+      where: { userId },
+      select: { packId: true },
+    });
+    const packIds = owned.map((o) => o.packId);
+    if (packIds.length === 0) return [];
+
+    const matches = await this.stickerRepo
+      .createQueryBuilder('s')
+      .where('s.pack_id IN (:...packIds)', { packIds })
+      .andWhere(':emoji = ANY(s.emoji_tags)', { emoji })
+      .limit(12)
+      .getMany();
+
+    return matches.map((s) => ({
+      id: s.id,
+      packId: s.packId,
+      assetId: s.assetId,
+      assetUrl: s.assetUrl,
+      altText: s.altText,
+      emojiTags: s.emojiTags,
+      sortOrder: s.sortOrder,
+    }));
+  }
+
+  async createStickerPack(
+    input: CreateStickerPackInput,
+  ): Promise<StickerPackSummary> {
+    const asset = await this.storageService.getAssetMetadata(
+      input.thumbnailAssetId,
+    );
+
+    const pack = await this.stickerPackRepo.save(
+      this.stickerPackRepo.create({
+        title: input.title,
+        author: input.author,
+        thumbnailAssetId: asset.id,
+        thumbnailUrl: asset.url,
+        isAnimated: input.isAnimated ?? false,
+        isFree: input.isFree ?? true,
+        priceCents: input.priceCents ?? 0,
+      }),
+    );
+
+    pack.stickers = [];
+    return this.mapStickerPack(pack);
+  }
+
+  async createStickerWithUpload(
+    input: CreateStickerUploadInput,
+  ): Promise<StickerUploadResponse> {
+    const pack = await this.stickerPackRepo.findOne({
+      where: { id: input.packId },
+    });
+    if (!pack) {
+      throw new BffException('STICKER_PACK_NOT_FOUND', 'Sticker pack not found', 404);
+    }
+
+    // Delegate S3 presigned URL + AssetMetadata creation to StorageService
+    const presigned = await this.storageService.generatePresignedUploadUrl({
+      category: AssetCategory.COMM,
+      subPath: `stickers/${pack.id}`,
+      filename: input.filename,
+      mimeType: input.mimeType,
+      fileSize: input.fileSize,
+    });
+
+    const sticker = await this.stickerRepo.save(
+      this.stickerRepo.create({
+        packId: pack.id,
+        assetId: presigned.assetId,
+        assetUrl: presigned.accessUrl,
+        altText: input.altText,
+        emojiTags: input.emojiTags ?? [],
+        sortOrder: input.sortOrder ?? 0,
+      }),
+    );
+
+    return {
+      sticker: {
+        id: sticker.id,
+        packId: sticker.packId,
+        assetId: sticker.assetId,
+        assetUrl: sticker.assetUrl,
+        altText: sticker.altText,
+        emojiTags: sticker.emojiTags,
+        sortOrder: sticker.sortOrder,
+      },
+      uploadUrl: presigned.uploadUrl,
+      expiresAt: presigned.expiresAt,
+    };
+  }
+
+  private mapStickerPack(pack: CommStickerPack): StickerPackSummary {
+    const sorted = [...(pack.stickers ?? [])].sort(
+      (a, b) => a.sortOrder - b.sortOrder,
+    );
+
+    return {
+      id: pack.id,
+      title: pack.title,
+      author: pack.author,
+      thumbnailUrl: pack.thumbnailUrl,
+      isAnimated: pack.isAnimated,
+      isFree: pack.isFree,
+      priceCents: pack.priceCents,
+      stickers: sorted.map((s) => ({
+        id: s.id,
+        packId: s.packId,
+        assetId: s.assetId,
+        assetUrl: s.assetUrl,
+        altText: s.altText,
+        emojiTags: s.emojiTags,
+        sortOrder: s.sortOrder,
+      })),
+    };
+  }
+
 
   // ==========================================================================
   // PRIVATE HELPERS

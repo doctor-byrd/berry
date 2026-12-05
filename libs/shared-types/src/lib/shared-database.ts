@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryColumn, UpdateDateColumn, Index } from "typeorm";
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryColumn, UpdateDateColumn, Index, OneToMany, ManyToOne, JoinColumn } from "typeorm";
 import { 
   UserRoles, 
   AssetCategory, 
@@ -963,6 +963,84 @@ export class CommCallSession extends BaseEntity {
 
   @Column({ name: 'ended_at', type: 'timestamp with time zone', nullable: true })
   endedAt?: Date | null;
+}
+
+@Entity({ name: 'comm_sticker_packs' })
+export class CommStickerPack extends BaseEntity {
+  @Column({ name: 'title', type: 'varchar', length: 100 })
+  title!: string;
+
+  @Column({ name: 'author', type: 'varchar', length: 100 })
+  author!: string;
+
+  @Column({ name: 'thumbnail_asset_id', type: 'uuid' })
+  thumbnailAssetId!: string;
+
+  @Column({ name: 'thumbnail_url', type: 'text' })
+  thumbnailUrl!: string;
+
+  @Column({ name: 'is_animated', type: 'boolean', default: false })
+  isAnimated!: boolean;
+
+  @Column({ name: 'is_free', type: 'boolean', default: true })
+  isFree!: boolean;
+
+  @Column({ name: 'price_cents', type: 'int', default: 0 })
+  priceCents!: number;
+
+  @Column({ name: 'is_published', type: 'boolean', default: true })
+  isPublished!: boolean;
+
+  @OneToMany(() => CommSticker, (sticker) => sticker.pack, { cascade: true })
+  stickers!: CommSticker[];
+}
+
+@Entity({ name: 'comm_stickers' })
+@Index('idx_comm_stickers_pack_id', ['packId'])
+export class CommSticker extends BaseEntity {
+  @Column({ name: 'pack_id', type: 'uuid' })
+  packId!: string;
+
+  @ManyToOne(() => CommStickerPack, (pack) => pack.stickers, {
+    onDelete: 'CASCADE',
+  })
+  @JoinColumn({ name: 'pack_id' })
+  pack!: CommStickerPack;
+
+  @Column({ name: 'asset_id', type: 'uuid' })
+  assetId!: string;
+
+  @Column({ name: 'asset_url', type: 'text' })
+  assetUrl!: string;
+
+  @Column({ name: 'alt_text', type: 'varchar', length: 120, default: '' })
+  altText!: string;
+
+  @Column({ name: 'emoji_tags', type: 'text', array: true, default: '{}' })
+  emojiTags!: string[];
+
+  @Column({ name: 'sort_order', type: 'int', default: 0 })
+  sortOrder!: number;
+}
+
+@Entity({ name: 'comm_user_sticker_packs' })
+@Index('uq_comm_user_sticker_packs_user_pack', ['userId', 'packId'], {
+  unique: true,
+})
+@Index('idx_comm_user_sticker_packs_user_id', ['userId'])
+export class CommUserStickerPack extends ImmutableBaseEntity {
+  @Column({ name: 'user_id', type: 'uuid' })
+  userId!: string;
+
+  @Column({ name: 'pack_id', type: 'uuid' })
+  packId!: string;
+
+  @ManyToOne(() => CommStickerPack, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'pack_id' })
+  pack!: CommStickerPack;
+
+  @Column({ name: 'sort_order', type: 'int', default: 0 })
+  sortOrder!: number;
 }
 
 // ============================================================================

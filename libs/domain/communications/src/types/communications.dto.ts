@@ -105,6 +105,83 @@ export const ReceiptCardPayloadSchema = z.object({
 export type ReceiptCardPayload = z.infer<typeof ReceiptCardPayloadSchema>;
 
 // ============================================================================
+// STICKERS & USER STICKER TRAY
+// ============================================================================
+
+export const StickerItemSchema = z.object({
+  id: z.string().uuid(),
+  packId: z.string().uuid(),
+  assetId: z.string().uuid(),
+  assetUrl: z.string(),
+  altText: z.string().max(120),
+  emojiTags: z.array(z.string()),
+  sortOrder: z.number().int().nonnegative(),
+});
+export type StickerItem = z.infer<typeof StickerItemSchema>;
+
+export const StickerPackSummarySchema = z.object({
+  id: z.string().uuid(),
+  title: z.string().min(1).max(100),
+  author: z.string().min(1).max(100),
+  thumbnailUrl: z.string(),
+  isAnimated: z.boolean(),
+  isFree: z.boolean(),
+  priceCents: z.number().int().nonnegative(),
+  stickers: z.array(StickerItemSchema),
+});
+export type StickerPackSummary = z.infer<typeof StickerPackSummarySchema>;
+
+export const CreateStickerPackInputSchema = z.object({
+  title: z.string().min(1).max(100),
+  author: z.string().min(1).max(100),
+  thumbnailAssetId: z.string().uuid(),
+  isAnimated: z.boolean().default(false),
+  isFree: z.boolean().default(true),
+  priceCents: z.number().int().nonnegative().default(0),
+});
+export type CreateStickerPackInput = z.infer<typeof CreateStickerPackInputSchema>;
+
+export const CreateStickerUploadInputSchema = z.object({
+  packId: z.string().uuid(),
+  filename: z.string().min(1).max(255),
+  mimeType: z.enum(['image/webp', 'image/png', 'application/json']),
+  fileSize: z.number().int().positive(),
+  altText: z.string().max(120).default(''),
+  emojiTags: z.array(z.string()).default([]),
+  sortOrder: z.number().int().nonnegative().default(0),
+});
+export type CreateStickerUploadInput = z.infer<
+  typeof CreateStickerUploadInputSchema
+>;
+
+export const StickerUploadResponseSchema = z.object({
+  sticker: StickerItemSchema,
+  uploadUrl: z.string(),
+  expiresAt: z.string(),
+});
+export type StickerUploadResponse = z.infer<typeof StickerUploadResponseSchema>;
+
+export const ReorderStickerPacksInputSchema = z.object({
+  orderedPackIds: z.array(z.string().uuid()).min(1).max(100),
+});
+export type ReorderStickerPacksInput = z.infer<
+  typeof ReorderStickerPacksInputSchema
+>;
+
+// ============================================================================
+// STRUCTURED STICKER XMPP STANZA PAYLOAD
+// ============================================================================
+
+export const StickerStanzaPayloadSchema = z.object({
+  packId: z.string().uuid(),
+  stickerId: z.string().uuid(),
+  assetUrl: z.string(),
+  isAnimated: z.boolean(),
+  altText: z.string(),
+});
+export type StickerStanzaPayload = z.infer<typeof StickerStanzaPayloadSchema>;
+
+// ============================================================================
 // LIVEKIT AUDIO / VIDEO CALLS
 // ============================================================================
 

@@ -127,6 +127,7 @@ export enum AssetCategory {
   AUDIO = 'audio',
   VIDEO = 'video',
   MISC = 'misc',
+  COMM = 'comm',
 }
 
 /**

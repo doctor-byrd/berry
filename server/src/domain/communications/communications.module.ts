@@ -7,6 +7,9 @@ import {
   CommIdentity,
   CommRoom,
   CommRoomMember,
+  CommStickerPack,
+  CommSticker,
+  CommUserStickerPack,
   Seller,
   User,
   UserExternalAccount,
@@ -20,11 +23,13 @@ import { LivekitTokenService } from './livekit-token.service';
 import { CommProvisioningService } from './comm-provisioning.service';
 import { CommunicationsService } from './communication.service';
 import { CommReceiptProjectorService } from './comm-receipt-projector.service';
+import { StorageModule } from '../../storage/storage.module';
 
 @Module({
   imports: [
     CoreModule,
     DomainIdentityModule,
+    StorageModule,
     TypeOrmModule.forFeature([
       CommIdentity,
       CommRoom,
@@ -32,6 +37,9 @@ import { CommReceiptProjectorService } from './comm-receipt-projector.service';
       CommCallSession,
       CommerceOrder,
       CommerceDispute,
+      CommStickerPack,
+      CommSticker,
+      CommUserStickerPack,
       Seller,
       User,
       UserExternalAccount,

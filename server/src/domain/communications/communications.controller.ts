@@ -21,6 +21,12 @@ import {
   CreateGroupRoomInput,
   Room,
   StartCallInput,
+  StickerItem,
+  StickerPackSummary,
+  ReorderStickerPacksInput,
+  CreateStickerPackInput,
+  CreateStickerUploadInput,
+  StickerUploadResponse,
 } from '@project/domain-communications';
 import { Paged, PageOpts } from '@project/sdk-core';
 import { AuthenticatedUser } from '@project/shared-types';
@@ -124,5 +130,61 @@ export class CommunicationsController implements CommunicationsContract {
     @Req() req?: RequestWithId,
   ): Promise<CallSession> {
     return this.commService.endCall(user!.userId, callId, req?.requestId);
+  }
+
+  @Get('stickers/catalog')
+  listStickerCatalog(): Promise<StickerPackSummary[]> {
+    return this.commService.listStickerCatalog();
+  }
+
+  @Get('stickers/me')
+  getMyStickerTray(
+    @CurrentUser() user?: AuthenticatedUser,
+  ): Promise<StickerPackSummary[]> {
+    return this.commService.getUserStickerTray(user!.userId);
+  }
+
+  @Post('stickers/me/packs/:packId')
+  @HttpCode(HttpStatus.OK)
+  claimStickerPack(
+    @Param('packId') packId: string,
+    @CurrentUser() user?: AuthenticatedUser,
+  ): Promise<void> {
+    return this.commService.claimStickerPack(user!.userId, packId);
+  }
+
+  @Post('stickers/me/reorder')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  reorderMyStickerPacks(
+    @Body() input: ReorderStickerPacksInput,
+    @CurrentUser() user?: AuthenticatedUser,
+  ): Promise<void> {
+    return this.commService.reorderUserStickerPacks(
+      user!.userId,
+      input.orderedPackIds,
+    );
+  }
+
+  @Get('stickers/suggest')
+  suggestStickers(
+    @Query('emoji') emoji: string,
+    @CurrentUser() user?: AuthenticatedUser,
+  ): Promise<StickerItem[]> {
+    if (!emoji) return Promise.resolve([]);
+    return this.commService.suggestStickersByEmoji(user!.userId, emoji);
+  }
+
+  @Post('stickers/packs')
+  createStickerPack(
+    @Body() input: CreateStickerPackInput,
+  ): Promise<StickerPackSummary> {
+    return this.commService.createStickerPack(input);
+  }
+
+  @Post('stickers/upload-url')
+  createStickerUploadUrl(
+    @Body() input: CreateStickerUploadInput,
+  ): Promise<StickerUploadResponse> {
+    return this.commService.createStickerWithUpload(input);
   }
 }
