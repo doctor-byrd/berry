@@ -1,0 +1,148 @@
+export const platform_name = "BERRY"
+
+export const colors = {
+  brand: {
+    900: '#560591', // Deep Indigo — Pressed states, high-contrast headers
+    700: '#7214B8', // Primary Brand — Primary CTAs, active tabs, sent bubbles
+    500: '#9333EA', // Interactive Accent — Links, toggles, active indicators
+    300: '#B86DF5', // Soft Highlight — Focus rings, subtle borders
+    100: '#D49EFC', // Light Lavender — Soft badges, hover/selected tints
+    50: '#F6EBFE',  // Ultra-Light Tint — Subtle banners, active pills
+  },
+  surface: {
+    primary: '#FFFFFF',   // Main app canvas, cards, headers, bottom tab bar
+    secondary: '#F5F6F8', // Grouped hub sections, search inputs, chat canvas
+    tertiary: '#EBEDF0',  // Pressed neutral rows, skeleton loaders, tags
+  },
+  border: {
+    hairline: '#E5E7EB',  // 1px list dividers, card borders, input outlines
+    subtle: '#F3F4F6',    // Ultra-light inner dividers
+  },
+  text: {
+    primary: '#111827',   // Screen titles, sender names, message body
+    secondary: '#6B7280', // Message previews, timestamps, inactive tabs
+    muted: '#9CA3AF',     // Placeholders, disabled labels, metadata
+    inverse: '#FFFFFF',   // Text on brand-700/900 buttons and sent bubbles
+  },
+  status: {
+    success: '#10B981',   // Online presence dots, completed states
+    danger: '#EF4444',    // Unread count badges, destructive actions
+    warning: '#F59E0B',   // Pending states, service alerts
+  },
+} as const;
+
+export const spacing = {
+  screenX: 16,      // Standard horizontal screen padding (px-4)
+  sectionGap: 12,   // Vertical gap between grouped cards (gap-3)
+  cardPadding: 16,  // Standard internal card padding (p-4)
+  headerHeight: 56, // Top navigation bar height
+  tabBarHeight: 60, // Bottom tab bar height (excluding safe area)
+  rowHeight: {
+    chat: 68,       // Standard LINE-style chat list row
+    compact: 52,    // Settings / menu row
+  },
+} as const;
+
+export const radius = {
+  none: 0,
+  sm: 6,
+  md: 10,
+  lg: 12,     // Buttons & inputs (rounded-xl)
+  xl: 14,     // Mini App / Official Account squircle avatars
+  '2xl': 16,  // Cards & section containers (rounded-2xl)
+  bubble: 18, // Chat bubbles (use 4px on the tail corner)
+  bubbleTail: 4,
+  full: 9999, // User avatars, pills, search bars (rounded-full)
+} as const;
+
+export const typography = {
+  screenTitle: {
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '700' as const,
+    letterSpacing: -0.4,
+    color: colors.text.primary,
+  },
+  sectionHeader: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '700' as const,
+    color: colors.text.primary,
+  },
+  itemTitle: {
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: '600' as const,
+    color: colors.text.primary,
+  },
+  body: {
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: '400' as const,
+    color: colors.text.primary,
+  },
+  preview: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: '400' as const,
+    color: colors.text.secondary,
+  },
+  caption: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '500' as const,
+    color: colors.text.muted,
+  },
+  badge: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '700' as const,
+    color: colors.text.inverse,
+  },
+  miniAppLabel: {
+    fontSize: 12,
+    lineHeight: 15,
+    fontWeight: '500' as const,
+    color: colors.text.primary,
+  },
+} as const;
+
+/**
+ * Reusable NativeWind / Tailwind class strings mapped to our hex tokens.
+ * Keeps Storybook web prototypes and Expo NativeWind components aligned.
+ */
+export const tw = {
+  surface: {
+    primary: 'bg-[#FFFFFF]',
+    secondary: 'bg-[#F5F6F8]',
+    tertiary: 'bg-[#EBEDF0]',
+    brandTint: 'bg-[#F6EBFE]',
+  },
+  border: {
+    hairline: 'border border-[#E5E7EB]',
+    dividerBottom: 'border-b border-[#E5E7EB]',
+    dividerTop: 'border-t border-[#E5E7EB]',
+  },
+  button: {
+    primary: 'bg-[#7214B8] active:bg-[#560591] rounded-xl h-12 px-4 items-center justify-center',
+    primaryText: 'text-[#FFFFFF] font-semibold text-[15px]',
+    secondary: 'bg-[#F6EBFE] active:bg-[#D49EFC]/40 rounded-xl h-12 px-4 items-center justify-center',
+    secondaryText: 'text-[#560591] font-semibold text-[15px]',
+    ghost: 'bg-[#FFFFFF] border border-[#E5E7EB] active:bg-[#F5F6F8] rounded-xl h-11 px-4 items-center justify-center',
+    ghostText: 'text-[#111827] font-semibold text-[15px]',
+  },
+  input: {
+    searchPill: 'bg-[#F5F6F8] rounded-full h-9 px-3.5 flex-row items-center',
+  },
+} as const;
+
+export const design = {
+  colors,
+  spacing,
+  radius,
+  typography,
+  tw,
+  platform_name,
+} as const;
+
+export type DesignTokens = typeof design;
