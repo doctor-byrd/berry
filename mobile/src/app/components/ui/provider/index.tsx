@@ -1,20 +1,22 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, ViewProps } from 'react-native';
 import { OverlayProvider } from '@gluestack-ui/core/overlay/creator';
 import { ToastProvider } from '@gluestack-ui/core/toast/creator';
-import { useColorScheme } from 'nativewind';
+import { Appearance, ColorSchemeName } from "react-native";
 
 export type ModeType = 'light' | 'dark' | 'system';
 
 export function GluestackUIProvider({
-  mode = 'light',
+  mode = 'system',
   ...props
 }: {
   mode?: ModeType;
   children?: React.ReactNode;
   style?: ViewProps['style'];
 }) {
-  const { colorScheme } = useColorScheme();
+  useEffect(() => {
+    Appearance.setColorScheme(mode as ColorSchemeName);
+  }, [mode]);
 
   return (
     <View
@@ -22,7 +24,6 @@ export function GluestackUIProvider({
         { flex: 1, height: '100%', width: '100%' },
         props.style,
       ]}
-      className={mode === 'system' ? colorScheme : mode}
     >
       <OverlayProvider>
         <ToastProvider>{props.children}</ToastProvider>
