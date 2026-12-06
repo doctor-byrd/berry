@@ -83,6 +83,7 @@
     "@chakra-ui/react": "^3.36.1",
     "@emotion/react": "^11.14.0",
     "@expo-google-fonts/poppins": "^0.4.1",
+    "@expo/html-elements": "~56.0.0",
     "@expo/log-box": "^56.0.12",
     "@expo/metro": "~56.0.0",
     "@expo/metro-runtime": "~56.0.14",
