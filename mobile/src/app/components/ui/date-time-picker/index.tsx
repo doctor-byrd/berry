@@ -533,7 +533,7 @@ const DateTimePickerIcon = React.forwardRef<
   if (typeof size === 'number') {
     return (
       <UIDateTimePicker.Icon
-        ref={ref}
+        ref={ref as any}
         {...props}
         className={dateTimePickerIconStyle({ class: className })}
         size={size}
@@ -550,7 +550,7 @@ const DateTimePickerIcon = React.forwardRef<
           size: parentSize,
         },
       })}
-      ref={ref}
+      ref={ref as any}
       {...props}
     />
   );

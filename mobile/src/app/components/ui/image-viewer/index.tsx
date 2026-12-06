@@ -565,7 +565,7 @@ const ImageViewer = React.forwardRef<View, ImageViewerProps>(
     );
 
     return (
-      <View ref={ref} className={imageViewerStyle({})}>
+      <View ref={ref as any} className={imageViewerStyle({})}>
         <ImageViewerContext.Provider value={contextValue}>
           {children}
         </ImageViewerContext.Provider>
@@ -622,7 +622,7 @@ const ImageViewerContent = React.forwardRef<
             }}
           >
             <View
-              ref={ref}
+              ref={ref as any}
               className={imageViewerContentStyle({})}
               style={{
                 width: '100%',
@@ -687,7 +687,7 @@ const ImageViewerNavigation = React.forwardRef<View, { className?: string }>(
 
     return (
       <View
-        ref={ref}
+        ref={ref as any}
         className={imageViewerNavigationStyle({ class: className })}
       >
         {canGoPrevious && (
@@ -722,7 +722,7 @@ const ImageViewerCounter = React.forwardRef<View, { className?: string }>(
     const { currentIndex, images } = useImageViewerContext();
 
     return (
-      <View ref={ref} className={imageViewerCounterStyle({ class: className })}>
+      <View ref={ref as any} className={imageViewerCounterStyle({ class: className })}>
         <Text className={imageViewerCounterTextStyle({})}>
           {currentIndex + 1} / {images.length}
         </Text>
