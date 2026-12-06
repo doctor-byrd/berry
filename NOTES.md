@@ -98,6 +98,32 @@ Import to main css file
 @import 'tailwindcss';
 ```
 
+### Gluestack
+
+To add gluestack components without breaking the monorepo you must manually add the required components from the official [repo](https://github.com/gluestack/gluestack-ui/tree/main/src/components/ui).
+Add the following to providers to the app:
+```ts
+import '../../global.css'; // Ensure your Tailwind CSS entry file is imported once at the top
+import React from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { GluestackUIProvider } from './components/ui/provider';
+
+export function App() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <KeyboardProvider>
+        <GluestackUIProvider mode="light">
+          {/* Your app screens / navigation */}
+        </GluestackUIProvider>
+      </KeyboardProvider>
+    </GestureHandlerRootView>
+  );
+}
+
+export default App;
+```
+
 ## Development
 
 Run applications:
