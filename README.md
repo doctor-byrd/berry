@@ -218,5 +218,8 @@ npx nx build platform-sdk
 
 # Start the NestJS BFF + NATS/BullMQ workers
 npx nx serve server
+
+# Start the web version of the Expo client
+npx nx start mobile --web
 ```
 
