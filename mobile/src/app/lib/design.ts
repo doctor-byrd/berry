@@ -1,4 +1,4 @@
-export const platform_name = "BERRY"
+export const platform_name = "Berry"
 
 export const colors = {
   brand: {
