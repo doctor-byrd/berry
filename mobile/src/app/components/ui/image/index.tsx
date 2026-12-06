@@ -36,7 +36,7 @@ const Image = React.forwardRef<
       ref={ref}
       style={
         Platform.OS === 'web'
-          ? { height: 'revert-layer', width: 'revert-layer' }
+          ? ({ height: 'revert-layer', width: 'revert-layer' } as any)
           : undefined
       }
     />

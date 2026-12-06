@@ -511,7 +511,6 @@ const DateTimePickerInput = React.forwardRef<
           variant: parentVariant,
         },
       })}
-      ref={ref}
       value={displayValue}
       placeholder={placeholder}
       editable={false}
