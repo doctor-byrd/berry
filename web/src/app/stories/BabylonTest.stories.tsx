@@ -1,5 +1,3 @@
-// web/src/app/components/BabylonTest.stories.tsx
-//
 // DESIGN NOTES — every asset is generated at runtime in JS. Nothing is
 // fetched over the network (no Environment HDR presets, no CDN assets,
 // no external textures/models/fonts).
