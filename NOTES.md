@@ -144,6 +144,11 @@ npx nx run-many -t build
 npx nx graph
 ```
 
+To build the mobile app I will need to prebuild instead of using Expo Go:
+```sh
+npx expo prebuild
+```
+
 ### NestJS
 
 Generate resource - Module, Controller, Service
