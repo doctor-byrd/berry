@@ -19,6 +19,7 @@ import {
   FinanceWalletStatus,
   FinanceWithdrawal,
   User,
+  DefaultSettlementAsset,
 } from '@project/shared-types';
 import { Paged } from '@project/sdk-core';
 import {
@@ -40,10 +41,8 @@ import { BffException } from '../../bff';
 import { environment } from '../../common/environment';
 import { BlnkClient } from './blnk.client';
 import { FireflyClient } from './firefly.client';
-import { DefaultLedgerOptions } from '../../common/general';
-import { SystemConfigService } from '../../core/system.config.service';
 
-/** Daily P2P/withdrawal limits by KYC tier in minor units (6 decimals = USDC) */
+/** Daily P2P/withdrawal limits by KYC tier in minor units (6 decimals = Default Stablecoin Decimals) */
 const DAILY_LIMIT_BY_KYC_TIER: Record<number, bigint> = {
   0: 50_000_000n,      // $50.00/day for unverified Tier 0
   1: 2_500_000_000n,   // $2,500.00/day for verified Tier 1
@@ -60,7 +59,6 @@ export class FinanceService {
     private readonly fireflyClient: FireflyClient,
     private readonly eventBus: EventBusService,
     private readonly graphService: GraphService,
-    private readonly systemConfig: SystemConfigService,
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
     @InjectRepository(FinanceWallet)
     private readonly walletRepo: Repository<FinanceWallet>,
@@ -187,7 +185,7 @@ export class FinanceService {
     traceId?: string,
   ): Promise<Transfer> {
     const amountMinor = this.parsePositiveMinorAmount(input.amount);
-    const currency = input.currency || 'USDC';
+    const currency = input.currency || DefaultSettlementAsset.currency;
 
     await this.enforceVelocityLimit(actor, amountMinor, currency);
 
@@ -287,7 +285,7 @@ export class FinanceService {
     input: CreateIntentInput,
     traceId?: string,
   ): Promise<PaymentIntent> {
-    const currency = input.currency || 'USDC';
+    const currency = input.currency || DefaultSettlementAsset.currency;
     await this.getActiveWallet(payeeId, currency);
 
     if (input.amount !== undefined) {
@@ -605,8 +603,8 @@ export class FinanceService {
     }
 
     const amountMinor = this.parsePositiveMinorAmount(input.amount);
-    const currency = input.currency || DefaultLedgerOptions.DEFAULT_CURRENCY;
-    const chain = await this.systemConfig.getTextValue('FIREFLY_NAMESPACE');
+    const currency = input.currency || DefaultSettlementAsset.currency;
+    const chain = DefaultSettlementAsset.chain;
 
     await this.enforceVelocityLimit(actor, amountMinor, currency);
 
@@ -716,7 +714,7 @@ export class FinanceService {
 
     return {
       address: chainAccount.address,
-      currency: 'USDC',
+      currency: DefaultSettlementAsset.currency,
       pendingDeposits: pending.map((d) => ({
         id: d.id,
         amount: d.amountMinor,

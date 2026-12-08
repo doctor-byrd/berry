@@ -18,6 +18,7 @@ import {
   FinanceIntentKind,
   Seller,
   SellerStatus,
+  DefaultSettlementAsset,
 } from '@project/shared-types';
 import { Paged, PageOpts } from '@project/sdk-core';
 import {
@@ -295,7 +296,7 @@ export class CommerceService {
         seller.userId,
         {
           kind: FinanceIntentKind.COMMERCE_ORDER,
-          currency: 'USDC',
+          currency: DefaultSettlementAsset.currency,
           amount: group.totalMinor,
           memo: input.memo || `Order from ${seller.storeName}`,
         },
@@ -328,7 +329,7 @@ export class CommerceService {
           buyerId: actor.userId,
           sellerId: seller.id,
           financeIntentId: intent.id,
-          currency: 'USDC',
+          currency: DefaultSettlementAsset.currency,
           totalMinor: group.totalMinor,
           feeMinor: transfer.fee,
           netSellerMinor: transfer.netAmount,
@@ -341,7 +342,7 @@ export class CommerceService {
         const payoutEntity = manager.create(CommercePayout, {
           orderId: persistedOrder.id,
           sellerId: seller.id,
-          currency: 'USDC',
+          currency: DefaultSettlementAsset.currency,
           grossMinor: group.totalMinor,
           feeMinor: transfer.fee,
           netMinor: transfer.netAmount,
@@ -368,7 +369,7 @@ export class CommerceService {
             sellerUserId: seller.userId,
             sellerName: seller.storeName,
             totalMinor: persistedOrder.totalMinor,
-            currency: 'USDC',
+            currency: DefaultSettlementAsset.currency,
             payoutId: persistedPayout.id,
           },
         });
@@ -383,7 +384,7 @@ export class CommerceService {
 
     return {
       checkoutGroupId,
-      currency: 'USDC',
+      currency: DefaultSettlementAsset.currency,
       grandTotalMinor: grandTotalMinor.toString(),
       orders: placedOrders,
     };
@@ -628,7 +629,7 @@ export class CommerceService {
 
     const productId = prodRes.createProduct.id;
 
-    // Create default variant with price (converted from 6-decimal USDC minor to cents) & stock
+    // Create default variant with price (converted from 6-decimal Stablecoin minor to cents) & stock
     const CREATE_VARIANT = `
       mutation CreateProductVariants($input: [CreateProductVariantInput!]!) {
         createProductVariants(input: $input) {
@@ -1063,7 +1064,7 @@ export class CommerceService {
           id: v.id,
           sku: v.sku,
           name: v.name,
-          currency: 'USDC',
+          currency: DefaultSettlementAsset.currency,
           priceMinor: (BigInt(Math.round(v.priceWithTax)) * 10_000n).toString(),
           stockOnHand,
           inStock: stockOnHand > 0,

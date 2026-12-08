@@ -3,7 +3,7 @@ import FireFly from '@hyperledger/firefly-sdk';
 import { createHash } from 'crypto';
 import { environment } from '../../common/environment';
 import { BffException } from '../../bff';
-import { SystemConfigService } from '../../core/system.config.service';
+import { DefaultSettlementAsset } from '@project/shared-types';
 
 export interface DepositAddressResult {
   address: string;
@@ -13,14 +13,13 @@ export interface DepositAddressResult {
 @Injectable()
 export class FireflyClient {
   private readonly logger = new Logger(FireflyClient.name);
+  private readonly firefly: FireFly;
+  private readonly tokenPool = DefaultSettlementAsset.fireflyTokenPool;
 
-  constructor(private readonly systemConfig: SystemConfigService) {}
-
-  private async getClient(): Promise<FireFly> {
-    const namespace = await this.systemConfig.getTextValue('FIREFLY_NAMESPACE');
-    return new FireFly({
+  constructor() {
+    this.firefly = new FireFly({
       host: environment.FIREFLY_URL,
-      namespace,
+      namespace: DefaultSettlementAsset.fireflyNamespace,
     });
   }
 
@@ -30,8 +29,7 @@ export class FireflyClient {
   async provisionUserDepositAddress(userId: string): Promise<DepositAddressResult> {
     try {
       // Query existing FireFly verifiers/identities or derive deterministic sub-address
-      const firefly = await this.getClient()
-      const verifiers = await firefly.getVerifiers();
+      const verifiers = await this.firefly.getVerifiers();
       const orgVerifier = verifiers?.[0];
 
       // In single-treasury FireFly setups where one node signer manages sub-accounts,
@@ -68,11 +66,8 @@ export class FireflyClient {
     idempotencyKey: string;
   }): Promise<{ fireflyTxId: string; txHash: string | null }> {
     try {
-      const firefly = await this.getClient();
-      const pool = await this.systemConfig.getTextValue('FIREFLY_TOKEN_POOL');
-
-      const transfer = await firefly.transferTokens({
-        pool,
+      const transfer = await this.firefly.transferTokens({
+        pool: this.tokenPool,
         to: params.toAddress,
         amount: params.amountMinor,
         key: params.idempotencyKey,

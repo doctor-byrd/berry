@@ -13,8 +13,8 @@ import {
   UpsertSystemConfigDto,
   SystemConfigResponseDto,
   SystemConfig,
+  DefaultSettlementAsset,
 } from '@project/shared-types';
-import { DefaultFinanceProcessorOptions } from '../common/general';
 
 /**
  * Global Operations Configuration Service
@@ -44,17 +44,17 @@ export class SystemConfigService implements OnApplicationBootstrap {
     try {
       await this.ensureDefaultTextConfig(
         'FIREFLY_NAMESPACE',
-        DefaultFinanceProcessorOptions.FIREFLY_NAMESPACE,
+        DefaultSettlementAsset.fireflyNamespace,
         'Active Hyperledger FireFly namespace',
       );
       await this.ensureDefaultTextConfig(
         'FIREFLY_TOKEN_POOL',
-        DefaultFinanceProcessorOptions.FIREFLY_TOKEN_POOL,
+        DefaultSettlementAsset.fireflyTokenPool,
         'Active FireFly ERC-20 stablecoin token pool',
       );
       await this.ensureDefaultTextConfig(
         'PRIMARY_CHAIN',
-        DefaultFinanceProcessorOptions.PRIMARY_CHAIN,
+        DefaultSettlementAsset.chain,
         'Primary settlement blockchain identifier',
       );
     } catch (error) {

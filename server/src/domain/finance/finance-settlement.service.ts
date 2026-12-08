@@ -9,10 +9,10 @@ import {
   FinanceOnChainStatus,
   FinanceWallet,
   FinanceWithdrawal,
+  DefaultSettlementAsset,
 } from '@project/shared-types';
 import { BlnkClient } from './blnk.client';
 import { EventBusService } from '../../core/event-bus.service';
-import { SystemConfigService } from '../../core/system.config.service';
 
 
 export interface InboundDepositEvent {
@@ -41,7 +41,6 @@ export class FinanceSettlementService {
     private readonly dataSource: DataSource,
     private readonly blnkClient: BlnkClient,
     private readonly eventBus: EventBusService,
-    private readonly systemConfig: SystemConfigService,
     @InjectRepository(FinanceChainAccount)
     private readonly chainRepo: Repository<FinanceChainAccount>,
     @InjectRepository(FinanceDeposit)
@@ -57,8 +56,8 @@ export class FinanceSettlementService {
    * once required block confirmations are reached.
    */
   async handleInboundDeposit(event: InboundDepositEvent): Promise<void> {
-    const chain = await this.systemConfig.getTextValue('PRIMARY_CHAIN');
-    const currency = event.currency || 'USDC';
+    const chain = DefaultSettlementAsset.chain;
+    const currency = event.currency || DefaultSettlementAsset.currency;
     const logIndex = event.logIndex ?? 0;
     const normalizedAddress = event.toAddress.toLowerCase();
 
@@ -77,7 +76,7 @@ export class FinanceSettlementService {
     }
 
     const userId = chainAccount.ownerId;
-    const requiredConfirmations = event.requiredConfirmations ?? 12;
+    const requiredConfirmations = event.requiredConfirmations ?? DefaultSettlementAsset.requiredConfirmations;
     const confirmations = event.confirmations ?? requiredConfirmations;
 
     let deposit = await this.depositRepo.findOne({

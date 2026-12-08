@@ -5,6 +5,7 @@ import {
   CommerceIdentity,
   Seller,
   SellerStatus,
+  DefaultSettlementAsset,
 } from '@project/shared-types';
 import {
   AddCartItemInput,
@@ -88,7 +89,7 @@ export class CommerceCartService {
     const identities = await this.identityRepo.find({ where: { userId } });
     if (identities.length === 0) {
       return {
-        currency: 'USDC',
+        currency: DefaultSettlementAsset.currency,
         totalItemCount: 0,
         grandTotalMinor: '0',
         groups: [],
@@ -119,7 +120,7 @@ export class CommerceCartService {
     groups.sort((a, b) => a.sellerName.localeCompare(b.sellerName));
 
     return {
-      currency: 'USDC',
+      currency: DefaultSettlementAsset.currency,
       totalItemCount,
       grandTotalMinor: grandTotalMinor.toString(),
       groups,
@@ -329,19 +330,19 @@ export class CommerceCartService {
         productName: l.productVariant.product.name,
         variantName: l.productVariant.name,
         thumbnailUrl: l.featuredAsset?.preview ?? null,
-        unitPriceMinor: this.centsToUsdcMinor(l.unitPrice),
+        unitPriceMinor: this.centsToStablecoinMinor(l.unitPrice),
         quantity: l.quantity,
-        lineTotalMinor: this.centsToUsdcMinor(l.linePrice),
+        lineTotalMinor: this.centsToStablecoinMinor(l.linePrice),
       }));
 
       return {
         sellerId: seller.id,
         sellerName: seller.storeName,
-        currency: 'USDC',
+        currency: DefaultSettlementAsset.currency,
         lines,
-        subtotalMinor: this.centsToUsdcMinor(order.subTotal),
-        shippingMinor: this.centsToUsdcMinor(order.shipping),
-        totalMinor: this.centsToUsdcMinor(order.total),
+        subtotalMinor: this.centsToStablecoinMinor(order.subTotal),
+        shippingMinor: this.centsToStablecoinMinor(order.shipping),
+        totalMinor: this.centsToStablecoinMinor(order.total),
       };
     } catch (error) {
       this.logger.warn(
@@ -414,7 +415,7 @@ export class CommerceCartService {
     }
   }
 
-  private centsToUsdcMinor(cents: number): string {
+  private centsToStablecoinMinor(cents: number): string {
     return (BigInt(Math.round(cents)) * 10_000n).toString();
   }
 }

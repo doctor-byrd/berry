@@ -25,6 +25,7 @@ import {
   CommCallStatus,
   MiniAppStatus,
   MiniAppVersionStatus,
+  DefaultSettlementAsset,
 } from "./shared-types";
 
 // ============================================================================
@@ -351,7 +352,7 @@ export class FinanceWallet extends BaseEntity {
   @Column({ name: 'blnk_account_id', type: 'varchar', length: 150, unique: true })
   blnkAccountId!: string;
 
-  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: DefaultSettlementAsset.currency })
   currency!: string;
 
   @Column({ name: 'decimals', type: 'int', default: 6 })
@@ -404,7 +405,7 @@ export class FinancePaymentIntent extends BaseEntity {
   })
   kind!: FinanceIntentKind;
 
-  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: DefaultSettlementAsset.currency })
   currency!: string;
 
   /** Null for open-amount static QR intents */
@@ -452,7 +453,7 @@ export class FinanceTransfer extends ImmutableBaseEntity {
   @Column({ name: 'payee_id', type: 'uuid' })
   payeeId!: string;
 
-  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: DefaultSettlementAsset.currency })
   currency!: string;
 
   @Column({ name: 'amount_minor', type: 'bigint' })
@@ -712,7 +713,7 @@ export class CommerceOrder extends BaseEntity {
   @Column({ name: 'comm_room_id', type: 'uuid', nullable: true })
   commRoomId?: string | null;
 
-  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: DefaultSettlementAsset.currency })
   currency!: string;
 
   @Column({ name: 'total_minor', type: 'bigint' })
@@ -752,7 +753,7 @@ export class CommercePayout extends BaseEntity {
   @Column({ name: 'seller_id', type: 'uuid' })
   sellerId!: string;
 
-  @Column({ name: 'currency', type: 'varchar', length: 16, default: 'USDC' })
+  @Column({ name: 'currency', type: 'varchar', length: 16, default: DefaultSettlementAsset.currency })
   currency!: string;
 
   @Column({ name: 'gross_minor', type: 'bigint' })

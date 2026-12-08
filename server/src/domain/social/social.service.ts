@@ -8,6 +8,7 @@ import {
   SocialAccount,
   SocialAccountStatus,
   SocialPostMeta,
+  DefaultSettlementAsset,
 } from '@project/shared-types';
 import { Paged, PageOpts } from '@project/sdk-core';
 import {
@@ -496,7 +497,7 @@ export class SocialService {
         productId: product.id,
         productName: product.name,
         priceMinor: firstVariant?.priceMinor ?? '0',
-        currency: firstVariant?.currency ?? 'USDC',
+        currency: firstVariant?.currency ?? DefaultSettlementAsset.currency,
         thumbnailUrl: product.featuredAssetUrl,
       };
     }

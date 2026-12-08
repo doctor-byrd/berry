@@ -11,11 +11,11 @@ import {
   FinanceWallet,
   FinanceWalletStatus,
   FinanceWithdrawal,
+  DefaultSettlementAsset,
 } from '@project/shared-types';
 import { BlnkClient } from './blnk.client';
 import { EventBusService } from '../../core/event-bus.service';
 import { NotificationGateway } from '../../core/notification.gateway';
-import { SystemConfigService } from '../../core/system.config.service';
 
 
 @Processor(FinanceJobActions.RECONCILE_LEDGER)
@@ -29,7 +29,6 @@ export class FinanceReconciliationProcessor
     private readonly blnkClient: BlnkClient,
     private readonly eventBus: EventBusService,
     private readonly notificationGateway: NotificationGateway,
-    private readonly systemConfig: SystemConfigService,
     @InjectRepository(FinanceWallet)
     private readonly walletRepo: Repository<FinanceWallet>,
     @InjectRepository(FinanceDeposit)
@@ -72,8 +71,8 @@ export class FinanceReconciliationProcessor
   }
 
   async process(job: Job): Promise<void> {
-    const chain = await this.systemConfig.getTextValue('PRIMARY_CHAIN');
-    const currency = 'USDC';
+    const chain = DefaultSettlementAsset.chain;
+    const currency = DefaultSettlementAsset.currency;
 
     this.logger.log(
       `Running Blnk <-> Chain reconciliation [job=${job.id}, chain=${chain}, currency=${currency}]`,

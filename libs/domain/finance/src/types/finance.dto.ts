@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DefaultSettlementAsset } from '@project/shared-types';
 import { createPagedSchema, PageOptsSchema, MinorAmountSchema } from '@project/sdk-core';
 
 // ============================================================================
@@ -122,7 +123,7 @@ export const PagedTransactionsSchema = createPagedSchema(TransactionSchema);
 export const P2PInputSchema = z.object({
   /** Recipient internal user UUID or @handle */
   recipient: z.string().min(1),
-  currency: z.string().default('USDC'),
+  currency: z.string().default(DefaultSettlementAsset.currency),
   amount: MinorAmountSchema,
   memo: z.string().max(240).optional(),
 });
@@ -145,7 +146,7 @@ export type Transfer = z.infer<typeof TransferSchema>;
 
 export const CreateIntentInputSchema = z.object({
   kind: IntentKindSchema.default('merchant_qr'),
-  currency: z.string().default('USDC'),
+  currency: z.string().default(DefaultSettlementAsset.currency),
   /** Required for dynamic QR/checkout; omitted for open-amount static QR */
   amount: MinorAmountSchema.optional(),
   orderId: z.string().uuid().optional(),
@@ -205,7 +206,7 @@ export const DepositStatusSchema = z.object({
 export type DepositStatus = z.infer<typeof DepositStatusSchema>;
 
 export const WithdrawalInputSchema = z.object({
-  currency: z.string().default('USDC'),
+  currency: z.string().default(DefaultSettlementAsset.currency),
   amount: MinorAmountSchema,
   destinationAddress: z.string().regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid EVM address'),
 });

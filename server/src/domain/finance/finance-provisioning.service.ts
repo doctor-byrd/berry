@@ -14,12 +14,11 @@ import {
   UserExternalAccount,
   UserProvisioning,
   WalletOwnerType,
+  DefaultSettlementAsset,
 } from '@project/shared-types';
 import { EventBusService } from '../../core/event-bus.service';
 import { BlnkClient } from './blnk.client';
 import { FireflyClient } from './firefly.client';
-import { SystemConfigService } from '../../core/system.config.service';
-import { DefaultLedgerOptions } from '../../common/general';
 
 @Injectable()
 export class FinanceProvisioningService implements OnModuleInit {
@@ -30,7 +29,6 @@ export class FinanceProvisioningService implements OnModuleInit {
     private readonly eventBus: EventBusService,
     private readonly blnkClient: BlnkClient,
     private readonly fireflyClient: FireflyClient,
-    private readonly systemConfig: SystemConfigService,
     @InjectRepository(FinanceWallet)
     private readonly walletRepo: Repository<FinanceWallet>,
     @InjectRepository(FinanceChainAccount)
@@ -52,8 +50,8 @@ export class FinanceProvisioningService implements OnModuleInit {
     envelope: EventEnvelope<{ userId: string }>,
   ): Promise<void> {
     const { userId } = envelope.payload;
-    const currency = DefaultLedgerOptions.DEFAULT_CURRENCY;
-    const chain = await this.systemConfig.getTextValue('PRIMARY_CHAIN');
+    const currency = DefaultSettlementAsset.currency;
+    const chain = DefaultSettlementAsset.chain;
 
     // 1. Idempotently provision Blnk balance account + FinanceWallet
     let wallet = await this.walletRepo.findOne({
@@ -72,7 +70,7 @@ export class FinanceProvisioningService implements OnModuleInit {
         ownerType: WalletOwnerType.USER,
         blnkAccountId,
         currency,
-        decimals: 6,
+        decimals: DefaultSettlementAsset.decimals,
         status: FinanceWalletStatus.ACTIVE,
       });
       wallet = await this.walletRepo.save(wallet);
