@@ -124,6 +124,26 @@ export class StorageService {
   }
 
   /**
+   * Generate a presigned download URL directly from an S3/MinIO object key.
+   */
+  async generatePresignedDownloadUrlByKey(
+    assetKey: string,
+    expiresIn = 3600,
+  ): Promise<PresignedDownloadResponseDto> {
+    const command = new GetObjectCommand({
+      Bucket: this.bucketName,
+      Key: assetKey,
+    });
+
+    const downloadUrl = await getSignedUrl(this.s3Client, command, { expiresIn });
+
+    return {
+      downloadUrl,
+      expiresAt: new Date(Date.now() + expiresIn * 1000).toISOString(),
+    };
+  }
+
+  /**
    * Get public asset URL directly.
    */
   getPublicUrl(assetKey: string): string {

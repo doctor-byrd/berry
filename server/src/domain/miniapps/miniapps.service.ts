@@ -196,7 +196,7 @@ export class MiniappsService {
         });
         const grantedScopes = (grant?.grantedScopes ?? []) as MiniAppScope[];
 
-        const download = await this.storageService.generatePresignedDownloadUrl(
+        const download = await this.storageService.generatePresignedDownloadUrlByKey(
             version.bundleObjectKey,
         );
 
