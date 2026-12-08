@@ -26,22 +26,25 @@ import {
   WithdrawalInput,
 } from '@project/domain-finance';
 import { Paged } from '@project/sdk-core';
+import { MiniAppScopeSchema } from '@project/miniapp-sdk';
 import { AuthenticatedUser } from '@project/shared-types';
 import { CurrentUser, Idempotent, RequestWithId } from '../../bff';
-import { JwtAuthGuard } from '../identity/jwt-auth.guard';
+import { MiniappScopesGuard, RequireScopes } from '../miniapps/miniapp-scopes.guard';
 import { FinanceService } from './finance.service';
 
 @Controller('v1/finance')
-@UseGuards(JwtAuthGuard)
+@UseGuards(MiniappScopesGuard)
 export class FinanceController implements FinanceContract {
   constructor(private readonly financeService: FinanceService) {}
 
   @Get('wallet')
+  @RequireScopes(MiniAppScopeSchema.enum['wallet:read'])
   getWallet(@CurrentUser() user?: AuthenticatedUser): Promise<WalletSummary> {
     return this.financeService.getWallet(user!.userId);
   }
 
   @Get('transactions')
+  @RequireScopes(MiniAppScopeSchema.enum['wallet:read'])
   listTransactions(
     @Query() q?: StatementQuery,
     @CurrentUser() user?: AuthenticatedUser,
@@ -50,6 +53,7 @@ export class FinanceController implements FinanceContract {
   }
 
   @Post('intents')
+  @RequireScopes(MiniAppScopeSchema.enum['finance:pay'])
   createIntent(
     @Body() input: CreateIntentInput,
     @CurrentUser() user?: AuthenticatedUser,
@@ -63,11 +67,13 @@ export class FinanceController implements FinanceContract {
   }
 
   @Get('intents/:ref')
+  @RequireScopes(MiniAppScopeSchema.enum['finance:pay'])
   resolveIntent(@Param('ref') ref: string): Promise<ResolvedIntent> {
     return this.financeService.resolveIntent(ref);
   }
 
   @Post('intents/:id/capture')
+  @RequireScopes(MiniAppScopeSchema.enum['finance:pay'])
   @HttpCode(HttpStatus.OK)
   @Idempotent()
   captureIntent(
@@ -88,6 +94,7 @@ export class FinanceController implements FinanceContract {
   }
 
   @Post('intents/:id/cancel')
+  @RequireScopes(MiniAppScopeSchema.enum['finance:pay'])
   @HttpCode(HttpStatus.OK)
   cancelIntent(
     @Param('id') intentId: string,

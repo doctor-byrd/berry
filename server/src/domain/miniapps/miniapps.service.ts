@@ -11,6 +11,7 @@ import {
     MiniAppStatus,
     MiniAppVersion,
     MiniAppVersionStatus,
+    AuthenticatedUser,
 } from '@project/shared-types';
 import { Paged } from '@project/sdk-core';
 import {
@@ -162,7 +163,7 @@ export class MiniappsService {
     }
 
     async launchMiniApp(
-        userId: string,
+        actor: AuthenticatedUser,
         appId: string,
     ): Promise<MiniAppLaunchBundle> {
         const app = await this.appRepo.findOne({
@@ -192,7 +193,7 @@ export class MiniappsService {
         }
 
         const grant = await this.grantRepo.findOne({
-            where: { userId, appId: app.id },
+            where: { userId: actor.userId, appId: app.id },
         });
         const grantedScopes = (grant?.grantedScopes ?? []) as MiniAppScope[];
 
@@ -201,9 +202,11 @@ export class MiniappsService {
         );
 
         const { token, expiresAt } = this.signerService.mintScopedToken({
-            userId,
+            userId: actor.userId,
             appId: app.id,
             scopes: grantedScopes,
+            role: actor.role,
+            kycTier: actor.kycTier,
         });
 
         return {

@@ -24,11 +24,13 @@ import { CommProvisioningService } from './comm-provisioning.service';
 import { CommunicationsService } from './communication.service';
 import { CommReceiptProjectorService } from './comm-receipt-projector.service';
 import { StorageModule } from '../../storage/storage.module';
+import { DomainMiniappsModule } from '../miniapps/miniapps.module';
 
 @Module({
   imports: [
     CoreModule,
     DomainIdentityModule,
+    DomainMiniappsModule,
     StorageModule,
     TypeOrmModule.forFeature([
       CommIdentity,

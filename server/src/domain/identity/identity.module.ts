@@ -20,10 +20,12 @@ import { ProvisioningCoordinatorService } from './provisoning-coordinator.servic
 import { ProvisioningProcessor } from './provisioning.processor';
 import { WebhooksController } from './webhooks.controller';
 import { IdentityBootstrapService } from './identity-bootstrap.service';
+import { DomainMiniappsModule } from '../miniapps/miniapps.module';
 
 @Module({
   imports: [
     CoreModule,
+    DomainMiniappsModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     TypeOrmModule.forFeature([
       User,

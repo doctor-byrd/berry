@@ -116,6 +116,6 @@ export class MiniappsController implements MiniAppsContract {
     @Param('appId') appId: string,
     @CurrentUser() user?: AuthenticatedUser,
   ): Promise<MiniAppLaunchBundle> {
-    return this.miniappsService.launchMiniApp(user!.userId, appId);
+    return this.miniappsService.launchMiniApp(user!, appId);
   }
 }

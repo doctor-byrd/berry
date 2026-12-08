@@ -27,11 +27,13 @@ import { FinanceChainWebhookController } from './finance-chain-webhook.controlle
 import { FinanceSettlementService } from './finance-settlement.service';
 import { IntentExpiryProcessor } from './intent-expiry.processor';
 import { FinanceReconciliationProcessor } from './finance-reconciliation.processor';
+import { DomainMiniappsModule } from '../miniapps/miniapps.module';
 
 @Module({
   imports: [
     CoreModule,
     DomainIdentityModule,
+    DomainMiniappsModule,
     TypeOrmModule.forFeature([
       FinanceWallet,
       FinanceLedgerRef,

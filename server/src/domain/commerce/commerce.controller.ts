@@ -32,6 +32,7 @@ import {
   UpdateCartItemInput,
   UpdateSellerProductInput,
 } from '@project/domain-commerce';
+import { MiniAppScopeSchema } from '@project/miniapp-sdk';
 import { Paged, PageOpts } from '@project/sdk-core';
 import { AuthenticatedUser, UserRoles } from '@project/shared-types';
 import {
@@ -41,12 +42,12 @@ import {
   Roles,
   RolesGuard,
 } from '../../bff';
-import { JwtAuthGuard } from '../identity/jwt-auth.guard';
+import { MiniappScopesGuard, RequireScopes } from '../miniapps/miniapp-scopes.guard';
 import { CommerceCartService } from './commerce-cart.service';
 import { CommerceService } from './commerce.service';
 
 @Controller('v1/commerce')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(MiniappScopesGuard, RolesGuard)
 export class CommerceController implements CommerceContract {
   constructor(
     private readonly commerceService: CommerceService,
@@ -58,21 +59,25 @@ export class CommerceController implements CommerceContract {
   // ==========================================================================
 
   @Get('sellers')
+  @RequireScopes(MiniAppScopeSchema.enum['commerce:read'])
   listSellers(@Query() q?: PageOpts): Promise<Paged<SellerProfile>> {
     return this.commerceService.listSellers(q);
   }
 
   @Get('sellers/:sellerId')
+  @RequireScopes(MiniAppScopeSchema.enum['commerce:read'])
   getSeller(@Param('sellerId') sellerId: string): Promise<SellerProfile> {
     return this.commerceService.getSeller(sellerId);
   }
 
   @Get('products')
+  @RequireScopes(MiniAppScopeSchema.enum['commerce:read'])
   listProducts(@Query() q?: ProductQuery): Promise<Paged<Product>> {
     return this.commerceService.listProducts(q);
   }
 
   @Get('sellers/:sellerId/products/:productId')
+  @RequireScopes(MiniAppScopeSchema.enum['commerce:read'])
   getProduct(
     @Param('sellerId') sellerId: string,
     @Param('productId') productId: string,
@@ -128,6 +133,7 @@ export class CommerceController implements CommerceContract {
   }
 
   @Get('orders')
+  @RequireScopes(MiniAppScopeSchema.enum['commerce:read'])
   listBuyerOrders(
     @Query() q?: PageOpts,
     @CurrentUser() user?: AuthenticatedUser,
@@ -136,6 +142,7 @@ export class CommerceController implements CommerceContract {
   }
 
   @Get('orders/:orderId')
+  @RequireScopes(MiniAppScopeSchema.enum['commerce:read'])
   getBuyerOrder(
     @Param('orderId') orderId: string,
     @CurrentUser() user?: AuthenticatedUser,

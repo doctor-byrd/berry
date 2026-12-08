@@ -28,14 +28,15 @@ import {
   CreateStickerUploadInput,
   StickerUploadResponse,
 } from '@project/domain-communications';
+import { MiniAppScopeSchema } from '@project/miniapp-sdk';
 import { Paged, PageOpts } from '@project/sdk-core';
 import { AuthenticatedUser } from '@project/shared-types';
 import { CurrentUser, RequestWithId } from '../../bff';
-import { JwtAuthGuard } from '../identity/jwt-auth.guard';
 import { CommunicationsService } from './communication.service';
+import { MiniappScopesGuard, RequireScopes } from '../miniapps/miniapp-scopes.guard';
 
 @Controller('v1/comm')
-@UseGuards(JwtAuthGuard)
+@UseGuards(MiniappScopesGuard)
 export class CommunicationsController implements CommunicationsContract {
   constructor(private readonly commService: CommunicationsService) {}
 
@@ -63,6 +64,7 @@ export class CommunicationsController implements CommunicationsContract {
   }
 
   @Post('rooms/dm')
+  @RequireScopes(MiniAppScopeSchema.enum['comm:notify'])
   @HttpCode(HttpStatus.OK)
   createOrGetDm(
     @Body() input: CreateDmInput,

@@ -20,12 +20,14 @@ import { CommerceCartService } from './commerce-cart.service';
 import { CommerceService } from './commerce.service';
 import { SellerOnboardingProcessor } from './seller-onboarding.processor';
 import { SellerPayoutProcessor } from './seller-payout.processor';
+import { DomainMiniappsModule } from '../miniapps/miniapps.module';
 
 @Module({
   imports: [
     CoreModule,
     DomainIdentityModule,
     DomainFinanceModule,
+    DomainMiniappsModule,
     TypeOrmModule.forFeature([
       Seller,
       CommerceIdentity,

@@ -18,6 +18,7 @@ import { GotosocialClient } from './gotosocial.client';
 import { SocialProvisioningService } from './social-provisioning.service';
 import { SocialGraphService } from './social-graph.service';
 import { SocialService } from './social.service';
+import { DomainMiniappsModule } from '../miniapps/miniapps.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { SocialService } from './social.service';
     StorageModule,
     DomainIdentityModule,
     DomainCommerceModule,
+    DomainMiniappsModule,
     TypeOrmModule.forFeature([
       SocialAccount,
       SocialPostMeta,

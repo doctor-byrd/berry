@@ -21,10 +21,12 @@ import {
   ExchangeCodeRequestDto,
   RefreshTokenRequestDto,
 } from '@project/domain-identity';
+import { MiniAppScopeSchema } from '@project/miniapp-sdk';
 import { AuthenticatedUser } from '@project/shared-types';
 import { RequestWithId } from '../../bff';
 import { CurrentUser } from '../../bff/current-user.decorator';
 import { JwtAuthGuard } from './jwt-auth.guard';
+import { MiniappScopesGuard, RequireScopes } from '../miniapps/miniapp-scopes.guard';
 import { OidcService } from './oidc.service';
 import { IdentityAuthService } from './identity-auth.service';
 import { ProvisioningCoordinatorService } from './provisoning-coordinator.service';
@@ -71,7 +73,8 @@ export class IdentityController implements IdentityContract {
   }
 
   @Get('me')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(MiniappScopesGuard)
+  @RequireScopes(MiniAppScopeSchema.enum['profile:read'])
   async session(
     @CurrentUser() user?: AuthenticatedUser,
   ): Promise<SessionSummary> {

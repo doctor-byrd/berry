@@ -7,8 +7,10 @@ import {
   createPublicKey,
   KeyObject,
   sign,
+  randomUUID,
 } from 'crypto';
 import { MiniAppScope } from '@project/miniapp-sdk';
+import { UserRoles } from '@project/shared-types';
 import { environment } from '../../common/environment';
 
 
@@ -69,13 +71,18 @@ export class MiniappSignerService {
     userId: string;
     appId: string;
     scopes: MiniAppScope[];
+    role?: UserRoles;
+    kycTier?: number;
   }): { token: string; expiresAt: string } {
     const ttlSeconds = 15 * 60; // 15-minute short-lived sandbox token
     const token = this.jwtService.sign(
       {
         sub: params.userId,
+        sid: `miniapp:${params.appId}:${randomUUID()}`,
         aud: 'miniapp',
-        appId: params.appId,
+        app_id: params.appId,
+        role: params.role ?? UserRoles.USER,
+        kycTier: params.kycTier ?? 0,
         scopes: params.scopes,
       },
       {

@@ -24,13 +24,15 @@ import {
   UpdateSocialProfileInput,
 } from '@project/domain-social';
 import { Paged, PageOpts } from '@project/sdk-core';
+import { MiniAppScopeSchema } from '@project/miniapp-sdk';
+import { MiniappScopesGuard, RequireScopes } from '../miniapps/miniapp-scopes.guard';
 import { AuthenticatedUser } from '@project/shared-types';
 import { CurrentUser, RequestWithId } from '../../bff';
 import { JwtAuthGuard } from '../identity/jwt-auth.guard';
 import { SocialService } from './social.service';
 
 @Controller('v1/social')
-@UseGuards(JwtAuthGuard)
+@UseGuards(MiniappScopesGuard)
 export class SocialController implements SocialContract {
   constructor(private readonly socialService: SocialService) {}
 
@@ -39,6 +41,7 @@ export class SocialController implements SocialContract {
   // ==========================================================================
 
   @Get('me')
+  @RequireScopes(MiniAppScopeSchema.enum['profile:read'])
   getMyProfile(@CurrentUser() user?: AuthenticatedUser): Promise<SocialProfile> {
     return this.socialService.getMyProfile(user!.userId);
   }
@@ -156,6 +159,7 @@ export class SocialController implements SocialContract {
   }
 
   @Post('posts')
+  @RequireScopes(MiniAppScopeSchema.enum['social:share'])
   createPost(
     @Body() input: CreatePostInput,
     @CurrentUser() user?: AuthenticatedUser,

@@ -164,3 +164,4 @@ export interface BridgeResponseMessage<TData = unknown> {
     message: string;
   };
 }
+
