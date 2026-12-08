@@ -12,7 +12,7 @@ Guiding constraint: **v1 pragmatism** — ship vertical slices end-to-end (BFF �
 
 Complete Platform Inventory
 
-Our entire backend BFF and all 8 TypeScript SDK libraries are now 100% built, wired, and verified—putting us at ~88% completion overall, with only the Expo Mobile App (apps/mobile/) remaining.
+Our entire backend BFF and all 8 TypeScript SDK libraries are now 100% built, wired, and verified—putting us at ~91% completion overall, with only the Expo Mobile App (apps/mobile/) remaining.
 
 Layer / Phase	Modules & Libraries	Status	What's Built & Running
 1. Core Infrastructure	CoreModule, StorageModule, @project/shared-types	100% Done	Postgres (25+ entities), Outbox poller, 9 NATS JetStream streams, FalkorDB graph, Valkey cache, BullMQ, MinIO storage, multi-pod Socket.IO.
