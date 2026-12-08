@@ -42,7 +42,7 @@ Mobile Host (apps/mobile via @project/miniapp-sdk)
   ↓ extracts into FileSystem.documentDirectory/miniapps/{appId}/{version}/ via fflate
   ↓ mounts <WebView> with injectedJavaScriptBeforeContentLoaded bridge + strict CSP
 Guest Web App
-  ↓ calls window.SuperAppBridge.invoke(topic, payload)
+  ↓ calls window.MiniAppBridge.invoke(topic, payload)
   ↓ WebView.postMessage(BridgeRequestMessage) → Expo Host Bridge Handler
   ↓ Host validates grantedScopes, prompts native OS confirmation if needed, calls Nest BFF
   ↓ Host posts BridgeResponseMessage back to WebView → resolves Promise
@@ -160,7 +160,7 @@ export interface MiniAppsContract {
 
 ### Guest WebView Bridge Protocol (`BridgeRequestMessage` / `BridgeResponseMessage`)
 
-Instead of relying on a third-party native container plugin, the Expo `<WebView>` injects a lightweight bootstrap script (`injectedJavaScriptBeforeContentLoaded`) that defines `window.SuperAppBridge`:
+Instead of relying on a third-party native container plugin, the Expo `<WebView>` injects a lightweight bootstrap script (`injectedJavaScriptBeforeContentLoaded`) that defines `window.MiniAppBridge`:
 
 ```ts
 // Shared protocol types exported by @project/miniapp-sdk
@@ -189,7 +189,7 @@ export interface BridgeResponseMessage<TData = unknown> {
 ### Bridge Execution Flow (`<MiniAppWebViewHost>`)
 
 ```text
-Guest WebView (window.SuperAppBridge.invoke('superapp:requestPayment', payload))
+Guest WebView (window.MiniAppBridge.invoke('superapp:requestPayment', payload))
   ↓ creates UUID requestId, stores Promise resolver in pending Map
   ↓ calls window.ReactNativeWebView.postMessage(JSON.stringify({ requestId, topic, payload }))
 Expo Host (<WebView onMessage={handleBridgeMessage}>)
@@ -233,7 +233,7 @@ Mini App entities in `@project/shared-types` (table prefix `miniapp_`):
 
 ### Network & Content Security Policy (CSP)
 - The Expo host injects a strict `<meta http-equiv="Content-Security-Policy" ...>` policy (or enforces `manifest.allowedDomains`) limiting network access to self-contained bundle assets (`default-src 'self' file: data: blob:`).
-- All platform API calls (`getContext`, `requestPayment`, `shareToFeed`) flow exclusively through `window.SuperAppBridge` (`postMessage`) rather than direct network `fetch()` calls from the WebView.
+- All platform API calls (`getContext`, `requestPayment`, `shareToFeed`) flow exclusively through `window.MiniAppBridge` (`postMessage`) rather than direct network `fetch()` calls from the WebView.
 
 ### Server-Side Static Scan & Cryptographic Signing
 - `BundleValidatorProcessor` enforces a **25 MB** uncompressed limit, rejects path traversal entries (`..`, leading `/`), and scans `.html`, `.js`, and `.mjs` files for `eval()`, `new Function()`, and external `<script src="http(s)://...">`.
@@ -273,7 +273,7 @@ libs/miniapp-sdk/src/
 apps/mobile/src/
 ├── features/miniapps/
 │   ├── bundle-manager.ts           # Downloads .zip via expo-file-system, verifies SHA-256 + Ed25519, unzips via fflate
-│   ├── bridge-script.ts            # Injected bootstrap script defining window.SuperAppBridge
+│   ├── bridge-script.ts            # Injected bootstrap script defining window.MiniAppBridge
 │   ├── bridge-handler.ts           # Routes BridgeRequestMessage topics, checks grantedScopes, calls BFF
 │   ├── MiniAppWebViewHost.tsx      # Hardened <WebView> wrapper with directory-locked file access & CSP
 │   ├── MiniAppConsentSheet.tsx     # @gorhom/bottom-sheet scope approval prompt
@@ -288,14 +288,14 @@ apps/mobile/src/
 ### Building a Mini App
 
 1. Developer builds a standard single-page web application (React, Vue, Svelte, or vanilla JS/TS) outputting static assets (`index.html`, JS/CSS chunks, local images/fonts).
-2. Developer interacts with the Super App host exclusively through the injected `window.SuperAppBridge` global (with optional TypeScript declarations published in `@project/miniapp-sdk`):
+2. Developer interacts with the Super App host exclusively through the injected `window.MiniAppBridge` global (with optional TypeScript declarations published in `@project/miniapp-sdk`):
    ```ts
    // Inside the Mini App web bundle
-   const ctx = await window.SuperAppBridge.invoke('superapp:getContext');
+   const ctx = await window.MiniAppBridge.invoke('superapp:getContext');
    console.log('Running for user:', ctx.userId, 'scopes:', ctx.grantedScopes);
 
    // Requesting a payment (triggers native OS confirmation sheet in Expo host)
-   const receipt = await window.SuperAppBridge.invoke('superapp:requestPayment', {
+   const receipt = await window.MiniAppBridge.invoke('superapp:requestPayment', {
      amountMinor: 1500,
      currency: 'USD',
      memo: 'Order #1042',
@@ -306,7 +306,7 @@ apps/mobile/src/
 
 ### Local Testing & Sandbox Mode
 
-- Developers can test Mini Apps in any desktop browser by loading a lightweight mock shim for `window.SuperAppBridge` that stubs `superapp:getContext`, `superapp:requestPayment`, and `superapp:shareToFeed` responses.
+- Developers can test Mini Apps in any desktop browser by loading a lightweight mock shim for `window.MiniAppBridge` that stubs `superapp:getContext`, `superapp:requestPayment`, and `superapp:shareToFeed` responses.
 - Developers can also sideload or test `draft`/`active` builds inside the Expo Dev Client pointed at staging BFF endpoints.
 
 ## 9. Roadmap
