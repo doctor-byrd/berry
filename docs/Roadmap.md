@@ -22,8 +22,8 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 5. Commerce Domain	DomainCommerceModule (/v1/commerce/*)	100% Done	@urql/core Vendure Admin/Shop clients, seller channel provisioning, multi-vendor seller-grouped cart, Finance escrow checkout (checkoutGroupId), D+1 payout release worker.
 6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	GoToSocial REST client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
 7. Communications Domain	DomainCommunicationsModule (/v1/comm/*)	100% Done	ejabberd HTTP API + LiveKit token minter, auto XMPP/LiveKit provisioning, DMs & group rooms, NATS receipt projectors (payment_receipt, order_placed, order_shipped, dispute_opened).
-8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	100% Done	MinIO .zip bundle hosting, fflate static security validator worker, Ed25519 manifest signing, consent grants, @RequireScopes(...) sandbox JWT guard.
-9. Mobile App (apps/mobile/)	Expo SDK + expo-router + @tanstack/react-query	Next (0%)	Connecting createPlatformClient with expo-secure-store, auth/provisioning gate, and the 6 user-facing surfaces.
+8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	95% Done BFF: MinIO `.zip` bundle hosting, `fflate` static validator worker, Ed25519 manifest signing, consent grants, `MiniappScopesGuard` + `@RequireScopes(...)` wired across all 5 domains. Mobile primitives: `bundle-manager.ts` (SHA-256 + Ed25519 + `expo-file-system` extraction), `bridge-script.ts` (`window.MiniAppBridge`), `bridge-handler.ts`, `MiniAppWebViewHost`, `MiniAppConsentSheet`, and `MiniAppPaymentSheet`. Remaining: Expo Router Mini App launcher & runtime screens.
+9. Mobile App (apps/mobile/)	Expo SDK 56 + expo-router + NativeWind + gluestack-ui + `@tanstack/react-query`	In Progress (20%)	Design system (`Design.md` + `lib/design.ts`), gluestack UI component suite, and Mini App sandbox host/sheets complete. Remaining: `createPlatformClient` + `expo-secure-store` wiring, auth/provisioning gate, and the 6 user-facing screens (Home, Chats, Services/MiniApps, Wallet, Commerce, Profile).
 
 ---
 
@@ -132,16 +132,18 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 
 ## Phase 6: Mini App Platform
 
-**Goal:** Enable third-party web Mini Apps inside `react-native-webview` with SHA-256/Ed25519 bundle verification, scoped JWTs, and mandatory native payment confirmation sheets.
+**Goal:** Enable third-party web Mini Apps inside a hardened `react-native-webview` + `expo-file-system` sandbox with SHA-256/Ed25519 bundle verification, scoped JWTs, and mandatory native payment confirmation sheets.
 
-1. **Database Entities & Bundle Pipeline (`server/src/domain/miniapp/`):**
-   - Create `MiniAppRegistry`, `MiniAppVersion` (`sha256Hash`, `manifestSignature`), `MiniAppPermission`, `MiniAppUserConsent`, and `MiniAppSession`.
-   - Implement bundle upload (`MinIO` storage with immutable `Cache-Control` headers), static security validation (`MiniAppJobActions.VALIDATE_BUNDLE`), and platform Ed25519 manifest signing.
-2. **Scoped JWT & BFF Scope Enforcement:**
-   - Mint short-lived scoped JWTs (`app_id`, `scopes[]`) upon user consent, immediately revocable via Valkey denylist.
-   - Apply `@RequireScopes(...)` guards on BFF routes to enforce Mini App permission boundaries, and route monetized Mini App transactions through Finance's merchant commission split model.
-3. **Web SDK & Native Capacitor Bridge (`libs/miniapp-sdk` + `apps/mobile`):**
-   - Build `@superapp/miniapp-sdk` (`window.Capacitor` bridge wrapper) and native `SuperAppBridge` plugin inside `react-native-webview` with pre-launch SHA-256/Ed25519 verification, local static asset caching, and mandatory native biometric/PIN confirmation on `finance.*` calls.
+1. **Database Entities & Bundle Pipeline (`server/src/domain/miniapps/` — Complete):**
+   - Implemented `MiniApp`, `MiniAppVersion` (`bundleSha256`, `manifestSignature`), and `MiniAppGrant` entities wired in `DomainMiniappsModule`.
+   - Implemented bundle upload (`MinIO` storage via `StorageService.generatePresignedDownloadUrlByKey`), static security validation (`BundleValidatorProcessor` with `fflate`), and platform Ed25519 manifest signing (`MiniappSignerService`).
+2. **Scoped JWT & BFF Scope Enforcement (`server/src/domain/miniapps/` + Domain Controllers — Complete):**
+   - Mint short-lived (`15m`, `aud: 'miniapp'`) scoped JWTs (`app_id`, `sid`, `role`, `kycTier`, `scopes[]`) on launch, revocable via `DELETE /v1/miniapps/:appId/grant` and Valkey session denylist checks (`JwtStrategy`).
+   - Wired `MiniappScopesGuard` + `@RequireScopes(...)` across `IdentityController`, `FinanceController`, `CommerceController`, `SocialController`, and `CommunicationsController` to enforce Mini App permission boundaries.
+3. **SDK & Expo WebView Sandbox (`libs/miniapp-sdk` + `mobile/src/app/` — Primitives Complete; Screens Next):**
+   - Built `@project/miniapp-sdk` (`MiniAppScopeSchema`, `MiniAppManifestSchema`, `BridgeRequestMessage`, `BridgeResponseMessage`, and `MiniAppsClient`).
+   - Built client sandbox business logic (`lib/bundle-manager.ts` with SHA-256 + Ed25519 verification and `expo-file-system` extraction, `lib/bridge-script.ts` exposing `window.MiniAppBridge`, and `lib/bridge-handler.ts`) and gluestack UI components (`MiniAppWebViewHost`, `MiniAppConsentSheet`, and `MiniAppPaymentSheet` with `expo-local-authentication`).
+   - **Remaining:** Wire the Expo Router Mini App launcher grid (`Services`) and `[appId]` runtime screen connecting the consent flow, bundle preparation, and bridge callbacks.
 
 ---
 
