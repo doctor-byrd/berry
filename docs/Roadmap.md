@@ -130,9 +130,9 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 
 ---
 
-## Phase 6: Mini App Platform (Ionic Portals Sandboxing)
+## Phase 6: Mini App Platform
 
-**Goal:** Enable third-party web Mini Apps inside `@ionic/portals-react-native` with SHA-256/Ed25519 bundle verification, scoped JWTs, and mandatory native payment confirmation sheets.
+**Goal:** Enable third-party web Mini Apps inside `react-native-webview` with SHA-256/Ed25519 bundle verification, scoped JWTs, and mandatory native payment confirmation sheets.
 
 1. **Database Entities & Bundle Pipeline (`server/src/domain/miniapp/`):**
    - Create `MiniAppRegistry`, `MiniAppVersion` (`sha256Hash`, `manifestSignature`), `MiniAppPermission`, `MiniAppUserConsent`, and `MiniAppSession`.
@@ -141,7 +141,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
    - Mint short-lived scoped JWTs (`app_id`, `scopes[]`) upon user consent, immediately revocable via Valkey denylist.
    - Apply `@RequireScopes(...)` guards on BFF routes to enforce Mini App permission boundaries, and route monetized Mini App transactions through Finance's merchant commission split model.
 3. **Web SDK & Native Capacitor Bridge (`libs/miniapp-sdk` + `apps/mobile`):**
-   - Build `@superapp/miniapp-sdk` (`window.Capacitor` bridge wrapper) and native `SuperAppBridge` plugin inside `@ionic/portals-react-native` with pre-launch SHA-256/Ed25519 verification, local static asset caching, and mandatory native biometric/PIN confirmation on `finance.*` calls.
+   - Build `@superapp/miniapp-sdk` (`window.Capacitor` bridge wrapper) and native `SuperAppBridge` plugin inside `react-native-webview` with pre-launch SHA-256/Ed25519 verification, local static asset caching, and mandatory native biometric/PIN confirmation on `finance.*` calls.
 
 ---
 

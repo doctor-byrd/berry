@@ -16,7 +16,7 @@ The platform is built on five foundational pillars:
 2. **BFF + Contracts-First SDK**: All mobile traffic flows through a single NestJS BFF. The mobile app consumes a framework-free `@superapp/sdk` via thin, Promise-based clients, perfectly aligned with TanStack Query for client-side state management.
 3. **Logical Isolation, Shared Physical Substrate**: Domains have strict logical boundaries (separate schemas, events, and contracts) but share physical infrastructure (Supabase, Valkey, FalkorDB, NATS, MinIO) in v1 to minimize infrastructure tax.
 4. **Event-Driven Sagas over Distributed Transactions**: Cross-domain workflows (provisioning, checkout) use NATS JetStream and the Outbox pattern for eventual consistency, avoiding fragile Two-Phase Commit (2PC) protocols.
-5. **Mini App Sandboxing**: Third-party apps run in isolated Ionic Portals (WebViews) and access platform services exclusively through a permissioned, scoped-JWT native bridge.
+5. **Mini App Sandboxing**: Mini Apps execute inside a hardened **`react-native-webview` + `expo-file-system`** sandbox isolated per app ID/version directory (`allowingReadAccessToURL` locked to that single folder), communicating via a typed JSON-RPC `postMessage` bridge (`BridgeRequestMessage` / `BridgeResponseMessage`). Mini Apps **never** receive the user's primary JWT or raw scoped token in WebView JavaScript; the Expo host holds the short-lived, scope-limited Mini App token (`aud: 'miniapp'`, `scopes: [...]`) in native memory and executes BFF calls on behalf of validated bridge topics.
 
 ---
 
