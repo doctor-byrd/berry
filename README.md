@@ -1,12 +1,12 @@
 # Berry
 
-A modular, event-driven SuperApp monorepo built with **NestJS**, **TypeORM**, **NATS JetStream**, **BullMQ**, **FalkorDB**, **Valkey**, **MinIO**, and **Expo (React Native)**, unified by a strict, framework-free TypeScript SDK (`@project/platform-sdk`).
+A complete, modular, event-driven SuperApp platform built with **Expo (React Native)**, **NestJS**, **TypeORM**, **NATS JetStream**, **BullMQ**, **FalkorDB**, **Valkey**, and **MinIO**, unified by a strict, framework-free TypeScript SDK (`@project/platform-sdk`).
 
 ---
 
-## 1. High-Level Architecture
+## 1. High-Level Platform Architecture
 
-Berry acts as a **Backend-for-Frontend (BFF) and domain orchestrator** that unifies six specialized capabilities behind a single authenticated REST/WebSocket API (`/api/v1/*`) while keeping all third-party engine details completely hidden from mobile and web clients.
+Berry is a full-stack **SuperApp platform**—combining a cross-platform **Expo Mobile & Web Client (`mobile/`)**, a **contracts-first TypeScript SDK suite (`libs/`)**, and an **event-driven NestJS backend (`server/`)** that orchestrates six integrated domains (`Identity`, `Finance`, `Commerce`, `Social`, `Communications`, and `Mini Apps`) behind a single authenticated REST/WebSocket API (`/api/v1/*`).
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
@@ -15,7 +15,7 @@ Berry acts as a **Backend-for-Frontend (BFF) and domain orchestrator** that unif
 └─────────────────────────────────────┬──────────────────────────────────────┘
                                       │ HTTPS + JWT + Idempotency-Key + WS
 ┌─────────────────────────────────────▼──────────────────────────────────────┐
-│                         NestJS BFF (`server/src`)                          │
+│                   NestJS Platform API & Workers (`server/src`)             │
 │  ┌──────────┐ ┌─────────┐ ┌──────────┐ ┌────────┐ ┌──────────┐ ┌─────────┐ │
 │  │ Identity │ │ Finance │ │ Commerce │ │ Social │ │   Comm   │ │MiniApps │ │
 │  └────┬─────┘ └────┬────┘ └────┬─────┘ └───┬────┘ └────┬─────┘ └────┬────┘ │
@@ -29,10 +29,10 @@ Authentik  Blnk/FireFly Vendure  GoToSocial  ejabberd   LiveKit    MinIO +
 ```
 
 ### Core Architectural Principles
-1. **Strict SDK Boundary:** Mobile clients never communicate directly with Authentik, Blnk, FireFly III, Vendure, GoToSocial, or ejabberd admin APIs. Everything flows through `@project/platform-sdk`.
+1. **Strict SDK Boundary:** Mobile and web clients never communicate directly with Authentik, Blnk, FireFly III, Vendure, GoToSocial, or ejabberd admin APIs. Every operation flows through `@project/platform-sdk`.
 2. **Transactional Outbox + NATS JetStream:** Domain state mutations and outbox events are written in the **same PostgreSQL transaction**. `OutboxPollerService` relays unpublished rows to NATS JetStream streams (`IDENTITY`, `PROVISIONING`, `FINANCE`, `COMMERCE`, `SOCIAL`, `COMMUNICATIONS`, `MINIAPP`, `DLQ`) with durable consumer groups and consumer-side deduplication.
-3. **Zero-Trust Provisioning Saga:** When a user registers via Authentik, `ProvisioningCoordinatorService` tracks 6 downstream provisioning steps (`AUTHENTIK`, `BLNK`, `FIREFLY`, `GOTOSOCIAL`, `EJABBERD`, `LIVEKIT`) in `user_provisioning` until every subsystem reaches `SUCCEEDED`.
-4. **Financial Precision & Idempotency:** All monetary amounts are represented as **integer minor-unit strings** (`BigInt` on the server, e.g., `"1500000"` = `1.500000 USDC`). State-mutating financial and checkout endpoints enforce `Idempotency-Key` headers backed by Valkey + PostgreSQL.
+3. **Zero-Trust Provisioning Saga:** When a user registers via Authentik, `ProvisioningCoordinatorService` tracks downstream provisioning steps (`AUTHENTIK`, `BLNK`, `FIREFLY`, `GOTOSOCIAL`, `EJABBERD`, `LIVEKIT`, `FALKORDB`) in `user_provisioning` until every subsystem reaches `SUCCEEDED`.
+4. **Financial Precision & Idempotency:** All monetary amounts are represented as **integer minor-unit strings** (`BigInt` on both server and mobile client, e.g., `"1500000"` = `1.500000 USDC`). State-mutating financial and checkout endpoints enforce `Idempotency-Key` headers backed by Valkey + PostgreSQL.
 
 ---
 
@@ -40,7 +40,20 @@ Authentik  Blnk/FireFly Vendure  GoToSocial  ejabberd   LiveKit    MinIO +
 
 ```text
 .
-├── server/                         # NestJS BFF & background workers
+├── mobile/                         # Expo SDK 56 (React Native + Web) SuperApp client
+│   └── src/
+│       ├── app/                    # File-based Expo Router screens & layouts ONLY
+│       │   ├── (tabs)/             # 4-tab shell: Home, Chats, Services, Profile
+│       │   ├── chats/              # Real-time XMPP + GiftedChat threads
+│       │   ├── calls/              # LiveKit encrypted audio/video call stage
+│       │   ├── wallet/             # Balances, P2P transfer, QR receive/scan, EVM withdrawal
+│       │   ├── commerce/           # Marketplace catalog, product detail, cart, orders, seller portal
+│       │   ├── social/             # ActivityPub timeline, threads, profiles, bookmarks
+│       │   └── miniapps/           # Mini App Store, cryptographic WebView host, developer portal
+│       ├── components/             # Reusable UI & domain components (auth, chat, miniapps, navigation, social, ui)
+│       ├── lib/                    # Platform SDK client, AppXmppSession, bundle verifier, bridge scripts, design tokens
+│       └── stories/                # Isolated Storybook component stories
+├── server/                         # NestJS platform API & background workers
 │   └── src/
 │       ├── bff/                    # Envelope interceptor, SdkError filter, @Idempotent, @Roles, Socket.IO gateway
 │       ├── common/                 # Environment config & BffException helpers
@@ -62,8 +75,9 @@ Authentik  Blnk/FireFly Vendure  GoToSocial  ejabberd   LiveKit    MinIO +
 │   │   ├── commerce/               # @project/domain-commerce (CommerceContract, CommerceClient, DTOs)
 │   │   ├── social/                 # @project/domain-social (SocialContract, SocialClient, DTOs)
 │   │   └── communications/         # @project/domain-communications (CommunicationsContract, CommunicationsClient, DTOs)
-│   ├── miniapp-sdk/                # @project/miniapp-sdk (MiniAppsContract, MiniAppsClient, Portals bridge protocol)
+│   ├── miniapp-sdk/                # @project/miniapp-sdk (MiniAppsContract, MiniAppsClient, WebView bridge protocol)
 │   └── platform-sdk/               # @project/platform-sdk (Unified createPlatformClient entrypoint + barrel exports)
+├── docs/                           # Architecture, Design System, Platform-Contracts.md, and Roadmap.md
 └── secrets/                        # Local Ed25519 signing key (gitignored)
 ```
 
@@ -80,9 +94,20 @@ Authentik  Blnk/FireFly Vendure  GoToSocial  ejabberd   LiveKit    MinIO +
 | **Communications** | `/v1/comm` | XMPP WebSocket credentials (`@xmpp/client`), 1:1 DMs, group rooms, order-linked buyer/seller threads, LiveKit audio/video call tokens. | `cg-comm-provisioner`, `cg-comm-finance-receipts`, `cg-comm-order-placed`, `cg-comm-order-shipped`, `cg-comm-dispute-opened` |
 | **Mini Apps** | `/v1/miniapps` | App store catalog, granular user consent grants, Ed25519-signed bundle launches, short-lived `aud: "miniapp"` sandbox JWTs, developer portal version submission. | `VALIDATE_BUNDLE` (`fflate` zip inspection + static JS/HTML security scan + Ed25519 signing) |
 
+## 4. Expo Mobile Client Architecture (`mobile/`)
+
+The client application (`mobile/`) is built with **Expo SDK 56**, **Expo Router**, **NativeWind (Tailwind CSS)**, **gluestack-ui**, and **TanStack Query**, targeting iOS, Android, and Web from a single codebase.
+
+### Client Layering & Key Subsystems
+*   **Strict Route Separation (`mobile/src/app/` vs. `components/` & `lib/`):** Only navigable screens and `_layout.tsx` files live inside `mobile/src/app/`. Reusable UI primitives, domain widgets, XMPP session state, and bundle verifiers live in `mobile/src/components/` and `mobile/src/lib/`.
+*   **Auth & Provisioning Gate (`AuthContext` + `login.tsx` + `provisioning.tsx`):** Manages OIDC + PKCE sign-in via `expo-auth-session`, persists rotated tokens in `expo-secure-store`, and gates the main 4-tab shell (`Home`, `Chats`, `Services`, `Profile`) until backend subsystem provisioning completes.
+*   **Real-Time Messaging & LiveKit Media (`AppXmppSession` + `GiftedChat` + `@livekit/react-native`):** Connects directly to ejabberd over WebSocket for 1:1 DMs, MUC group/order rooms, stickers, and structured cross-domain receipt cards (`payment_receipt`, `order_placed`, `order_shipped`, `dispute_opened`), while launching encrypted audio/video calls via LiveKit.
+*   **Biometric-Protected Financial & Escrow Flows (`expo-local-authentication`):** P2P transfers, QR intent captures, on-chain EVM withdrawals, and multi-vendor escrow checkouts compute exact minor-unit amounts via `BigInt` and require local biometric/passcode verification before submitting with an `Idempotency-Key`.
+*   **Hardened Mini App Sandbox (`prepareMiniAppBundle` + `MiniAppWebViewHost`):** Downloads `.zip` Mini App bundles to an isolated `expo-file-system` directory, verifies SHA-256 digests and Ed25519 manifest signatures offline, enforces granular user permission grants (`MiniAppConsentSheet`), and bridges `window.MiniAppBridge` RPCs to native payment sheets (`MiniAppPaymentSheet`) backed by short-lived `aud: "miniapp"` JWTs.
+
 ---
 
-## 4. Using `@project/platform-sdk`
+## 5. Using `@project/platform-sdk`
 
 `@project/platform-sdk` is framework-free (zero Node.js or NestJS dependencies) and runs cleanly in **React Native (Hermes)**, **Expo**, and **Web**.
 
@@ -92,7 +117,7 @@ Authentik  Blnk/FireFly Vendure  GoToSocial  ejabberd   LiveKit    MinIO +
 import * as SecureStore from 'expo-secure-store';
 import { createPlatformClient, AuthTokens } from '@project/platform-sdk';
 
-const TOKEN_KEY = 'berry.auth.tokens';
+const TOKEN_KEY = 'app.auth.tokens';
 
 export const platform = createPlatformClient({
   baseUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api',
@@ -123,23 +148,24 @@ export const platform = createPlatformClient({
 
 #### Identity & Provisioning Gate
 ```typescript
-const me = await platform.identity.getMe();
-if (me.status === 'provisioning') {
-  const status = await platform.identity.getProvisioningStatus();
-  // Poll until status.ready === true
+const me = await platform.identity.session();
+if (me.profile.status === 'provisioning') {
+  const status = await platform.identity.provisioningStatus();
+  // Poll until status.status === 'active'
 }
 ```
 
 #### Finance (Wallet, QR Intent & P2P Transfer)
 ```typescript
-const wallet = await platform.finance.getWallet(); // { balanceMinor: "25000000", currency: "USDC", ... }
+const wallet = await platform.finance.getWallet(); // { ownerId, status, balances: [{ available: "25000000", currency: "USDC", ... }] }
 
-// Send 5.00 USDC P2P (automatically injects Idempotency-Key)
-const transfer = await platform.finance.createTransfer({
-  payeeUserId: recipientId,
+// Send 5.00 USDC P2P with Idempotency-Key
+const transfer = await platform.finance.transferP2P({
+  recipient: recipientId,
   currency: 'USDC',
   amount: '5000000',
   memo: 'Coffee split',
+  idempotencyKey: `p2p-${Date.now()}`,
 });
 ```
 
@@ -159,13 +185,14 @@ const cart = await platform.commerce.addCartItem({
 
 // Single checkout splits payment into per-seller Finance escrow intents + Vendure orders
 const receipt = await platform.commerce.checkout({
-shippingAddress: {
-fullName: 'Jane Doe',
-streetLine1: '123 Main St',
-city: 'Austin',
-postalCode: '78701',
-countryCode: 'US',
-},
+  idempotencyKey: `chk-${Date.now()}`,
+  shippingAddress: {
+    fullName: 'Jane Doe',
+    streetLine1: '123 Main St',
+    city: 'Austin',
+    postalCode: '78701',
+    countryCode: 'US',
+  },
 });
 ```
 
@@ -183,7 +210,7 @@ await platform.social.createPost({
 });
 ```
 
-#### Communications (@xmpp/client + LiveKit Calls)
+#### Communications (`@xmpp/client` + LiveKit Calls)
 
 ```typescript
 // Fetch XMPP credentials for @xmpp/client WebSocket connection
@@ -205,10 +232,12 @@ await platform.miniapps.grantConsent(appId, {
 const bundle = await platform.miniapps.launchMiniApp(appId);
 // 1. Download zip from bundle.bundleDownloadUrl
 // 2. Verify SHA-256 === bundle.bundleSha256 and Ed25519 signature using bundle.signingPublicKey
-// 3. Mount in @ionic/portals-react-native passing bundle.scopedAccessToken
+// 3. Mount in sandboxed WebView passing bundle.scopedAccessToken
 ```
 
-## 5. Local Development Setup
+---
+
+## 6. Local Development Setup
 
 See `NOTES.md`
 
@@ -216,10 +245,9 @@ See `NOTES.md`
 # Build all SDK packages
 npx nx build platform-sdk
 
-# Start the NestJS BFF + NATS/BullMQ workers
+# Start the NestJS platform API + NATS/BullMQ workers
 npx nx serve server
 
 # Start the web version of the Expo client
 npx nx start mobile --web
 ```
-
