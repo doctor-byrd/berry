@@ -161,40 +161,44 @@ export default function WalletScreen() {
           <HStack className="border-t border-[#F3F4F6] mt-4 pt-3.5 justify-between">
             {[
               {
+                id: 'send',
                 label: 'Send',
-                icon: 'paper-plane-outline' as const,
+                icon: 'arrow-up-outline' as const,
                 route: '/wallet/transfer',
               },
               {
+                id: 'receive',
                 label: 'Receive',
                 icon: 'qr-code-outline' as const,
                 route: '/wallet/receive',
               },
               {
-                label: 'Pay QR',
+                id: 'scan',
+                label: 'Scan',
                 icon: 'scan-outline' as const,
                 route: '/wallet/scan',
               },
               {
+                id: 'deposit',
+                label: 'Deposit',
+                icon: 'arrow-down-circle-outline' as const,
+                route: '/wallet/deposit',
+              },
+              {
+                id: 'withdraw',
                 label: 'Withdraw',
                 icon: 'arrow-up-circle-outline' as const,
                 route: '/wallet/withdraw',
               },
-            ].map((item) => (
+            ].map((action) => (
               <Pressable
-                key={item.label}
-                onPress={() => router.push(item.route as never)}
-                className="flex-1 items-center py-1 active:opacity-70"
+                key={action.id}
+                onPress={() => router.push(action.route as never)}
+                className="flex-1 items-center py-2.5 rounded-xl bg-[#F5F6F8] active:bg-[#F6EBFE]"
               >
-                <Box className="w-11 h-11 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-1.5">
-                  <Ionicons
-                    name={item.icon}
-                    size={21}
-                    color={colors.brand[700]}
-                  />
-                </Box>
-                <Text className="text-[12px] font-semibold text-[#111827]">
-                  {item.label}
+                <Ionicons name={action.icon} size={20} color={colors.brand[700]} />
+                <Text className="text-[11px] font-semibold text-[#111827] mt-1">
+                  {action.label}
                 </Text>
               </Pressable>
             ))}
