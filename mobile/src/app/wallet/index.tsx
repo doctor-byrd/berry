@@ -158,7 +158,7 @@ export default function WalletScreen() {
           ) : null}
 
           {/* Quick Actions */}
-          <HStack className="border-t border-[#F3F4F6] mt-4 pt-3.5 justify-between">
+          <HStack className="border-t border-[#F3F4F6] mt-4 pt-3.5 gap-1.5">
             {[
               {
                 id: 'send',
@@ -207,10 +207,20 @@ export default function WalletScreen() {
 
         {/* Deposit Address Banner */}
         {primaryBalance?.depositAddress ? (
-          <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-3.5">
-            <Text className="text-[11px] font-semibold text-[#6B7280] uppercase">
-              On-Chain Deposit Address ({primaryBalance.currency})
-            </Text>
+          <Pressable
+            onPress={() => router.push('/wallet/deposit' as never)}
+            className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-3.5 active:bg-[#F5F6F8]"
+          >
+            <HStack className="items-center justify-between">
+              <Text className="text-[11px] font-semibold text-[#6B7280] uppercase">
+                On-Chain Deposit Address ({primaryBalance.currency})
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={15}
+                color={colors.text.muted}
+              />
+            </HStack>
             <Text
               selectable
               numberOfLines={1}
@@ -218,7 +228,7 @@ export default function WalletScreen() {
             >
               {primaryBalance.depositAddress}
             </Text>
-          </Box>
+          </Pressable>
         ) : null}
 
         {/* Transaction Activity Card */}
