@@ -25,8 +25,8 @@ import {
   CommCallStatus,
   MiniAppStatus,
   MiniAppVersionStatus,
-  DefaultSettlementAsset,
 } from "./shared-types";
+import { DefaultSettlementAsset } from '@project/domain-finance';
 
 // ============================================================================
 // BASE ENTITIES

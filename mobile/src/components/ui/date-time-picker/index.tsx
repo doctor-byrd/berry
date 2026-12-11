@@ -12,7 +12,7 @@ import {
   withStyleContext,
 } from '@gluestack-ui/utils/nativewind-utils';
 import DateTimePickerNative from '@react-native-community/datetimepicker';
-import { styled } from 'nativewind';
+import { styled } from '../../../lib/nativewind-styled';
 import React, { useCallback, useMemo } from 'react';
 import {
   Modal,

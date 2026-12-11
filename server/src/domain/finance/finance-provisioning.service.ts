@@ -14,8 +14,8 @@ import {
   UserExternalAccount,
   UserProvisioning,
   WalletOwnerType,
-  DefaultSettlementAsset,
 } from '@project/shared-types';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 import { EventBusService } from '../../core/event-bus.service';
 import { BlnkClient } from './blnk.client';
 import { FireflyClient } from './firefly.client';

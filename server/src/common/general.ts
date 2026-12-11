@@ -154,3 +154,49 @@ export const DomainStreamConfigs = [
     max_age: 90 * 24 * 60 * 60 * 1_000_000_000,
   },
 ];
+
+function extractOrigin(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  try {
+    return new URL(rawUrl).origin;
+  } catch {
+    return null;
+  }
+}
+
+const DEFAULT_DEV_ORIGINS = [
+  'http://localhost:19000',
+  'http://localhost:19006',
+  'http://localhost:8081',
+  'http://localhost:3000',
+  'http://127.0.0.1:19000',
+  'http://127.0.0.1:3000',
+];
+
+const ENV_DERIVED_ORIGINS = [
+  extractOrigin(environment.BFF_INTERNAL_URL),
+  extractOrigin(environment.OIDC_ISSUER_URL),
+  extractOrigin(environment.OIDC_REDIRECT_URI),
+  extractOrigin(
+    environment.STORAGE_ENDPOINT && environment.STORAGE_PORT
+      ? `${environment.STORAGE_ENDPOINT}:${environment.STORAGE_PORT}`
+      : environment.STORAGE_ENDPOINT,
+  ),
+  extractOrigin(environment.GOTOSOCIAL_URL),
+  extractOrigin(environment.VENDURE_SHOP_API_URL),
+  ...(environment.CORS_ORIGINS
+    ? environment.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
+    : []),
+].filter((origin): origin is string => Boolean(origin));
+
+export const CorsOptions = {
+  origin: Array.from(new Set([...DEFAULT_DEV_ORIGINS, ...ENV_DERIVED_ORIGINS])),
+  methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'Idempotency-Key',
+    'X-Request-Id',
+  ],
+  credentials: true,
+};

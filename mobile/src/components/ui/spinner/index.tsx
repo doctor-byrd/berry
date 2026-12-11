@@ -2,7 +2,7 @@
 import { ActivityIndicator } from 'react-native';
 import React from 'react';
 import { tva } from '@gluestack-ui/utils/nativewind-utils';
-import { styled } from 'nativewind';
+import { styled } from '../../../lib/nativewind-styled';
 
 
 const StyledActivityIndicator = styled(ActivityIndicator, {

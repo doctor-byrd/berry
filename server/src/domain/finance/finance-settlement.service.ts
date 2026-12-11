@@ -9,8 +9,8 @@ import {
   FinanceOnChainStatus,
   FinanceWallet,
   FinanceWithdrawal,
-  DefaultSettlementAsset,
 } from '@project/shared-types';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 import { BlnkClient } from './blnk.client';
 import { EventBusService } from '../../core/event-bus.service';
 

@@ -3,7 +3,7 @@ import { createCheckbox } from '@gluestack-ui/core/checkbox/creator';
 import { UIIcon } from '@gluestack-ui/core/icon/creator';
 import type { VariantProps } from '@gluestack-ui/utils/nativewind-utils';
 import { tva, withStyleContext } from '@gluestack-ui/utils/nativewind-utils';
-import { styled } from 'nativewind';
+import { styled } from '../../../lib/nativewind-styled';
 import React from 'react';
 import type { TextProps, ViewProps } from 'react-native';
 import { Platform, Pressable, Text, View } from 'react-native';

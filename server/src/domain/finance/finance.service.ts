@@ -19,8 +19,8 @@ import {
   FinanceWalletStatus,
   FinanceWithdrawal,
   User,
-  DefaultSettlementAsset,
 } from '@project/shared-types';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 import { Paged } from '@project/sdk-core';
 import {
   CreateIntentInput,

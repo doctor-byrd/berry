@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Ionicons } from '@expo/vector-icons';
 import { MiniAppSummary } from '@project/miniapp-sdk';
-import { DefaultSettlementAsset } from '@project/shared-types';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 
 import {
   Actionsheet,

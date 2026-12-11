@@ -10,7 +10,7 @@ import {
   Motion,
   MotionComponentProps,
 } from '@legendapp/motion';
-import { styled } from 'nativewind';
+import { styled } from '../../../lib/nativewind-styled';
 import React from 'react';
 import {
   FlatList,

@@ -7,7 +7,7 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app/app.module';
 import { updateGlobalConfig } from 'nestjs-paginate';
-import { PaginationOptions } from './common/general';
+import { PaginationOptions, CorsOptions } from './common/general';
 import { RedisIoAdapter } from './adapters/redis.adapter';
 import { Transport, MicroserviceOptions } from '@nestjs/microservices';
 import { environment } from './common/environment';
@@ -28,6 +28,8 @@ async function bootstrap() {
   app.setGlobalPrefix('api', {
     exclude: ['v1/{*path}'],
   });
+
+  app.enableCors(CorsOptions);
 
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,

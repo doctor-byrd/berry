@@ -8,7 +8,7 @@ import {
   useStyleContext,
   type VariantProps,
 } from '@gluestack-ui/utils/nativewind-utils';
-import { styled } from 'nativewind';
+import { styled } from '../../../lib/nativewind-styled';
 import { Pressable, Text, View, FlatList, Platform } from 'react-native';
 import Animated, {
   useAnimatedStyle,

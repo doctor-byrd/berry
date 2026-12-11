@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { BlnkInit } from '@blnkfinance/blnk-typescript';
 import { environment } from '../../common/environment';
 import { BffException } from '../../bff';
-import { DefaultSettlementAsset } from '@project/shared-types';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 
 export interface BlnkBalanceSnapshot {
   accountId: string;

@@ -8,8 +8,8 @@ import {
   SocialAccount,
   SocialAccountStatus,
   SocialPostMeta,
-  DefaultSettlementAsset,
 } from '@project/shared-types';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 import { Paged, PageOpts } from '@project/sdk-core';
 import {
   CreatePostInput,

@@ -13,8 +13,8 @@ import {
   UpsertSystemConfigDto,
   SystemConfigResponseDto,
   SystemConfig,
-  DefaultSettlementAsset,
 } from '@project/shared-types';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 
 /**
  * Global Operations Configuration Service

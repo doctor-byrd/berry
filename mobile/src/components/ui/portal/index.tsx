@@ -1,6 +1,6 @@
 'use client';
 import { Overlay } from '@gluestack-ui/core/overlay/creator';
-import { styled } from 'nativewind';
+import { styled } from '../../../lib/nativewind-styled';
 import React from 'react';
 
 const StyledOverlay = styled(Overlay, { className: "style" });

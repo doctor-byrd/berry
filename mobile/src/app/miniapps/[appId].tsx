@@ -9,7 +9,7 @@ import {
   MiniAppSummary,
 } from '@project/miniapp-sdk';
 import { SdkError } from '@project/platform-sdk';
-import { DefaultSettlementAsset } from '@project/shared-types';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 import { Box } from '../../components/ui/box';
 import { VStack } from '../../components/ui/vstack';
 import { Heading } from '../../components/ui/heading';

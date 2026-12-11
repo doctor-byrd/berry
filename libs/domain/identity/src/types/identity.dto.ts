@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { IsIn, IsNotEmpty, IsOptional, IsString, IsUrl } from 'class-validator';
 
 export const UserStatusSchema = z.enum([
   'provisioning',
@@ -79,34 +78,19 @@ export const RequestDeletionResponseSchema = z.object({
 });
 export type RequestDeletionResponse = z.infer<typeof RequestDeletionResponseSchema>;
 
-export class AuthorizeUrlQueryDto {
-  @IsUrl({ require_tld: false }) // Allows custom mobile deep links like superapp://auth/callback
-  @IsNotEmpty()
-  redirectUri!: string;
-
-  @IsOptional()
-  @IsIn(['login', 'consent'])
+export interface AuthorizeUrlQueryDto {
+  redirectUri: string;
   prompt?: 'login' | 'consent';
 }
 
-export class ExchangeCodeRequestDto {
-  @IsString()
-  @IsNotEmpty()
-  code!: string;
-
-  @IsString()
-  @IsNotEmpty()
-  codeVerifier!: string;
-
-  @IsUrl({ require_tld: false })
-  @IsNotEmpty()
-  redirectUri!: string;
+export interface ExchangeCodeRequestDto {
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
 }
 
-export class RefreshTokenRequestDto {
-  @IsString()
-  @IsNotEmpty()
-  refreshToken!: string;
+export interface RefreshTokenRequestDto {
+  refreshToken: string;
 }
 
 export interface IdentityProviderWebhookPayload {

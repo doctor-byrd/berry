@@ -1,5 +1,6 @@
 export const environment = {
     ENVIRONMENT:process.env.ENVIRONMENT,
+    CORS_ORIGINS: process.env.CORS_ORIGINS,
     DATABASE_URL:process.env.DATABASE_URL,
     REDIS_URL:process.env.REDIS_URL,
     GRAPH_URL:process.env.GRAPH_URL,

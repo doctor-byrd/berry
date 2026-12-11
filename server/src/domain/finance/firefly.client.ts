@@ -3,7 +3,7 @@ import FireFly from '@hyperledger/firefly-sdk';
 import { createHash } from 'crypto';
 import { environment } from '../../common/environment';
 import { BffException } from '../../bff';
-import { DefaultSettlementAsset } from '@project/shared-types';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 
 export interface DepositAddressResult {
   address: string;

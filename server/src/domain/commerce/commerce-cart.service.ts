@@ -5,7 +5,6 @@ import {
   CommerceIdentity,
   Seller,
   SellerStatus,
-  DefaultSettlementAsset,
 } from '@project/shared-types';
 import {
   AddCartItemInput,
@@ -14,6 +13,7 @@ import {
   UnifiedCart,
   UpdateCartItemInput,
 } from '@project/domain-commerce';
+import { DefaultSettlementAsset } from '@project/domain-finance';
 import { EncryptionService } from '../../core/encryption.service';
 import { BffException } from '../../bff';
 import { VendureShopClient } from './vendure-shop.client';
