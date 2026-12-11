@@ -1,4 +1,4 @@
-# Official Fiat Ramp Mini App — Architecture & Implementation Plan - DRAFT v 1.1 (ALIGNED WITH CODEBASE)
+# Official Fiat Ramp Mini App — Architecture & Implementation Plan - DRAFT v 1.0
 
 **Depends on:** `Platform-Contracts.md`, `Identity.md`, `Finance.md`, `Mini-App.md`
 
