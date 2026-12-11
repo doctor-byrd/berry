@@ -22,8 +22,8 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 5. Commerce Domain	DomainCommerceModule (/v1/commerce/*)	100% Done	@urql/core Vendure Admin/Shop clients, seller channel provisioning, multi-vendor seller-grouped cart, Finance escrow checkout (checkoutGroupId), D+1 payout release worker.
 6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	GoToSocial REST client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
 7. Communications Domain	DomainCommunicationsModule (/v1/comm/*)	100% Done	ejabberd HTTP API + LiveKit token minter, auto XMPP/LiveKit provisioning, DMs & group rooms, NATS receipt projectors (payment_receipt, order_placed, order_shipped, dispute_opened).
-8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	95% Done BFF: MinIO `.zip` bundle hosting, `fflate` static validator worker, Ed25519 manifest signing, consent grants, `MiniappScopesGuard` + `@RequireScopes(...)` wired across all 5 domains. Mobile primitives: `bundle-manager.ts` (SHA-256 + Ed25519 + `expo-file-system` extraction), `bridge-script.ts` (`window.MiniAppBridge`), `bridge-handler.ts`, `MiniAppWebViewHost`, `MiniAppConsentSheet`, and `MiniAppPaymentSheet`. Remaining: Expo Router Mini App launcher & runtime screens.
-9. Mobile App (apps/mobile/)	Expo SDK 56 + expo-router + NativeWind + gluestack-ui + `@tanstack/react-query`	In Progress (20%)	Design system (`Design.md` + `lib/design.ts`), gluestack UI component suite, and Mini App sandbox host/sheets complete. Remaining: `createPlatformClient` + `expo-secure-store` wiring, auth/provisioning gate, and the 6 user-facing screens (Home, Chats, Services/MiniApps, Wallet, Commerce, Profile).
+8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	100% Done	BFF: MinIO `.zip` bundle hosting, `fflate` static validator worker, Ed25519 manifest signing, consent grants, `MiniappScopesGuard` + `@RequireScopes(...)` wired across all 5 domains. Mobile: `bundle-manager.ts`, `bridge-script.ts`, `bridge-handler.ts`, `MiniAppWebViewHost`, `MiniAppConsentSheet`, `MiniAppPaymentSheet`, Mini App Store (`miniapps/index.tsx`), Runtime (`miniapps/[appId].tsx`), and Developer Portal (`miniapps/developer.tsx`).
+9. Mobile App (apps/mobile/)	Expo SDK 56 + expo-router + NativeWind + gluestack-ui + `@tanstack/react-query`	98% Done (Verification Next)	All 21 screens across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + LiveKit Calls, Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps complete. Remaining: `tsc --noEmit`, Storybook story import updates, and local Docker Compose smoke testing.
 
 ---
 
@@ -140,10 +140,10 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 2. **Scoped JWT & BFF Scope Enforcement (`server/src/domain/miniapps/` + Domain Controllers — Complete):**
    - Mint short-lived (`15m`, `aud: 'miniapp'`) scoped JWTs (`app_id`, `sid`, `role`, `kycTier`, `scopes[]`) on launch, revocable via `DELETE /v1/miniapps/:appId/grant` and Valkey session denylist checks (`JwtStrategy`).
    - Wired `MiniappScopesGuard` + `@RequireScopes(...)` across `IdentityController`, `FinanceController`, `CommerceController`, `SocialController`, and `CommunicationsController` to enforce Mini App permission boundaries.
-3. **SDK & Expo WebView Sandbox (`libs/miniapp-sdk` + `mobile/src/app/` — Primitives Complete; Screens Next):**
+3. **SDK & Expo WebView Sandbox (`libs/miniapp-sdk` + `mobile/src/` — Complete):**
    - Built `@project/miniapp-sdk` (`MiniAppScopeSchema`, `MiniAppManifestSchema`, `BridgeRequestMessage`, `BridgeResponseMessage`, and `MiniAppsClient`).
    - Built client sandbox business logic (`lib/bundle-manager.ts` with SHA-256 + Ed25519 verification and `expo-file-system` extraction, `lib/bridge-script.ts` exposing `window.MiniAppBridge`, and `lib/bridge-handler.ts`) and gluestack UI components (`MiniAppWebViewHost`, `MiniAppConsentSheet`, and `MiniAppPaymentSheet` with `expo-local-authentication`).
-   - **Remaining:** Wire the Expo Router Mini App launcher grid (`Services`) and `[appId]` runtime screen connecting the consent flow, bundle preparation, and bridge callbacks.
+   - Wired the Services Hub (`(tabs)/services.tsx`), Mini App Store (`miniapps/index.tsx`), sandboxed runtime (`miniapps/[appId].tsx`), and Developer Portal (`miniapps/developer.tsx`).
 
 ---
 
