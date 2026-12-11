@@ -83,6 +83,8 @@ export interface PlatformClient {
 - **`DepositStatus`:** `{ address: string; currency: string; pendingDeposits: Array<{ id: string; amount: string; txHash: string; confirmations: number; requiredConfirmations: number; status: OnChainStatus; detectedAt: string }> }`
 - **`WithdrawalInput`:** `{ currency?: string; amount: string; destinationAddress: string }`
 - **`Withdrawal`:** `{ id: string; currency: string; amount: string; fee: string; destinationAddress: string; status: OnChainStatus; txHash: string | null; createdAt: string }`
+- **`SettlementAssetConfig`:** `{ currency: string; name: string; decimals: number; precision: number; ledgerName: string; chain: string; chainId?: number; tokenContractAddress: string | null; fireflyNamespace: string; fireflyTokenPool: string; requiredConfirmations: number }`
+- **`DefaultSettlementAsset`:** Default settlement asset configuration constant (`currency: 'USDC'`, `decimals: 6`, `precision: 1_000_000`, `chain: 'besu'`, `chainId: 1337`), exported directly from `@project/domain-finance` and `@project/platform-sdk` so client bundles never import server-only `@project/shared-types`.
 
 ---
 
