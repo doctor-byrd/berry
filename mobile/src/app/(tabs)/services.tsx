@@ -39,6 +39,7 @@ const BUILT_IN_SERVICES: BuiltInService[] = [
   { id: 'wallet', label: 'Wallet', icon: 'wallet', route: '/wallet' },
   { id: 'commerce', label: 'Marketplace', icon: 'bag-handle', route: '/commerce' },
   { id: 'social', label: 'Social Feed', icon: 'sparkles', route: '/social' },
+  { id: 'miniapp-store', label: 'App Store', icon: 'apps', route: '/miniapps' },
   {
     id: 'dev',
     label: 'Dev Portal',
@@ -136,9 +137,11 @@ export default function ServicesScreen() {
               <Heading className="text-[16px] font-bold text-[#111827]">
                 Mini Apps
               </Heading>
-              <Text className="text-[12px] text-[#6B7280]">
-                {apps.length} available
-              </Text>
+              <Pressable onPress={() => router.push('/miniapps' as never)}>
+                <Text className="text-[12px] font-semibold text-[#7214B8]">
+                  Browse Store
+                </Text>
+              </Pressable>
             </HStack>
 
             {/* Horizontal Filter Chips (Design.md §5D) */}

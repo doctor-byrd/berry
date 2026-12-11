@@ -147,6 +147,53 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 
 ---
 
+## Mobile Client Implementation (`mobile/`) — Completed
+
+### Architecture & Shared Foundations
+- [x] **Platform Contracts Reference (`docs/Platform-Contracts.md`):** Documented all 6 `@project/platform-sdk` contracts (`identity`, `finance`, `commerce`, `social`, `comm`, `miniapps`) and Zod DTO schemas.
+- [x] **Clean Expo Router Structure (`mobile/src/`):**
+  - `mobile/src/app/` strictly houses Expo Router routes and `_layout.tsx` files.
+  - `mobile/src/components/` houses modular UI & domain components (`auth/`, `chat/`, `miniapps/`, `navigation/`, `social/`, `ui/`).
+  - `mobile/src/lib/` houses SDK clients, XMPP session manager, bundle verifier, bridge scripts, and design tokens.
+
+### 1. Identity, Auth & Core Shell
+- [x] **Root & Tab Navigation (`app/_layout.tsx`, `app/(tabs)/_layout.tsx`):** Wired `QueryClientProvider`, `AuthProvider`, `GluestackUIProvider`, `TopHeader`, and 4-tab `BottomTabBar` (`Home`, `Chats`, `Services`, `Profile`).
+- [x] **Auth & Provisioning (`app/login.tsx`, `app/provisioning.tsx`):** OIDC + PKCE login flow, secure token persistence, and async feature provisioning status polling.
+- [x] **Home & Profile (`app/(tabs)/index.tsx`, `app/(tabs)/profile.tsx`):** Live wallet balance card, 4-column squircle services & Mini App launcher grid, social feed highlights, unified Identity + Social profile summary, KYC badge, and account lifecycle actions.
+
+### 2. Communications & Real-Time Calls
+- [x] **Modular XMPP & GiftedChat Layer (`lib/xmpp-client.ts`, `components/chat/*`):** Implemented `AppXmppSession` (`@xmpp/client`), `ChatListRow`, `ReceiptBubbleCard`, `StickerBubble`, and `ChatMessageRenderers`.
+- [x] **Inbox & Thread (`app/(tabs)/chats.tsx`, `app/chats/[roomId].tsx`):** Real-time conversation list with unread counts, New DM user search `Actionsheet`, MUC/DM messaging, quick stickers, in-chat payment/shop shortcuts, and audio/video call triggers.
+- [x] **LiveKit Calls (`app/calls/[callId].tsx`):** Integrated `@livekit/react-native` encrypted voice & video call stage (`registerGlobals()`, remote/PiP camera tracks, mic/camera controls, and `endCall`).
+
+### 3. Finance & Wallet
+- [x] **Wallet Overview (`app/wallet/index.tsx`):** Available & escrow-reserved balances, on-chain deposit address display, quick actions, and direction-filtered transaction statement.
+- [x] **P2P Transfers (`app/wallet/transfer.tsx`):** Recipient `@handle`/UUID search, `BigInt` decimal-to-minor-unit conversion, biometric/passcode confirmation (`expo-local-authentication`), and `Idempotency-Key` protection.
+- [x] **QR Receive & Scan/Pay (`app/wallet/receive.tsx`, `app/wallet/scan.tsx`):** Open-amount and fixed-amount payment intent generation (`createIntent` / `cancelIntent`), native payload sharing, and two-step QR resolution & capture (`resolveIntent` → `captureIntent`).
+- [x] **On-Chain Withdrawals (`app/wallet/withdraw.tsx`):** EVM `0x` address validation, `MAX` balance helper, biometric confirmation, and `requestWithdrawal`.
+
+### 4. Commerce (Buyer & Seller)
+- [x] **Marketplace Catalog & Product Detail (`app/commerce/index.tsx`, `app/commerce/products/[sellerId]/[productId].tsx`):** Search bar, Featured Storefronts carousel, seller filter pills, 2-column product grid, image gallery, variant selector, quantity stepper, direct seller chat trigger, and sticky `Add to Cart` / `Buy Now` bar.
+- [x] **Multi-Vendor Cart & Buyer Orders (`app/commerce/cart.tsx`, `app/commerce/orders.tsx`):** Seller-grouped `UnifiedCart`, quantity controls, shipping address form, wallet escrow checkout, order status tracking, linked order chat (`commRoomId`), and return/dispute requests.
+- [x] **Public Storefront & Seller Portal (`app/commerce/sellers/[sellerId].tsx`, `app/commerce/seller/onboard.tsx`, `app/commerce/seller/index.tsx`):** Public seller storefront, seller onboarding with auto-slugification, and 3-tab Seller Dashboard (`Orders` + shipment fulfilment modal, `Products` + listing creator & enable/disable toggle, `Payouts` ledger).
+
+### 5. Social
+- [x] **Modular Post Component (`components/social/PostCard.tsx`):** Timeline post row with tappable `#hashtags`, image attachments, shoppable `taggedProduct` cards, and optimistic Reply / Repost / Like / Bookmark actions.
+- [x] **Timeline, Threads, Profiles & Bookmarks (`app/social/index.tsx`, `app/social/posts/[postId].tsx`, `app/social/[userIdOrHandle].tsx`, `app/social/bookmarks.tsx`):** `Following` / `Explore` / `#Hashtag` timeline, trending tags strip, suggested accounts carousel, post composer with seller product tagging, ancestor/reply conversation threads, public profiles with Follow & DM actions, and saved bookmarks.
+
+### 6. Mini Apps (Store, Runtime & Developer Portal)
+- [x] **Services Hub & Mini App Store (`app/(tabs)/services.tsx`, `app/miniapps/index.tsx`):** Core service shortcuts, category filters, featured spotlight cards, app detail sheet, and user consent inspection/revocation (`getUserGrant` / `revokeConsent`).
+- [x] **Sandboxed Mini App Host (`app/miniapps/[appId].tsx`):** Permission consent gating (`MiniAppConsentSheet`), SHA-256 + Ed25519 bundle verification (`prepareMiniAppBundle`), isolated `MiniAppWebViewHost`, and native biometric payment sheet (`MiniAppPaymentSheet`) backed by `scopedAccessToken`.
+- [x] **Developer Portal (`app/miniapps/developer.tsx`):** Mini App registration (`registerMiniApp`), permission scope selection, version history (`listAppVersions`), and bundle submission (`submitVersion`).
+
+---
+
+## Remaining Verification & Polish
+- [ ] Run `npx tsc --noEmit` across `mobile/` and update relative imports inside `mobile/src/stories/` after moving out of `app/`.
+- [ ] Execute end-to-end smoke tests against local Docker Compose BFF + domain services (Auth, XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
+
+---
+
 ## Post-v1 Milestones (Deferred from Initial Implementation)
 
 1. **GDPR Deletion Cascade (`IdentityJobActions.EXECUTE_USER_DELETION`):**
