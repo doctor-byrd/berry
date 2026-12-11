@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PassportModule } from '@nestjs/passport';
 import { BullModule } from '@nestjs/bullmq';
@@ -25,7 +25,7 @@ import { DomainMiniappsModule } from '../miniapps/miniapps.module';
 @Module({
   imports: [
     CoreModule,
-    DomainMiniappsModule,
+    forwardRef(() => DomainMiniappsModule),
     PassportModule.register({ defaultStrategy: 'jwt' }),
     TypeOrmModule.forFeature([
       User,

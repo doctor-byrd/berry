@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { BlnkInit } from '@blnkfinance/blnk-typescript';
 import { environment } from '../../common/environment';
 import { BffException } from '../../bff';
-import { DefaultLedgerOptions } from '../../common/general';
+import { DefaultSettlementAsset } from '@project/shared-types';
 
 export interface BlnkBalanceSnapshot {
   accountId: string;
@@ -18,9 +18,9 @@ export class BlnkClient implements OnModuleInit {
   private readonly blnk: ReturnType<typeof BlnkInit>;
   private ledgerId: string | null = null;
 
-  private readonly ledgerName = DefaultLedgerOptions.LEDGER_NAME;
-  private readonly defaultCurrency = DefaultLedgerOptions.DEFAULT_CURRENCY;
-  private readonly defaultPrecision = DefaultLedgerOptions.DEFAULT_PRECISION;
+  private readonly ledgerName = DefaultSettlementAsset.ledgerName;
+  private readonly defaultCurrency = DefaultSettlementAsset.currency;
+  private readonly defaultPrecision = DefaultSettlementAsset.precision;
 
   constructor() {
     this.blnk = BlnkInit(environment.BLNK_API_KEY, {

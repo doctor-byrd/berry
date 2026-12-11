@@ -1,6 +1,5 @@
 import { environment } from "./environment";
 import { RetentionPolicy, StorageType, DiscardPolicy  } from 'nats';
-import { DefaultSettlementAsset } from '@project/shared-types';
 
 // Database options
 export enum DatabaseOptions {

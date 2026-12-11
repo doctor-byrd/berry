@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { BullModule } from '@nestjs/bullmq';
 import { JwtModule } from '@nestjs/jwt';
@@ -22,7 +22,7 @@ import { BundleValidatorProcessor } from './bundle-validator.processor';
   imports: [
     CoreModule,
     StorageModule,
-    DomainIdentityModule,
+    forwardRef(() => DomainIdentityModule),
     JwtModule.register({}),
     TypeOrmModule.forFeature([
       MiniApp,
