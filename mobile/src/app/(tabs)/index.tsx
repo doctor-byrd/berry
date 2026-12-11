@@ -12,21 +12,21 @@ import {
   MiniAppSummary,
   Post,
 } from '@project/platform-sdk';
-import { Box } from '../components/ui/box';
-import { VStack } from '../components/ui/vstack';
-import { HStack } from '../components/ui/hstack';
-import { Heading } from '../components/ui/heading';
-import { Text } from '../components/ui/text';
-import { Pressable } from '../components/ui/pressable';
+import { Box } from '../../components/ui/box';
+import { VStack } from '../../components/ui/vstack';
+import { HStack } from '../../components/ui/hstack';
+import { Heading } from '../../components/ui/heading';
+import { Text } from '../../components/ui/text';
+import { Pressable } from '../../components/ui/pressable';
 import {
   Avatar,
   AvatarFallbackText,
   AvatarImage,
-} from '../components/ui/avatar';
-import { TopHeader } from '../components/navigation/TopHeader';
-import { useAuth } from '../components/auth/AuthContext';
-import { platform } from '../lib/api';
-import { colors } from '../lib/design';
+} from '../../components/ui/avatar';
+import { TopHeader } from '../../components/navigation/TopHeader';
+import { useAuth } from '../../components/auth/AuthContext';
+import { platform } from '../../lib/api';
+import { colors } from '../../lib/design';
 
 /**
  * Formats an integer minor-unit string (e.g. "25000000", decimals=6) into "25.00".

@@ -2,14 +2,14 @@ import React from 'react';
 import { ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FeatureProvisionState } from '@project/platform-sdk';
-import { Box } from './components/ui/box';
-import { VStack } from './components/ui/vstack';
-import { HStack } from './components/ui/hstack';
-import { Heading } from './components/ui/heading';
-import { Text } from './components/ui/text';
-import { Button, ButtonText } from './components/ui/button';
-import { useAuth } from './components/auth/AuthContext';
-import { colors, platform_name, tw } from './lib/design';
+import { Box } from '../components/ui/box';
+import { VStack } from '../components/ui/vstack';
+import { HStack } from '../components/ui/hstack';
+import { Heading } from '../components/ui/heading';
+import { Text } from '../components/ui/text';
+import { Button, ButtonText } from '../components/ui/button';
+import { useAuth } from '../components/auth/AuthContext';
+import { colors, platform_name, tw } from '../lib/design';
 
 const FEATURE_LABELS: Array<{
   key: 'finance' | 'commerce' | 'social' | 'communications';

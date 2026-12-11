@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { BottomTabBar } from '../components/navigation/BottomTabBar';
+import { BottomTabBar } from '../../components/navigation/BottomTabBar';
 
 export default function TabsLayout() {
   // Later we can pass live unread count from TanStack Query (platform.comm)

@@ -8,16 +8,16 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
 import { MiniAppSummary } from '@project/platform-sdk';
-import { Box } from '../components/ui/box';
-import { VStack } from '../components/ui/vstack';
-import { HStack } from '../components/ui/hstack';
-import { Heading } from '../components/ui/heading';
-import { Text } from '../components/ui/text';
-import { Pressable } from '../components/ui/pressable';
-import { Image } from '../components/ui/image';
-import { TopHeader } from '../components/navigation/TopHeader';
-import { platform } from '../lib/api';
-import { colors } from '../lib/design';
+import { Box } from '../../components/ui/box';
+import { VStack } from '../../components/ui/vstack';
+import { HStack } from '../../components/ui/hstack';
+import { Heading } from '../../components/ui/heading';
+import { Text } from '../../components/ui/text';
+import { Pressable } from '../../components/ui/pressable';
+import { Image } from '../../components/ui/image';
+import { TopHeader } from '../../components/navigation/TopHeader';
+import { platform } from '../../lib/api';
+import { colors } from '../../lib/design';
 
 const CATEGORIES = [
   { id: 'all', label: 'All' },

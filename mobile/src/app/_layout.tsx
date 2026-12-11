@@ -5,12 +5,12 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { GluestackUIProvider } from './components/ui/provider';
-import { Box } from './components/ui/box';
-import { Text } from './components/ui/text';
-import { AuthProvider, useAuth } from './components/auth/AuthContext';
-import { queryClient } from './lib/api';
-import { colors, platform_name } from './lib/design';
+import { GluestackUIProvider } from '../components/ui/provider';
+import { Box } from '../components/ui/box';
+import { Text } from '../components/ui/text';
+import { AuthProvider, useAuth } from '../components/auth/AuthContext';
+import { queryClient } from '../lib/api';
+import { colors, platform_name } from '../lib/design';
 
 function AuthNavigationGate() {
   const { phase } = useAuth();

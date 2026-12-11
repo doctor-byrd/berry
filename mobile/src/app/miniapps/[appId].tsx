@@ -10,25 +10,25 @@ import {
 } from '@project/miniapp-sdk';
 import { SdkError } from '@project/platform-sdk';
 import { DefaultSettlementAsset } from '@project/shared-types';
-import { Box } from '../components/ui/box';
-import { VStack } from '../components/ui/vstack';
-import { Heading } from '../components/ui/heading';
-import { Text } from '../components/ui/text';
-import { Button, ButtonText } from '../components/ui/button';
-import { MiniAppConsentSheet } from '../components/miniapps/MiniAppConsentSheet';
-import { MiniAppPaymentSheet } from '../components/miniapps/MiniAppPaymentSheet';
-import { MiniAppWebViewHost } from '../components/miniapps/MiniAppWebViewHost';
-import { useAuth } from '../components/auth/AuthContext';
+import { Box } from '../../components/ui/box';
+import { VStack } from '../../components/ui/vstack';
+import { Heading } from '../../components/ui/heading';
+import { Text } from '../../components/ui/text';
+import { Button, ButtonText } from '../../components/ui/button';
+import { MiniAppConsentSheet } from '../../components/miniapps/MiniAppConsentSheet';
+import { MiniAppPaymentSheet } from '../../components/miniapps/MiniAppPaymentSheet';
+import { MiniAppWebViewHost } from '../../components/miniapps/MiniAppWebViewHost';
+import { useAuth } from '../../components/auth/AuthContext';
 import {
   MiniAppHostCallbacks,
   RequestPaymentPayload,
-} from '../lib/bridge-handler';
+} from '../../lib/bridge-handler';
 import {
   prepareMiniAppBundle,
   PreparedMiniAppBundle,
-} from '../lib/bundle-manager';
-import { API_BASE_URL, platform } from '../lib/api';
-import { colors, tw } from '../lib/design';
+} from '../../lib/bundle-manager';
+import { API_BASE_URL, platform } from '../../lib/api';
+import { colors, tw } from '../../lib/design';
 
 type PaymentTransferResult = Awaited<
   ReturnType<MiniAppHostCallbacks['requestPayment']>

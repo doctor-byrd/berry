@@ -102,7 +102,7 @@ export function MiniAppWebViewHost({
 
   return (
     <SafeAreaView className={`flex-1 ${tw.surface.primary}`} edges={['top']}>
-      {/* LINE-inspired 56px Top Header Bar (always native so guest cannot trap user) */}
+      {/* 56px Top Header Bar (always native so guest cannot trap user) */}
       <HStack
         className={`h-14 px-4 ${tw.surface.primary} ${tw.border.dividerBottom} items-center justify-between`}
       >

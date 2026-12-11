@@ -8,22 +8,22 @@ import {
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
-import { Box } from '../components/ui/box';
-import { VStack } from '../components/ui/vstack';
-import { HStack } from '../components/ui/hstack';
-import { Heading } from '../components/ui/heading';
-import { Text } from '../components/ui/text';
-import { Pressable } from '../components/ui/pressable';
-import { Button, ButtonText } from '../components/ui/button';
+import { Box } from '../../components/ui/box';
+import { VStack } from '../../components/ui/vstack';
+import { HStack } from '../../components/ui/hstack';
+import { Heading } from '../../components/ui/heading';
+import { Text } from '../../components/ui/text';
+import { Pressable } from '../../components/ui/pressable';
+import { Button, ButtonText } from '../../components/ui/button';
 import {
   Avatar,
   AvatarFallbackText,
   AvatarImage,
-} from '../components/ui/avatar';
-import { TopHeader } from '../components/navigation/TopHeader';
-import { useAuth } from '../components/auth/AuthContext';
-import { platform } from '../lib/api';
-import { colors, spacing, tw } from '../lib/design';
+} from '../../components/ui/avatar';
+import { TopHeader } from '../../components/navigation/TopHeader';
+import { useAuth } from '../../components/auth/AuthContext';
+import { platform } from '../../lib/api';
+import { colors, spacing, tw } from '../../lib/design';
 
 interface MenuRowItem {
   id: string;
