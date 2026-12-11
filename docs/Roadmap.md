@@ -12,7 +12,7 @@ Guiding constraint: **v1 pragmatism** — ship vertical slices end-to-end (BFF �
 
 Complete Platform Inventory
 
-Our entire backend BFF and all 8 TypeScript SDK libraries are now 100% built, wired, and verified—putting us at ~91% completion overall, with only the Expo Mobile App (apps/mobile/) remaining.
+Our backend BFF, all 8 framework-free TypeScript SDK libraries, and all 22 Expo mobile/web screens are now built, compiled, and running live against Kubernetes—putting us at ~99% completion overall for v1, with comprehensive backend integration tests and signed-in end-to-end smoke walkthroughs remaining.
 
 Layer / Phase	Modules & Libraries	Status	What's Built & Running
 1. Core Infrastructure	CoreModule, StorageModule, @project/shared-types	100% Done	Postgres (25+ entities), Outbox poller, 9 NATS JetStream streams, FalkorDB graph, Valkey cache, BullMQ, MinIO storage, multi-pod Socket.IO.
@@ -23,7 +23,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	GoToSocial REST client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
 7. Communications Domain	DomainCommunicationsModule (/v1/comm/*)	100% Done	ejabberd HTTP API + LiveKit token minter, auto XMPP/LiveKit provisioning, DMs & group rooms, NATS receipt projectors (payment_receipt, order_placed, order_shipped, dispute_opened).
 8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	100% Done	BFF: MinIO `.zip` bundle hosting, `fflate` static validator worker, Ed25519 manifest signing, consent grants, `MiniappScopesGuard` + `@RequireScopes(...)` wired across all 5 domains. Mobile: `bundle-manager.ts`, `bridge-script.ts`, `bridge-handler.ts`, `MiniAppWebViewHost`, `MiniAppConsentSheet`, `MiniAppPaymentSheet`, Mini App Store (`miniapps/index.tsx`), Runtime (`miniapps/[appId].tsx`), and Developer Portal (`miniapps/developer.tsx`).
-9. Mobile App (apps/mobile/)	Expo SDK 56 + expo-router + NativeWind + gluestack-ui + `@tanstack/react-query`	98% Done (Verification Next)	All 21 screens across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + LiveKit Calls, Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps complete. Remaining: `tsc --noEmit`, Storybook story import updates, and local Docker Compose smoke testing.
+9. Mobile App (apps/mobile/)	Expo SDK 56 + expo-router + NativeWind v4 + gluestack-ui + `@tanstack/react-query`	99% Done (Live & Bundling)	All 22 routes across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + platform-split LiveKit Calls (`[callId].native.tsx` + `[callId].tsx`), Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps complete and rendering live with NativeWind v4 + environment-derived CORS. Remaining: Signed-in E2E smoke testing.
 
 ---
 
@@ -155,6 +155,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
   - `mobile/src/app/` strictly houses Expo Router routes and `_layout.tsx` files.
   - `mobile/src/components/` houses modular UI & domain components (`auth/`, `chat/`, `miniapps/`, `navigation/`, `social/`, `ui/`).
   - `mobile/src/lib/` houses SDK clients, XMPP session manager, bundle verifier, bridge scripts, and design tokens.
+  - `mobile/src/stories/` and `mobile/src/tests/` isolated outside `app/` so Storybook stories and Jest specs do not register as URL routes.
 
 ### 1. Identity, Auth & Core Shell
 - [x] **Root & Tab Navigation (`app/_layout.tsx`, `app/(tabs)/_layout.tsx`):** Wired `QueryClientProvider`, `AuthProvider`, `GluestackUIProvider`, `TopHeader`, and 4-tab `BottomTabBar` (`Home`, `Chats`, `Services`, `Profile`).
@@ -164,7 +165,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 ### 2. Communications & Real-Time Calls
 - [x] **Modular XMPP & GiftedChat Layer (`lib/xmpp-client.ts`, `components/chat/*`):** Implemented `AppXmppSession` (`@xmpp/client`), `ChatListRow`, `ReceiptBubbleCard`, `StickerBubble`, and `ChatMessageRenderers`.
 - [x] **Inbox & Thread (`app/(tabs)/chats.tsx`, `app/chats/[roomId].tsx`):** Real-time conversation list with unread counts, New DM user search `Actionsheet`, MUC/DM messaging, quick stickers, in-chat payment/shop shortcuts, and audio/video call triggers.
-- [x] **LiveKit Calls (`app/calls/[callId].tsx`):** Integrated `@livekit/react-native` encrypted voice & video call stage (`registerGlobals()`, remote/PiP camera tracks, mic/camera controls, and `endCall`).
+- [x] **LiveKit Calls (`app/calls/[callId].native.tsx`, `app/calls/[callId].tsx`):** Integrated `@livekit/react-native` encrypted voice & video call stage (`registerGlobals()`, remote/PiP camera tracks, mic/camera controls, and `endCall`) on iOS/Android with a Web-safe fallback screen.
 
 ### 3. Finance & Wallet
 - [x] **Wallet Overview (`app/wallet/index.tsx`):** Available & escrow-reserved balances, on-chain deposit address display, quick actions, and direction-filtered transaction statement.
@@ -189,8 +190,9 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 ---
 
 ## Remaining Verification & Polish
-- [ ] Run `npx tsc --noEmit` across `mobile/` and update relative imports inside `mobile/src/stories/` after moving out of `app/`.
-- [ ] Execute end-to-end smoke tests against local Docker Compose BFF + domain services (Auth, XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
+- [x] Verify Metro Web & NativeWind v4 CSS compilation (`metro.config.js`, `tailwind.config.js`, `nativewind-env.d.ts`), environment-derived BFF CORS (`CorsOptions`), and `/login` startup rendering.
+- [ ] Build comprehensive backend integration test suite (`server/`) covering provisioning sagas, ledger idempotency, escrow splits, and Mini App scope guards.
+- [ ] Execute signed-in end-to-end smoke walkthrough across Kubernetes services (Auth, XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
 
 ---
 

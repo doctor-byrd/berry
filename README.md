@@ -6,7 +6,7 @@ A complete, modular, event-driven SuperApp platform built with **Expo (React Nat
 
 ## 1. High-Level Platform Architecture
 
-Berry is a full-stack **SuperApp platform**—combining a cross-platform **Expo Mobile & Web Client (`mobile/`)**, a **contracts-first TypeScript SDK suite (`libs/`)**, and an **event-driven NestJS backend (`server/`)** that orchestrates six integrated domains (`Identity`, `Finance`, `Commerce`, `Social`, `Communications`, and `Mini Apps`) behind a single authenticated REST/WebSocket API (`/api/v1/*`).
+Berry is a full-stack **SuperApp platform**—combining a cross-platform **Expo Mobile & Web Client (`mobile/`)**, a **contracts-first TypeScript SDK suite (`libs/`)**, and an **event-driven NestJS backend (`server/`)** that orchestrates six integrated domains (`Identity`, `Finance`, `Commerce`, `Social`, `Communications`, and `Mini Apps`) behind a single authenticated REST/WebSocket API (`/v1/*`).
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
@@ -41,18 +41,22 @@ Authentik  Blnk/FireFly Vendure  GoToSocial  ejabberd   LiveKit    MinIO +
 ```text
 .
 ├── mobile/                         # Expo SDK 56 (React Native + Web) SuperApp client
+│   ├── global.css                  # NativeWind / Tailwind CSS entry stylesheet
+│   ├── tailwind.config.js          # NativeWind v4 preset & content paths
+│   ├── nativewind-env.d.ts         # TypeScript declarations for NativeWind & CSS imports
 │   └── src/
 │       ├── app/                    # File-based Expo Router screens & layouts ONLY
 │       │   ├── (tabs)/             # 4-tab shell: Home, Chats, Services, Profile
 │       │   ├── chats/              # Real-time XMPP + GiftedChat threads
-│       │   ├── calls/              # LiveKit encrypted audio/video call stage
+│       │   ├── calls/              # Platform-split LiveKit WebRTC call stage (.native.tsx + web fallback)
 │       │   ├── wallet/             # Balances, P2P transfer, QR receive/scan, EVM withdrawal
 │       │   ├── commerce/           # Marketplace catalog, product detail, cart, orders, seller portal
 │       │   ├── social/             # ActivityPub timeline, threads, profiles, bookmarks
 │       │   └── miniapps/           # Mini App Store, cryptographic WebView host, developer portal
 │       ├── components/             # Reusable UI & domain components (auth, chat, miniapps, navigation, social, ui)
 │       ├── lib/                    # Platform SDK client, AppXmppSession, bundle verifier, bridge scripts, design tokens
-│       └── stories/                # Isolated Storybook component stories
+│       ├── stories/                # Isolated Storybook component stories
+│       └── tests/                  # Isolated Jest / React Native Testing Library specs
 ├── server/                         # NestJS platform API & background workers
 │   └── src/
 │       ├── bff/                    # Envelope interceptor, SdkError filter, @Idempotent, @Roles, Socket.IO gateway
@@ -83,7 +87,7 @@ Authentik  Blnk/FireFly Vendure  GoToSocial  ejabberd   LiveKit    MinIO +
 
 ---
 
-## 3. Domain Capabilities & Endpoints (`/api/v1/*`)
+## 3. Domain Capabilities & Endpoints (`/v1/*`)
 
 | Domain | Prefix | Key Capabilities | Background Workers & Event Consumers |
 | :--- | :--- | :--- | :--- |
@@ -120,7 +124,7 @@ import { createPlatformClient, AuthTokens } from '@project/platform-sdk';
 const TOKEN_KEY = 'app.auth.tokens';
 
 export const platform = createPlatformClient({
-  baseUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api',
+  baseUrl: process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000',
   tokenStorage: {
     async getTokens(): Promise<AuthTokens | null> {
       const raw = await SecureStore.getItemAsync(TOKEN_KEY);
@@ -242,12 +246,12 @@ const bundle = await platform.miniapps.launchMiniApp(appId);
 See `NOTES.md`
 
 ```sh
-# Build all SDK packages
+# 1. Build all SDK packages
 npx nx build platform-sdk
 
-# Start the NestJS platform API + NATS/BullMQ workers
+# 2. Start the NestJS platform API + NATS/BullMQ workers
 npx nx serve server
 
-# Start the web version of the Expo client
-npx nx start mobile --web
+# 3. Start the web version of the Expo client
+npx nx start mobile --web --clear
 ```
