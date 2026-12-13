@@ -18,6 +18,7 @@ export type FeatureProvisionState = z.infer<typeof FeatureProvisionStateSchema>;
 
 export const AuthorizeUrlParamsSchema = z.object({
   redirectUri: z.string().url(),
+  codeChallenge: z.string().optional(),
   prompt: z.enum(['login', 'consent']).optional(),
 });
 export type AuthorizeUrlParams = z.infer<typeof AuthorizeUrlParamsSchema>;
@@ -25,7 +26,6 @@ export type AuthorizeUrlParams = z.infer<typeof AuthorizeUrlParamsSchema>;
 export const AuthorizeUrlResponseSchema = z.object({
   authorizeUrl: z.string().url(),
   state: z.string().min(1),
-  codeChallenge: z.string().min(1),
 });
 export type AuthorizeUrlResponse = z.infer<typeof AuthorizeUrlResponseSchema>;
 
@@ -80,6 +80,7 @@ export type RequestDeletionResponse = z.infer<typeof RequestDeletionResponseSche
 
 export interface AuthorizeUrlQueryDto {
   redirectUri: string;
+  codeChallenge: string;
   prompt?: 'login' | 'consent';
 }
 

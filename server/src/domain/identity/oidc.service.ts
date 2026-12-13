@@ -35,22 +35,20 @@ export class OidcService {
 
   async buildAuthorizationUrl(params: {
     redirectUri: string;
+    codeChallenge?: string;
     prompt?: 'login' | 'consent';
   }): Promise<{
     authorizeUrl: string;
     state: string;
-    codeChallenge: string;
   }> {
     const client = await this.getClient(params.redirectUri);
     const state = generators.state();
-    const codeVerifier = generators.codeVerifier();
-    const codeChallenge = generators.codeChallenge(codeVerifier);
 
     const authorizeUrl = client.authorizationUrl({
       scope: AuthOptions.SCOPES.join(' '),
       redirect_uri: params.redirectUri,
       state,
-      code_challenge: codeChallenge,
+      code_challenge: params.codeChallenge,
       code_challenge_method: 'S256',
       prompt: params.prompt,
     });
@@ -58,7 +56,6 @@ export class OidcService {
     return {
       authorizeUrl,
       state,
-      codeChallenge,
     };
   }
 

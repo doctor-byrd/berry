@@ -22,6 +22,7 @@ export class IdentityClient implements IdentityContract {
     return this.http.get('/v1/identity/auth/url', {
       query: {
         redirectUri: params.redirectUri,
+        codeChallenge: params.codeChallenge,
         prompt: params.prompt,
       },
       skipAuth: true,

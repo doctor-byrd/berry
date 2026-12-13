@@ -46,6 +46,8 @@ spec:
               value: dev@email.com
             - name: AUTHENTIK_BOOTSTRAP_PASSWORD
               value: dev_password
+            - name: AUTHENTIK_BOOTSTRAP_PASSWORD
+              value: dev_password
           image: ghcr.io/goauthentik/server:2024.10.3
           name: nx-identity-server
           ports:

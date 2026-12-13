@@ -45,6 +45,7 @@ export class IdentityController implements IdentityContract {
   ): Promise<AuthorizeUrlResponse> {
     return this.oidcService.buildAuthorizationUrl({
       redirectUri: query.redirectUri,
+      codeChallenge: query.codeChallenge,
       prompt: query.prompt,
     });
   }

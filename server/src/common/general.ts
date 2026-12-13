@@ -69,6 +69,17 @@ export const AuthOptions = {
     SCOPES: (environment.OIDC_SCOPES).split(' '),
 };
 
+// Define Bootstrap Auth Options
+export enum BootsrapAuthOptions {
+  PROVIDER_NAME = 'Default',
+  APP_NAME = 'Server',
+  APP_SLUG = 'server',
+  AUTH_FLOW_SLUG = 'default-provider-implicit-consent',
+  MAPPING_NAME = 'App BFF HMAC Signature',
+  TRANSPORT_NAME = 'App BFF Webhook',
+  RULE_NAME = 'App User Lifecycle Rule'
+}
+
 // Default S3 options, uses MinIO
 export const DevS3Options = {
     ENDPOINT: 'localhost',

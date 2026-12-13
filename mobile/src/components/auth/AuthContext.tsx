@@ -46,6 +46,15 @@ export interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+async function generateCodeChallenge(verifier: string): Promise<string> {
+  const digest = await Crypto.digestStringAsync(
+    Crypto.CryptoDigestAlgorithm.SHA256,
+    verifier,
+    { encoding: Crypto.CryptoEncoding.BASE64 },
+  );
+  return digest.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 /**
  * Generates an RFC 7636 compliant 43-character base64url PKCE code_verifier.
  */
@@ -203,10 +212,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           path: 'auth/callback',
         });
 
-        const [codeVerifier, authInit] = await Promise.all([
-          generateCodeVerifier(),
-          platform.identity.getAuthorizeUrl({ redirectUri, prompt }),
-        ]);
+        const codeVerifier = await generateCodeVerifier();
+        const codeChallenge = await generateCodeChallenge(codeVerifier);
+        const authInit = await platform.identity.getAuthorizeUrl({
+          redirectUri,
+          codeChallenge,
+          prompt,
+        });
 
         const result = await WebBrowser.openAuthSessionAsync(
           authInit.authorizeUrl,
