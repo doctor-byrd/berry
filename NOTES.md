@@ -468,7 +468,7 @@ Add this token to the `IDENTITY_ADMIN_TOKEN`
 
 Initialize commerce services, here we are using Vendure
 
-Access dashboard at `http://localhost:8000/dashboard`
+Access dashboard at `http://localhost:8001/dashboard`
 
 - Default Email: `dev@email.com`
 - Default Password: `dev_password`
