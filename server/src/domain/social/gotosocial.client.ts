@@ -63,33 +63,64 @@ export class GotosocialClient {
   }
 
   /**
-   * Provisions a GoToSocial user account & scoped OAuth token via Admin API.
+   * Provisions a GoToSocial user account & scoped OAuth token via Client API.
    */
   async provisionUserAccount(params: {
     handle: string;
     email: string;
     displayName: string;
   }): Promise<{ accountId: string; accessToken: string }> {
-    const res = await this.request<{
-      account?: GtsAccount;
-      id?: string;
+    const generatedPassword = crypto.randomUUID() + 'Aa1!';
+
+    // 1. Register the account via POST /api/v1/accounts
+    const tokenRes = await this.request<{
       access_token?: string;
-    }>('/api/v1/admin/accounts', {
+    }>('/api/v1/accounts', {
       method: 'POST',
       token: environment.GOTOSOCIAL_ADMIN_TOKEN,
       body: {
         username: params.handle,
         email: params.email,
-        display_name: params.displayName,
-        approved: true,
-        confirmed: true,
+        password: generatedPassword,
+        agreement: true,
+        reason: 'Automated BFF user provisioning',
       },
     });
 
-    const accountId = res.account?.id ?? res.id;
-    const accessToken = res.access_token ?? environment.GOTOSOCIAL_ADMIN_TOKEN;
+    const accessToken = tokenRes.access_token;
+    if (!accessToken) {
+      throw new BffException(
+        'GOTOSOCIAL_PROVISION_FAILED',
+        'GoToSocial did not return an access token',
+        502,
+      );
+    }
 
-    if (!accountId) {
+    // 2. Fetch the new account ID and set display_name using the user's token
+    const account = await this.request<GtsAccount>(
+      '/api/v1/accounts/verify_credentials',
+      {
+        method: 'GET',
+        token: accessToken,
+      },
+    );
+
+    if (params.displayName) {
+      await this.request<GtsAccount>(
+        '/api/v1/accounts/update_credentials',
+        {
+          method: 'PATCH',
+          token: accessToken,
+          body: {
+            display_name: params.displayName,
+          },
+        },
+      ).catch(() => {
+        // Non-fatal if display_name update fails
+      });
+    }
+
+    if (!account?.id) {
       throw new BffException(
         'GOTOSOCIAL_PROVISION_FAILED',
         'GoToSocial did not return an account ID',
@@ -97,7 +128,7 @@ export class GotosocialClient {
       );
     }
 
-    return { accountId, accessToken };
+    return { accountId: account.id, accessToken };
   }
 
   async request<T>(

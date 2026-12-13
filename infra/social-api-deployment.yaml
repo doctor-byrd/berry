@@ -49,6 +49,10 @@ spec:
               value: "http"
             - name: GTS_PORT
               value: "8080"
+            - name: GTS_ACCOUNTS_REGISTRATION_OPEN
+              value: "true"
+            - name: GTS_ACCOUNTS_APPROVAL_REQUIRED
+              value: "false"
             - name: GTS_REDIS_ADDRESS
               value: redis:6379
             - name: GTS_REDIS_ENABLED
