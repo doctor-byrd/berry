@@ -42,6 +42,10 @@ spec:
               value: dev_redis_password
             - name: AUTHENTIK_SECRET_KEY
               value: dev_identity_secret_key_change_me
+            - name: AUTHENTIK_BOOTSTRAP_EMAIL
+              value: dev@email.com
+            - name: AUTHENTIK_BOOTSTRAP_PASSWORD
+              value: dev_password
           image: ghcr.io/goauthentik/server:2024.10.3
           name: nx-identity-server
           ports:
