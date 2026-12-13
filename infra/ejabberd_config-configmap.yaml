@@ -67,6 +67,8 @@ data:
         - allow
       announce:
         - allow: admin
+      configure:
+        - allow: admin
 
     oauth_access: all
 
