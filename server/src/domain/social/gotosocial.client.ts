@@ -221,7 +221,9 @@ export class GotosocialClient {
       throw new BffException(
         'SOCIAL_UPSTREAM_ERROR',
         `Social engine request failed (${response.status})`,
-        response.status >= 400 && response.status < 500 ? response.status : 502,
+        response.status === 401 || response.status === 403 || response.status >= 500
+          ? 502
+          : response.status,
       );
     }
 

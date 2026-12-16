@@ -1,72 +1,52 @@
 import {
-  CanActivate,
   ExecutionContext,
   Injectable,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { JwtService } from '@nestjs/jwt';
-import { Request } from 'express';
 import { MiniAppScope } from '@project/miniapp-sdk';
+import { AuthenticatedUser } from '@project/shared-types';
 import { BffException } from '../../bff';
-import { environment } from '../../common/environment';
+import { JwtAuthGuard } from '../identity/jwt-auth.guard';
 
 export const MINIAPP_SCOPES_KEY = 'miniapp_required_scopes';
 
 export const RequireScopes = (...scopes: MiniAppScope[]) =>
   SetMetadata(MINIAPP_SCOPES_KEY, scopes);
 
-export interface MiniAppTokenClaims {
-  sub: string;
-  aud: string;
-  appId: string;
-  scopes: MiniAppScope[];
-}
-
 @Injectable()
-export class MiniappScopesGuard implements CanActivate {
-  constructor(
-    private readonly reflector: Reflector,
-    private readonly jwtService: JwtService,
-  ) {}
+export class MiniappScopesGuard extends JwtAuthGuard {
+  constructor(private readonly reflector: Reflector) {
+    super();
+  }
 
-  canActivate(context: ExecutionContext): boolean {
+  override async canActivate(context: ExecutionContext): Promise<boolean> {
+    const isAuthenticated = await super.canActivate(context);
+    if (!isAuthenticated) {
+      return false;
+    }
+
     const requiredScopes =
       this.reflector.getAllAndOverride<MiniAppScope[]>(MINIAPP_SCOPES_KEY, [
         context.getHandler(),
         context.getClass(),
       ]) ?? [];
 
-    const req = context.switchToHttp().getRequest<
-      Request & { miniappClaims?: MiniAppTokenClaims }
-    >();
-    const authHeader = req.headers['authorization'];
-
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      throw new BffException(
-        'MINIAPP_TOKEN_MISSING',
-        'Missing Mini App scoped bearer token',
-        401,
-      );
+    if (requiredScopes.length === 0) {
+      return true;
     }
 
-    const token = authHeader.slice(7);
-    let claims: MiniAppTokenClaims;
+    const req = context
+      .switchToHttp()
+      .getRequest<{ user?: AuthenticatedUser }>();
+    const grantedScopes = req.user?.scopes ?? [];
 
-    try {
-      claims = this.jwtService.verify<MiniAppTokenClaims>(token, {
-        secret: environment.JWT_SECRET,
-        audience: 'miniapp',
-      });
-    } catch {
-      throw new BffException(
-        'MINIAPP_TOKEN_INVALID',
-        'Invalid or expired Mini App scoped token',
-        401,
-      );
+    // First-party SuperApp sessions carry wildcard '*' scope
+    if (grantedScopes.includes('*')) {
+      return true;
     }
 
-    const grantedSet = new Set(claims.scopes ?? []);
+    const grantedSet = new Set(grantedScopes);
     const missing = requiredScopes.filter((s) => !grantedSet.has(s));
     if (missing.length > 0) {
       throw new BffException(
@@ -76,7 +56,6 @@ export class MiniappScopesGuard implements CanActivate {
       );
     }
 
-    req.miniappClaims = claims;
     return true;
   }
 }
