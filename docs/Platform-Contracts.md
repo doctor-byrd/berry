@@ -38,7 +38,7 @@ export interface PlatformClient {
 ### Key DTOs (`@project/domain-identity`)
 - **`UserStatus`:** `'provisioning' | 'active' | 'suspended' | 'deleted_pending' | 'deleted'`
 - **`FeatureProvisionState`:** `'pending' | 'ready' | 'failed'`
-- **`AuthorizeUrlParams`:** `{ redirectUri: string; codeChallenge: string; prompt?: 'login' | 'consent' }`
+- **`AuthorizeUrlParams`:** `{ redirectUri: string; codeChallenge: string; prompt?: 'login' | 'consent'; screenHint?: 'login' | 'signup' }`
 - **`AuthorizeUrlResponse`:** `{ authorizeUrl: string; state: string }`
 - **`ExchangeCodeBody`:** `{ code: string; codeVerifier: string; redirectUri: string }`
 - **`UserProfile`:** `{ id: string; email: string; displayName: string | null; role: string; kycTier: number; status: UserStatus; createdAt: string }`

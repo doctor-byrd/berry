@@ -24,6 +24,7 @@ export class IdentityClient implements IdentityContract {
         redirectUri: params.redirectUri,
         codeChallenge: params.codeChallenge,
         prompt: params.prompt,
+        screenHint: params.screenHint,
       },
       skipAuth: true,
       schema: AuthorizeUrlResponseSchema,

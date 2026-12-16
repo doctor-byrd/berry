@@ -47,6 +47,7 @@ export class IdentityController implements IdentityContract {
       redirectUri: query.redirectUri,
       codeChallenge: query.codeChallenge,
       prompt: query.prompt,
+      screenHint: query.screenHint,
     });
   }
 

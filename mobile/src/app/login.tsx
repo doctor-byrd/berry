@@ -57,7 +57,7 @@ export default function LoginScreen() {
           </Button>
 
           <Button
-            onPress={() => void signIn('login')}
+            onPress={() => void signIn({ screenHint: 'signup' })}
             isDisabled={isSigningIn}
             className={tw.button.secondary}
           >

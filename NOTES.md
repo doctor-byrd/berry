@@ -464,6 +464,78 @@ OIDC_SCOPES=openid profile email
 
 Add this token to the `IDENTITY_ADMIN_TOKEN`
 
+Enable Sign up
+
+1. **Create the Enrollment Flow**
+   - Go to **Flows & Stages → Flows → Create**.
+   - **Name:** `App Enrollment`
+   - **Title:** `Create your Account`
+   - **Slug:** `app-enrollment`
+   - **Designation:** `Enrollment`
+   - **Authentication:** `Require no authentication`
+   - Click **Create**.
+
+   - Go to **Flows & Stages → Stages**.
+    - Click Edit on default-source-enrollment-write.
+    - Change User type from External to Internal (and confirm Create users as active is checked).
+    - Click Update.
+
+1. **Create the Prompt Fields (`Flows & Stages → Prompts → Create`)**
+   Create the following four prompt fields:
+   - **Display Name**
+     - **Name:** `app-enrollment-field-name`
+     - **Field Key:** `name`
+     - **Label:** `Display Name`
+     - **Type:** `Text`
+     - **Required:** Checked
+     - **Order:** `20`
+   - **Email**
+     - **Name:** `app-enrollment-field-email`
+     - **Field Key:** `email`
+     - **Label:** `Email`
+     - **Type:** `Email`
+     - **Required:** Checked
+     - **Order:** `30`
+   - **Password**
+     - **Name:** `app-enrollment-field-password`
+     - **Field Key:** `password`
+     - **Label:** `Password`
+     - **Type:** `Password`
+     - **Required:** Checked
+     - **Order:** `40`
+   - **Confirm Password**
+     - **Name:** `app-enrollment-field-password-repeat`
+     - **Field Key:** `password_repeat`
+     - **Label:** `Confirm Password`
+     - **Type:** `Password`
+     - **Order:** `50`
+     - **Required:** Checked
+
+2. **Attach Fields to the Enrollment Prompt Stage (`Flows & Stages → Stages`)**
+   - Click **Edit** on **`default-source-enrollment-prompt`**.
+   - Under **Fields**, select all five fields:
+     - `default-source-enrollment-field-username`
+     - `app-enrollment-field-name`
+     - `app-enrollment-field-email`
+     - `app-enrollment-field-password`
+     - `app-enrollment-field-password-repeat`
+   - Click **Update**.
+
+3. **Verify Provider Redirect URIs (`Applications → Providers → Default`)**
+   - Ensure your mobile and web callback URIs are listed under **Redirect URIs/Origins (RegEx)** (e.g., `mobile://auth/callback`, `http://localhost:8081/auth/callback`, `http://localhost:3000/auth/callback`).
+
+4. **Bind Built-in Default Stages**
+   - Open **`app-enrollment` → Stage Bindings** and click **Bind existing stage** for each of the following in order:
+     - **Order `10`:** `default-source-enrollment-prompt`
+     - **Order `20`:** `default-source-enrollment-write`
+     - **Order `30`:** `default-source-enrollment-login`
+
+5. **Link to the Default Login Stage**
+   - Go to **Flows & Stages → Stages** and click **Edit** on **`default-authentication-identification`**.
+   - Scroll down to the **Enrollment flow** dropdown and select **`app-enrollment`**.
+   - Click **Update**.
+
+
 ### Commerce
 
 Initialize commerce services, here we are using Vendure

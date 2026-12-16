@@ -31,6 +31,11 @@ export type AuthPhase =
   | 'provisioning'
   | 'authenticated';
 
+export interface SignInOptions {
+  prompt?: 'login' | 'consent';
+  screenHint?: 'login' | 'signup';
+}  
+
 export interface AuthContextValue {
   phase: AuthPhase;
   user: UserProfile | null;
@@ -38,7 +43,7 @@ export interface AuthContextValue {
   provisioning: ProvisioningState | null;
   isSigningIn: boolean;
   authError: string | null;
-  signIn: (prompt?: 'login' | 'consent') => Promise<void>;
+  signIn: (opts?: SignInOptions | 'login' | 'consent') => Promise<void>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
   refreshProvisioning: () => Promise<ProvisioningState | null>;
@@ -201,10 +206,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [phase, refreshProvisioning]);
 
   const signIn = useCallback(
-    async (prompt?: 'login' | 'consent') => {
+    async (opts?: SignInOptions | 'login' | 'consent') => {
       if (isSigningIn) return;
       setIsSigningIn(true);
       setAuthError(null);
+
+      const resolvedOpts: SignInOptions =
+        typeof opts === 'string' ? { prompt: opts } : (opts ?? {});
 
       try {
         const redirectUri = AuthSession.makeRedirectUri({
@@ -217,7 +225,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const authInit = await platform.identity.getAuthorizeUrl({
           redirectUri,
           codeChallenge,
-          prompt,
+          prompt: resolvedOpts.prompt,
+          screenHint: resolvedOpts.screenHint,
         });
 
         const result = await WebBrowser.openAuthSessionAsync(

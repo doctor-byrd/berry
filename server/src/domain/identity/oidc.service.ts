@@ -37,6 +37,7 @@ export class OidcService {
     redirectUri: string;
     codeChallenge?: string;
     prompt?: 'login' | 'consent';
+    screenHint?: 'login' | 'signup';
   }): Promise<{
     authorizeUrl: string;
     state: string;
@@ -44,7 +45,7 @@ export class OidcService {
     const client = await this.getClient(params.redirectUri);
     const state = generators.state();
 
-    const authorizeUrl = client.authorizationUrl({
+    const oidcAuthorizeUrl = client.authorizationUrl({
       scope: AuthOptions.SCOPES.join(' '),
       redirect_uri: params.redirectUri,
       state,
@@ -53,8 +54,25 @@ export class OidcService {
       prompt: params.prompt,
     });
 
+    if (params.screenHint === 'signup') {
+      const parsedOidc = new URL(oidcAuthorizeUrl);
+      const signupUrl = new URL(
+        '/if/flow/app-enrollment/',
+        parsedOidc.origin,
+      );
+      signupUrl.searchParams.set(
+        'next',
+        `${parsedOidc.pathname}${parsedOidc.search}`,
+      );
+
+      return {
+        authorizeUrl: signupUrl.toString(),
+        state,
+      };
+    }
+
     return {
-      authorizeUrl,
+      authorizeUrl: oidcAuthorizeUrl,
       state,
     };
   }

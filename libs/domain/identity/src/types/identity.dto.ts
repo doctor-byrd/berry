@@ -20,6 +20,7 @@ export const AuthorizeUrlParamsSchema = z.object({
   redirectUri: z.string().url(),
   codeChallenge: z.string().optional(),
   prompt: z.enum(['login', 'consent']).optional(),
+  screenHint: z.enum(['login', 'signup']).optional(),
 });
 export type AuthorizeUrlParams = z.infer<typeof AuthorizeUrlParamsSchema>;
 
@@ -82,6 +83,7 @@ export interface AuthorizeUrlQueryDto {
   redirectUri: string;
   codeChallenge: string;
   prompt?: 'login' | 'consent';
+  screenHint?: 'login' | 'signup';
 }
 
 export interface ExchangeCodeRequestDto {
