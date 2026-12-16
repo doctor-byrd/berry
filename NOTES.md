@@ -431,7 +431,7 @@ The following configurations assume use for internal services
 
 To setup the identity server go to the following:
 ```
-http://localhost:9002/if/flow/initial-setup/
+http://localhost:9002
 ```
 - Default Email: `dev@email.com`
 - Default Password: `dev_password`
@@ -546,7 +546,7 @@ kubectl exec -it deployment/communication-messaging -- ejabberdctl register admi
 
 Provision Admin token, Be sure to save the value:
 ```sh
-kubectl exec -it deployment/communication-messaging -- ejabberdctl oauth_issue_token admin@localhost 9223372035000000000 "ejabberd:admin"
+kubectl exec -it deployment/communication-messaging -- ejabberdctl oauth_issue_token admin@localhost 822337203500000000 "ejabberd:admin"
 ```
 
 - ejabberd admin: admin@localhost
@@ -557,38 +557,45 @@ kubectl exec -it deployment/communication-messaging -- ejabberdctl oauth_issue_t
 
 We are using GoToSocial, a headless ActivityPub server based on Mastodon.
 
-API Endpoint `http://localhost:8081`
+- **API & Dashboard Endpoint:** `http://localhost:8081`
+- **Default Admin Credentials:**
+  - **Email:** `dev@email.com`
+  - **Username:** `dev_admin`
+  - **Password:** `Dev_Passw0rd!`
 
-You must create a default user, we are using the default credentials:
-- Default Email: `dev@email.com`
-- Default Username: `dev_admin`
-- Default Password: `Dev_Passw0rd!`
+#### 1. Create & Promote the Default Admin User
+Create, confirm, and promote the `dev_admin` account via the CLI:
 
-The default user must be created using the cli:
 ```sh
 # 1. Create the account
 kubectl exec deploy/social-api -- /gotosocial/gotosocial admin account create --username dev_admin --email dev@email.com --password 'Dev_Passw0rd!'
 
-# 2. Confirm the account
-kubectl exec deploy/social-api -- /gotosocial/gotosocial admin account confirm --username dev_admin
-
-# 3. Promote to admin
+# 2. Promote to admin
 kubectl exec deploy/social-api -- /gotosocial/gotosocial admin account promote --username dev_admin
 ```
 
-Once you have generated the user and logged in using the endpoint url
-1. In the left sidebar of http://localhost:8080/settings, click Applications.
-2. Click Create new application with these details:
-	• Application Name: BFF Admin
-	• Scopes: read write admin
-3. Click Save / Submit.
+#### 2. Generate the BFF Admin OAuth Access Token
+You will need to capture the following in order to generate the BFF Access Token:
+ - Client ID: 
+ - Client Secret: 
+ - Auth Code: 
 
-Be sure to copy the `client_id` and `client_secret`
-
-Navigate to the browser using this link, replace with your actual values:
-```
-http://localhost:8081/oauth/authorize?client_id=<client_id>&redirect_uri=urn:ietf:wg:oauth:2.0:oob&response_type=code&scope=read+write+admin
-```
+1. Open `http://localhost:8081/settings` in your browser and sign in.
+2. In the left sidebar, click **Applications**, then click **New Application**.
+3. Fill in the application details:
+   - **Application Name:** `BFF Admin`
+   - **Scopes:** `read`, `write`, `admin`
+4. Click **Create**.
+5. On the **Application Details** page copy the `client_id` and `client_secret`
+6. Navigate to the browser using this link, replace with your actual values:
+    ```
+    http://localhost:8081/oauth/authorize?client_id=<client_id>&redirect_uri=urn:ietf:wg:oauth:2.0:oob&response_type=code&scope=read+write+admin
+    ```
+    Be sure to copy the authorization code
+7. Get token and save the token value to env `GOTOSOCIAL_ADMIN_TOKEN`:
+    ```sh
+    curl -X POST http://localhost:8081/oauth/token -H "Content-Type: application/json" -d '{"redirect_uri":"urn:ietf:wg:oauth:2.0:oob","client_id":"<client_id>","client_secret":"<client_secret>","grant_type":"authorization_code","code":"<auth_code>"}'
+    ```
 
 Example integration:
 ```ts

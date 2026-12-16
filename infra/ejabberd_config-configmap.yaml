@@ -71,6 +71,7 @@ data:
         - allow: admin
 
     oauth_access: all
+    oauth_db_type: sql
 
     api_permissions:
       "console commands":
@@ -81,6 +82,8 @@ data:
         what:
           - "*"
       "admin access":
+        from:
+          - mod_http_api
         who:
           - access:
               - allow:
