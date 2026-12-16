@@ -544,7 +544,7 @@ Add the superadmin account after the first time starting the server:
 kubectl exec -it deployment/communication-messaging -- ejabberdctl register admin localhost dev_admin_secure_password
 ```
 
-Provision Admin token, Be sure to save the value:
+Provision Admin token, Be sure to save the value to `EJABBERD_ADMIN_TOKEN`:
 ```sh
 kubectl exec -it deployment/communication-messaging -- ejabberdctl oauth_issue_token admin@localhost 822337203500000000 "ejabberd:admin"
 ```

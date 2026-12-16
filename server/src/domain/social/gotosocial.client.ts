@@ -83,7 +83,7 @@ export class GotosocialClient {
         email: params.email,
         password: generatedPassword,
         agreement: true,
-        reason: 'Automated BFF user provisioning',
+        reason: 'Automated platform BFF user provisioning',
       },
     });
 
