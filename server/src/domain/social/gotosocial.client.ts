@@ -59,7 +59,7 @@ export interface GtsStatusContext {
 @Injectable()
 export class GotosocialClient {
   private readonly logger = new Logger(GotosocialClient.name);
-  private static readonly APP_TOKEN_CACHE_KEY = 'social:gotosocial:app_token';
+  private static readonly APP_CREDS_CACHE_KEY = 'social:gotosocial:app_creds';
 
   constructor(
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
@@ -69,12 +69,17 @@ export class GotosocialClient {
     return environment.GOTOSOCIAL_URL.replace(/\/+$/, '');
   }
 
-  private async getAppRegistrationToken(forceRefresh = false): Promise<string> {
+
+  private async getOrRegisterOAuthApp(forceRefresh = false): Promise<{
+    clientId: string;
+    clientSecret: string;
+  }> {
     if (!forceRefresh) {
-      const cached = await this.cacheManager.get<string>(
-        GotosocialClient.APP_TOKEN_CACHE_KEY,
-      );
-      if (cached) {
+      const cached = await this.cacheManager.get<{
+        clientId: string;
+        clientSecret: string;
+      }>(GotosocialClient.APP_CREDS_CACHE_KEY);
+      if (cached?.clientId && cached?.clientSecret) {
         return cached;
       }
     }
@@ -106,39 +111,14 @@ export class GotosocialClient {
       client_secret: string;
     };
 
-    const tokenRes = await fetch(`${this.baseUrl}/oauth/token`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        grant_type: 'client_credentials',
-        client_id: appData.client_id,
-        client_secret: appData.client_secret,
-        redirect_uri: 'urn:ietf:wg:oauth:2.0:oob',
-        scope: 'read write follow push',
-      }),
-    });
+    const creds = {
+      clientId: appData.client_id,
+      clientSecret: appData.client_secret,
+    };
 
-    if (!tokenRes.ok) {
-      const errText = await tokenRes.text().catch(() => '');
-      throw new BffException(
-        'GOTOSOCIAL_APP_TOKEN_FAILED',
-        `Failed to mint GoToSocial app token (${tokenRes.status}): ${errText}`,
-        502,
-      );
-    }
-
-    const tokenData = (await tokenRes.json()) as { access_token: string };
-    await this.cacheManager.set(
-      GotosocialClient.APP_TOKEN_CACHE_KEY,
-      tokenData.access_token,
-      0,
-    );
-    return tokenData.access_token;
+    await this.cacheManager.set(GotosocialClient.APP_CREDS_CACHE_KEY, creds, 0);
+    return creds;
   }
-
 
   /**
    * Provisions a GoToSocial user account & scoped OAuth token via Client API.
@@ -149,42 +129,22 @@ export class GotosocialClient {
     displayName: string;
   }): Promise<{ accountId: string; accessToken: string }> {
     const generatedPassword = crypto.randomUUID() + 'Aa1!';
-    const registerBody = {
-      username: params.handle,
-      email: params.email,
-      password: generatedPassword,
-      agreement: true,
-      reason: 'Automated platform BFF user account provisioning',
-    };
 
-    let appToken = await this.getAppRegistrationToken();
-    let tokenRes: { access_token?: string };
-
-    try {
-      tokenRes = await this.request<{ access_token?: string }>(
-        '/api/v1/accounts',
-        {
-          method: 'POST',
-          token: appToken,
-          body: registerBody,
+    // 1. Register the account via POST /api/v1/accounts using GOTOSOCIAL_ADMIN_TOKEN
+    const tokenRes = await this.request<{ access_token?: string }>(
+      '/api/v1/accounts',
+      {
+        method: 'POST',
+        token: environment.GOTOSOCIAL_ADMIN_TOKEN,
+        body: {
+          username: params.handle,
+          email: params.email,
+          password: generatedPassword,
+          agreement: true,
+          reason: 'Automated platform BFF user account provisioning',
         },
-      );
-    } catch (err) {
-      if (err instanceof BffException && err.getStatus() === 401) {
-        await this.cacheManager.del(GotosocialClient.APP_TOKEN_CACHE_KEY);
-        appToken = await this.getAppRegistrationToken(true);
-        tokenRes = await this.request<{ access_token?: string }>(
-          '/api/v1/accounts',
-          {
-            method: 'POST',
-            token: appToken,
-            body: registerBody,
-          },
-        );
-      } else {
-        throw err;
-      }
-    }
+      },
+    );
 
     const accessToken = tokenRes.access_token;
     if (!accessToken) {
@@ -195,34 +155,24 @@ export class GotosocialClient {
       );
     }
 
-    // 2. Fetch the new account ID and set display_name using the app-bound user token
-    const account = await this.request<GtsAccount>(
-      '/api/v1/accounts/verify_credentials',
+    // 2. Resolve the newly created account ID via admin search
+    const matches = await this.request<GtsAccount[]>(
+      '/api/v1/accounts/search',
       {
         method: 'GET',
-        token: accessToken,
+        token: environment.GOTOSOCIAL_ADMIN_TOKEN,
+        query: { q: params.handle, limit: 5 },
       },
     );
 
-    if (params.displayName) {
-      await this.request<GtsAccount>(
-        '/api/v1/accounts/update_credentials',
-        {
-          method: 'PATCH',
-          token: accessToken,
-          body: {
-            display_name: params.displayName,
-          },
-        },
-      ).catch(() => {
-        // Non-fatal if display_name update fails
-      });
-    }
+    const account = matches.find(
+      (a) => a.username.toLowerCase() === params.handle.toLowerCase(),
+    );
 
     if (!account?.id) {
       throw new BffException(
         'GOTOSOCIAL_PROVISION_FAILED',
-        'GoToSocial did not return an account ID',
+        `GoToSocial account [${params.handle}] not found after creation`,
         502,
       );
     }

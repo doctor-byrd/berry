@@ -8,6 +8,7 @@ import {
   SocialAccount,
   SocialAccountStatus,
   SocialPostMeta,
+  User,
 } from '@project/shared-types';
 import { DefaultSettlementAsset } from '@project/domain-finance';
 import { Paged, PageOpts } from '@project/sdk-core';
@@ -66,7 +67,7 @@ export class SocialService {
     const account = await this.getActiveAccount(userId);
     const token = this.decryptToken(account.accessTokenEncrypted);
     const gtsAcc = await this.gtsClient.request<GtsAccount>(
-      '/api/v1/accounts/verify_credentials',
+      `/api/v1/accounts/${encodeURIComponent(account.gotosocialAccountId)}`,
       { token },
     );
 

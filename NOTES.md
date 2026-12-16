@@ -669,52 +669,6 @@ You will need to capture the following in order to generate the BFF Access Token
     curl -X POST http://localhost:8081/oauth/token -H "Content-Type: application/json" -d '{"redirect_uri":"urn:ietf:wg:oauth:2.0:oob","client_id":"<client_id>","client_secret":"<client_secret>","grant_type":"authorization_code","code":"<auth_code>"}'
     ```
 
-Example integration:
-```ts
-import { Injectable, OnModuleInit, Logger } from '@nestjs/common';
-import { createRestVersionedClient, MastoClient } from 'masto';
-
-@Injectable()
-export class SocialApiService implements OnModuleInit {
-  private readonly logger = new Logger(SocialApiService.name);
-  private mastoClient: MastoClient;
-
-  // Configuration properties
-  private readonly url = 'http://localhost:8081';
-  private readonly accessToken = 'YOUR_SAVED_OAUTH_ACCESS_TOKEN';
-
-  onModuleInit() {
-    // Initialize the versioned Mastodon REST client wrapper
-    this.mastoClient = createRestVersionedClient({
-      url: this.url,
-      accessToken: this.accessToken,
-    });
-    this.logger.log('Social API Mastodon client successfully initialized.');
-  }
-
-  /**
-   * Fetch public timelines with native library methods
-   */
-  async getPublicTimeline() {
-    // Accesses GET /api/v1/timelines/public automatically
-    return await this.mastoClient.v1.timelines.public.list({
-      limit: 20,
-    });
-  }
-
-  /**
-   * Publish a status update headlessly with full type safety
-   */
-  async createStatus(statusText: string) {
-    // Accesses POST /api/v1/statuses automatically
-    return await this.mastoClient.v1.statuses.create({
-      status: statusText,
-      visibility: 'public',
-    });
-  }
-}
-```
-
 ### Using BFF Event Bus
 ```ts
 await this.dataSource.transaction(async (manager) => {
