@@ -24,14 +24,14 @@ Berry is a full-stack **SuperApp platform**—combining a cross-platform **Expo 
 └───┬──────────┬──────────┬──────────┬──────────┬──────────┬──────────┬──────┘
     │          │          │          │          │          │          │
     ▼          ▼          ▼          ▼          ▼          ▼          ▼
-Authentik  Blnk/FireFly Vendure  GoToSocial  ejabberd   LiveKit    MinIO +
+Authentik  Blnk/FireFly Vendure   Pleroma    ejabberd   LiveKit    MinIO +
  (OIDC)    (Ledger/EVM) (Shop)   (ActivityPub)(XMPP)    (WebRTC)   FalkorDB
 ```
 
 ### Core Architectural Principles
-1. **Strict SDK Boundary:** Mobile and web clients never communicate directly with Authentik, Blnk, FireFly III, Vendure, GoToSocial, or ejabberd admin APIs. Every operation flows through `@project/platform-sdk`.
+1. **Strict SDK Boundary:** Mobile and web clients never communicate directly with Authentik, Blnk, FireFly III, Vendure, Pleroma, or ejabberd admin APIs. Every operation flows through `@project/platform-sdk`.
 2. **Transactional Outbox + NATS JetStream:** Domain state mutations and outbox events are written in the **same PostgreSQL transaction**. `OutboxPollerService` relays unpublished rows to NATS JetStream streams (`IDENTITY`, `PROVISIONING`, `FINANCE`, `COMMERCE`, `SOCIAL`, `COMMUNICATIONS`, `MINIAPP`, `DLQ`) with durable consumer groups and consumer-side deduplication.
-3. **Zero-Trust Provisioning Saga:** When a user registers via Authentik, `ProvisioningCoordinatorService` tracks downstream provisioning steps (`AUTHENTIK`, `BLNK`, `FIREFLY`, `GOTOSOCIAL`, `EJABBERD`, `LIVEKIT`, `FALKORDB`) in `user_provisioning` until every subsystem reaches `SUCCEEDED`.
+3. **Zero-Trust Provisioning Saga:** When a user registers via Authentik, `ProvisioningCoordinatorService` tracks downstream provisioning steps (`AUTHENTIK`, `BLNK`, `FIREFLY`, `PLEROMA`, `EJABBERD`, `LIVEKIT`, `FALKORDB`) in `user_provisioning` until every subsystem reaches `SUCCEEDED`.
 4. **Financial Precision & Idempotency:** All monetary amounts are represented as **integer minor-unit strings** (`BigInt` on both server and mobile client, e.g., `"1500000"` = `1.500000 USDC`). State-mutating financial and checkout endpoints enforce `Idempotency-Key` headers backed by Valkey + PostgreSQL.
 
 ---
@@ -67,7 +67,7 @@ Authentik  Blnk/FireFly Vendure  GoToSocial  ejabberd   LiveKit    MinIO +
 │           ├── identity/           # OIDC PKCE, JWT/refresh rotation, Authentik webhooks, provisioning saga
 │           ├── finance/            # Blnk ledger, FireFly III custody, P2P, QR intents, KYC limits, reconciliation
 │           ├── commerce/           # Vendure Admin/Shop (@urql/core), multi-vendor cart, escrow checkout, D+1 payouts
-│           ├── social/             # GoToSocial REST adapter, shoppable posts, FalkorDB graph, Valkey trending tags
+│           ├── social/             # Pleroma (masto.js) adapter, shoppable posts, FalkorDB graph, Valkey trending tags
 │           ├── communications/     # ejabberd XMPP, LiveKit calls, cross-domain receipt card projectors
 │           └── miniapps/           # MinIO zip hosting, fflate security scanner, Ed25519 signer, @RequireScopes guard
 ├── libs/

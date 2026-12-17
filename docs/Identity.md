@@ -20,7 +20,7 @@ The Identity domain owns:
    keyed by a UUID, mapped to `authentik_sub`. This internal id is the **join key for every
    downstream service**.
 3. **Provisioning saga** — orchestrating account/node creation in Vendure, Blnk, FireFly III,
-   GoToSocial, ejabberd, LiveKit, FalkorDB, etc., via events.
+   Pleroma, ejabberd, LiveKit, FalkorDB, etc., via events.
 4. **Deletion lifecycle** — soft delete + cascading de-provisioning saga.
 
 It does NOT own: domain data in downstream services, messaging media, ledger logic. Those
@@ -43,12 +43,12 @@ Super-app best practice (WeChat/Line/Telegram model): **the platform holds one s
 (service) credential per downstream service; end users never hold downstream credentials.**
 
 - Nest authenticates to downstream admin APIs with per-service service-account keys stored
-  as k8s Secrets injected via env (`VENDURE_ADMIN_TOKEN`, `BLNK_SECRET_KEY`, `FIREFLY_CLIENT_ID/SECRET`, `GOTOSOCIAL_APP_TOKEN`, `LIVEKIT_API_KEY/SECRET`, `AUTHENTIK_ADMIN_TOKEN`).
+  as k8s Secrets injected via env (`VENDURE_ADMIN_TOKEN`, `BLNK_SECRET_KEY`, `FIREFLY_CLIENT_ID/SECRET`, `PLEROMA_APP_TOKEN`, `LIVEKIT_API_KEY/SECRET`, `AUTHENTIK_ADMIN_TOKEN`).
 - Trust boundary = a mapping table row created only by the provisioning saga:
   `external_account_id ⇔ internal_user_id`. Handlers must verify this mapping before any
   proxied call; the mobile client can never address another user's external account.
 - Per-user OAuth linkage is rejected for v1: most of these backends (Blnk, Vendure,
-  GoToSocial app tokens) don't support it meaningfully, and it multiplies secret management cost.
+  Pleroma app tokens) don't support it meaningfully, and it multiplies secret management cost.
 - Where a downstream service *does* need per-user credentials for direct client connections
   (ejabberd, LiveKit), Nest mints **ephemeral, short-TTL tokens** at request time
   (see §6 exception path). These are derived from the system credential and scoped to one user/session.
@@ -124,7 +124,7 @@ Trigger: `identity.user.created` (from code-exchange upsert or webhook).
                     ┌─▶ vendure    ─┐
                     ├─▶ blnk       ─┤
 identity.user.created├─▶ firefly    ─┤ each handler: check mapping → create external
-(coordinator spawns ├─▶ gotosocial ─┤ account/node (idempotency key = internal user id) →
+(coordinator spawns ├─▶ pleroma ─┤ account/node (idempotency key = internal user id) →
 tasks per service)  ├─▶ ejabberd   ─┤ emit provisioning.<svc>.completed|failed
                     ├─▶ livekit    ─┤
                     └─▶ falkordb   ─┘
@@ -211,7 +211,7 @@ server/src/domain/identity/
 │   ├── users.service.ts            # upsert, status transitions
 │   ├── provisioning-coordinator.service.ts
 │   └── deletion.service.ts
-├── provisioners/                   # vendure/blnk/firefly/gotosocial/ejabberd/livekit/falkordb adapters
+├── provisioners/                   # vendure/blnk/firefly/pleroma/ejabberd/livekit/falkordb adapters
 ├── listeners/                      # stream consumers (identity.*, provisioning.*)
 └── entities/                       # users, user_external_accounts, user_provisionings, auth_sessions (+ outbox tables in core)
 ```
@@ -230,7 +230,7 @@ pub/sub wrapper) + outbox drain job — built once here, used by all five domain
    mobile login E2E against deployed Authentik.
 4. **P1** — Users/external-accounts/saga schema + coordinator; first provisioner: Vendure
    (proves the pattern end-to-end).
-5. **P1** — Remaining provisioners (blnk, firefly, gotosocial, ejabberd, livekit, falkordb) as parallel work.
+5. **P1** — Remaining provisioners (blnk, firefly, pleroma, ejabberd, livekit, falkordb) as parallel work.
 6. **P1** — Authentik webhook ingestion; provisioning-status endpoint + feature gating hook.
 7. **P2** — Deletion saga + scheduled grace-period jobs; dead-letter alerting; refresh-reuse detection.
 

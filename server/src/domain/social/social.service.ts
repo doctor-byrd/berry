@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, Repository } from 'typeorm';
+import { mastodon } from 'masto';
 import {
   AssetMetadata,
   Seller,
@@ -8,7 +9,6 @@ import {
   SocialAccount,
   SocialAccountStatus,
   SocialPostMeta,
-  User,
 } from '@project/shared-types';
 import { DefaultSettlementAsset } from '@project/domain-finance';
 import { Paged, PageOpts } from '@project/sdk-core';
@@ -23,13 +23,7 @@ import {
   TrendingTagsResponse,
   UpdateSocialProfileInput,
 } from '@project/domain-social';
-import {
-  GotosocialClient,
-  GtsAccount,
-  GtsRelationship,
-  GtsStatus,
-  GtsStatusContext,
-} from './gotosocial.client';
+import { PleromaClient } from './pleroma.client';
 import { SocialGraphService } from './social-graph.service';
 import { EncryptionService } from '../../core/encryption.service';
 import { EventBusService } from '../../core/event-bus.service';
@@ -43,7 +37,7 @@ export class SocialService {
 
   constructor(
     private readonly dataSource: DataSource,
-    private readonly gtsClient: GotosocialClient,
+    private readonly pleromaClient: PleromaClient,
     private readonly encryptionService: EncryptionService,
     private readonly eventBus: EventBusService,
     private readonly graphService: SocialGraphService,
@@ -58,7 +52,6 @@ export class SocialService {
     @InjectRepository(AssetMetadata)
     private readonly assetRepo: Repository<AssetMetadata>,
   ) {}
-
   // ==========================================================================
   // PROFILES & RELATIONSHIPS
   // ==========================================================================
@@ -66,10 +59,10 @@ export class SocialService {
   async getMyProfile(userId: string): Promise<SocialProfile> {
     const account = await this.getActiveAccount(userId);
     const token = this.decryptToken(account.accessTokenEncrypted);
-    const gtsAcc = await this.gtsClient.request<GtsAccount>(
-      `/api/v1/accounts/${encodeURIComponent(account.gotosocialAccountId)}`,
-      { token },
-    );
+    const pleromaAcc = await this.pleromaClient
+      .client(token)
+      .v1.accounts.$select(account.pleromaAccountId)
+      .fetch();
 
     const seller = await this.sellerRepo.findOne({
       where: { userId, status: SellerStatus.ACTIVE },
@@ -78,7 +71,7 @@ export class SocialService {
     return this.toProfileDto({
       userId,
       account,
-      gtsAcc,
+      pleromaAcc,
       relationship: null,
       seller,
     });
@@ -91,22 +84,14 @@ export class SocialService {
     const account = await this.getActiveAccount(userId);
     const token = this.decryptToken(account.accessTokenEncrypted);
 
-    const patchBody: Record<string, unknown> = {};
-    if (input.displayName !== undefined) {
-      patchBody['display_name'] = input.displayName;
-    }
-    if (input.bio !== undefined) {
-      patchBody['note'] = input.bio;
-    }
-
-    const gtsAcc = await this.gtsClient.request<GtsAccount>(
-      '/api/v1/accounts/update_credentials',
-      {
-        method: 'PATCH',
-        token,
-        body: patchBody,
-      },
-    );
+    const pleromaAcc = await this.pleromaClient
+      .client(token)
+      .v1.accounts.updateCredentials({
+        ...(input.displayName !== undefined
+          ? { displayName: input.displayName }
+          : {}),
+        ...(input.bio !== undefined ? { note: input.bio } : {}),
+      });
 
     const seller = await this.sellerRepo.findOne({
       where: { userId, status: SellerStatus.ACTIVE },
@@ -115,7 +100,7 @@ export class SocialService {
     return this.toProfileDto({
       userId,
       account,
-      gtsAcc,
+      pleromaAcc,
       relationship: null,
       seller,
     });
@@ -127,22 +112,18 @@ export class SocialService {
   ): Promise<SocialProfile> {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const actorToken = this.decryptToken(actorAccount.accessTokenEncrypted);
+    const client = this.pleromaClient.client(actorToken);
 
     const targetAccount = await this.resolveSocialAccount(userIdOrHandle);
-    const gtsAcc = await this.gtsClient.request<GtsAccount>(
-      `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}`,
-      { token: actorToken },
-    );
+    const pleromaAcc = await client.v1.accounts
+      .$select(targetAccount.pleromaAccountId)
+      .fetch();
 
-    let relationship: GtsRelationship | null = null;
+    let relationship: mastodon.v1.Relationship | null = null;
     if (targetAccount.userId !== actorUserId) {
-      const rels = await this.gtsClient.request<GtsRelationship[]>(
-        '/api/v1/accounts/relationships',
-        {
-          token: actorToken,
-          query: { 'id[]': targetAccount.gotosocialAccountId },
-        },
-      );
+      const rels = await client.v1.accounts.relationships.fetch({
+        id: [targetAccount.pleromaAccountId],
+      });
       relationship = rels?.find(Boolean) ?? null;
     }
 
@@ -153,12 +134,11 @@ export class SocialService {
     return this.toProfileDto({
       userId: targetAccount.userId,
       account: targetAccount,
-      gtsAcc,
+      pleromaAcc,
       relationship,
       seller,
     });
   }
-
   async followUser(
     actorUserId: string,
     targetUserId: string,
@@ -175,16 +155,12 @@ export class SocialService {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const targetAccount = await this.getActiveAccount(targetUserId);
     const actorToken = this.decryptToken(actorAccount.accessTokenEncrypted);
+    const targetSelector = this.pleromaClient
+      .client(actorToken)
+      .v1.accounts.$select(targetAccount.pleromaAccountId);
 
-    const rel = await this.gtsClient.request<GtsRelationship>(
-      `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}/follow`,
-      { method: 'POST', token: actorToken },
-    );
-
-    const updatedTarget = await this.gtsClient.request<GtsAccount>(
-      `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}`,
-      { token: actorToken },
-    );
+    const rel = await targetSelector.follow();
+    const updatedTarget = await targetSelector.fetch();
 
     await this.eventBus.enqueueStandalone({
       type: 'social.follow.changed',
@@ -202,7 +178,7 @@ export class SocialService {
     return {
       targetUserId,
       following: rel.following,
-      followersCount: updatedTarget.followers_count ?? 0,
+      followersCount: updatedTarget.followersCount ?? 0,
     };
   }
 
@@ -214,16 +190,12 @@ export class SocialService {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const targetAccount = await this.getActiveAccount(targetUserId);
     const actorToken = this.decryptToken(actorAccount.accessTokenEncrypted);
+    const targetSelector = this.pleromaClient
+      .client(actorToken)
+      .v1.accounts.$select(targetAccount.pleromaAccountId);
 
-    const rel = await this.gtsClient.request<GtsRelationship>(
-      `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}/unfollow`,
-      { method: 'POST', token: actorToken },
-    );
-
-    const updatedTarget = await this.gtsClient.request<GtsAccount>(
-      `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}`,
-      { token: actorToken },
-    );
+    const rel = await targetSelector.unfollow();
+    const updatedTarget = await targetSelector.fetch();
 
     await this.eventBus.enqueueStandalone({
       type: 'social.follow.changed',
@@ -241,7 +213,7 @@ export class SocialService {
     return {
       targetUserId,
       following: rel.following,
-      followersCount: updatedTarget.followers_count ?? 0,
+      followersCount: updatedTarget.followersCount ?? 0,
     };
   }
 
@@ -262,10 +234,10 @@ export class SocialService {
     const targetAccount = await this.getActiveAccount(targetUserId);
     const actorToken = this.decryptToken(actorAccount.accessTokenEncrypted);
 
-    await this.gtsClient.request(
-      `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}/block`,
-      { method: 'POST', token: actorToken },
-    );
+    await this.pleromaClient
+      .client(actorToken)
+      .v1.accounts.$select(targetAccount.pleromaAccountId)
+      .block();
 
     await this.eventBus.enqueueStandalone({
       type: 'social.follow.changed',
@@ -290,10 +262,10 @@ export class SocialService {
     const targetAccount = await this.getActiveAccount(targetUserId);
     const actorToken = this.decryptToken(actorAccount.accessTokenEncrypted);
 
-    await this.gtsClient.request(
-      `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}/unblock`,
-      { method: 'POST', token: actorToken },
-    );
+    await this.pleromaClient
+      .client(actorToken)
+      .v1.accounts.$select(targetAccount.pleromaAccountId)
+      .unblock();
 
     await this.eventBus.enqueueStandalone({
       type: 'social.follow.changed',
@@ -308,7 +280,6 @@ export class SocialService {
       },
     });
   }
-
   async listFollowers(
     actorUserId: string,
     targetUserId: string,
@@ -319,22 +290,22 @@ export class SocialService {
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
     const limit = Math.min(q?.limit ?? 20, 80);
 
-    const gtsAccounts = await this.gtsClient.request<GtsAccount[]>(
-      `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}/followers`,
-      {
-        token,
-        query: { max_id: q?.cursor, limit },
-      },
-    );
+    const pleromaAccounts = await this.pleromaClient
+      .client(token)
+      .v1.accounts.$select(targetAccount.pleromaAccountId)
+      .followers.list({
+        maxId: q?.cursor,
+        limit,
+      });
 
-    const items = await this.hydrateGtsAccounts(gtsAccounts ?? []);
+    const items = await this.hydratePleromaAccounts(pleromaAccounts ?? []);
     return {
       items,
       nextCursor:
-        gtsAccounts && gtsAccounts.length === limit
-          ? gtsAccounts[gtsAccounts.length - 1].id
+        pleromaAccounts && pleromaAccounts.length === limit
+          ? pleromaAccounts[pleromaAccounts.length - 1].id
           : null,
-      hasMore: (gtsAccounts?.length ?? 0) === limit,
+      hasMore: (pleromaAccounts?.length ?? 0) === limit,
     };
   }
 
@@ -348,22 +319,22 @@ export class SocialService {
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
     const limit = Math.min(q?.limit ?? 20, 80);
 
-    const gtsAccounts = await this.gtsClient.request<GtsAccount[]>(
-      `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}/following`,
-      {
-        token,
-        query: { max_id: q?.cursor, limit },
-      },
-    );
+    const pleromaAccounts = await this.pleromaClient
+      .client(token)
+      .v1.accounts.$select(targetAccount.pleromaAccountId)
+      .following.list({
+        maxId: q?.cursor,
+        limit,
+      });
 
-    const items = await this.hydrateGtsAccounts(gtsAccounts ?? []);
+    const items = await this.hydratePleromaAccounts(pleromaAccounts ?? []);
     return {
       items,
       nextCursor:
-        gtsAccounts && gtsAccounts.length === limit
-          ? gtsAccounts[gtsAccounts.length - 1].id
+        pleromaAccounts && pleromaAccounts.length === limit
+          ? pleromaAccounts[pleromaAccounts.length - 1].id
           : null,
-      hasMore: (gtsAccounts?.length ?? 0) === limit,
+      hasMore: (pleromaAccounts?.length ?? 0) === limit,
     };
   }
 
@@ -376,7 +347,6 @@ export class SocialService {
       limit,
     );
 
-    // Fallback to recently active accounts when user has no 2-hop graph edges yet
     const accounts =
       candidateIds.length > 0
         ? await this.accountRepo.find({
@@ -397,14 +367,14 @@ export class SocialService {
 
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
+    const client = this.pleromaClient.client(token);
 
     const profiles: SocialProfile[] = [];
     for (const acc of accounts) {
       try {
-        const gtsAcc = await this.gtsClient.request<GtsAccount>(
-          `/api/v1/accounts/${encodeURIComponent(acc.gotosocialAccountId)}`,
-          { token },
-        );
+        const pleromaAcc = await client.v1.accounts
+          .$select(acc.pleromaAccountId)
+          .fetch();
         const seller = await this.sellerRepo.findOne({
           where: { userId: acc.userId, status: SellerStatus.ACTIVE },
         });
@@ -412,7 +382,7 @@ export class SocialService {
           this.toProfileDto({
             userId: acc.userId,
             account: acc,
-            gtsAcc,
+            pleromaAcc,
             relationship: null,
             seller,
           }),
@@ -428,7 +398,6 @@ export class SocialService {
       hasMore: false,
     };
   }
-
   // ==========================================================================
   // FEEDS & POSTS
   // ==========================================================================
@@ -436,12 +405,18 @@ export class SocialService {
   async getFeed(actorUserId: string, q?: FeedQuery): Promise<Paged<Post>> {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
+    const client = this.pleromaClient.client(token);
     const limit = Math.min(q?.limit ?? 20, 40);
     const feed = q?.feed ?? 'home';
 
-    let path = '/api/v1/timelines/home';
+    let statuses: mastodon.v1.Status[] = [];
+
     if (feed === 'explore') {
-      path = '/api/v1/timelines/public';
+      statuses = await client.v1.timelines.public.list({
+        local: true,
+        maxId: q?.cursor,
+        limit,
+      });
     } else if (feed === 'hashtag') {
       if (!q?.hashtag) {
         throw new BffException(
@@ -451,22 +426,27 @@ export class SocialService {
         );
       }
       const cleanTag = q.hashtag.replace(/^#/, '').toLowerCase();
-      path = `/api/v1/timelines/tag/${encodeURIComponent(cleanTag)}`;
+      statuses = await client.v1.timelines.tag.$select(cleanTag).list({
+        maxId: q?.cursor,
+        limit,
+      });
     } else if (feed === 'user') {
       const targetUserId = q?.userId ?? actorUserId;
       const targetAccount = await this.getActiveAccount(targetUserId);
-      path = `/api/v1/accounts/${encodeURIComponent(targetAccount.gotosocialAccountId)}/statuses`;
+      statuses = await client.v1.accounts
+        .$select(targetAccount.pleromaAccountId)
+        .statuses.list({
+          maxId: q?.cursor,
+          limit,
+        });
+    } else {
+      statuses = await client.v1.timelines.home.list({
+        maxId: q?.cursor,
+        limit,
+      });
     }
 
-    const statuses = await this.gtsClient.request<GtsStatus[]>(path, {
-      token,
-      query: {
-        max_id: q?.cursor,
-        limit,
-      },
-    });
-
-    const items = await this.hydrateGtsStatuses(statuses ?? []);
+    const items = await this.hydratePleromaStatuses(statuses ?? []);
     return {
       items,
       nextCursor:
@@ -503,7 +483,7 @@ export class SocialService {
       };
     }
 
-    // 2. Upload any Storage AssetMetadata objects to GoToSocial
+    // 2. Upload any Storage AssetMetadata objects to Pleroma
     const mediaIds: string[] = [];
     if (input.mediaAssetIds && input.mediaAssetIds.length > 0) {
       const assets = await this.assetRepo.find({
@@ -511,7 +491,7 @@ export class SocialService {
       });
       for (const asset of assets) {
         const buffer = await this.storageService.getObjectBuffer(asset.assetKey);
-        const uploaded = await this.gtsClient.uploadMediaBuffer({
+        const uploaded = await this.pleromaClient.uploadMediaBuffer({
           token,
           buffer,
           filename: asset.filename || `${asset.id}.bin`,
@@ -521,20 +501,19 @@ export class SocialService {
       }
     }
 
+    // 3. Map SuperApp visibility ('followers' -> Mastodon/Pleroma 'private')
+    const visibility: mastodon.v1.StatusVisibility =
+      input.visibility === 'followers'
+        ? 'private'
+        : input.visibility === 'direct'
+          ? 'direct'
+          : 'public';
 
-    // 3. Map SuperApp visibility ('followers' -> Mastodon 'private')
-    const gtsVisibility =
-      input.visibility === 'followers' ? 'private' : input.visibility;
-
-    const status = await this.gtsClient.request<GtsStatus>('/api/v1/statuses', {
-      method: 'POST',
-      token,
-      body: {
-        status: input.content,
-        visibility: gtsVisibility,
-        in_reply_to_id: input.inReplyToId,
-        media_ids: mediaIds.length > 0 ? mediaIds : undefined,
-      },
+    const status = await this.pleromaClient.client(token).v1.statuses.create({
+      status: input.content,
+      visibility,
+      inReplyToId: input.inReplyToId,
+      mediaIds: mediaIds.length > 0 ? mediaIds : undefined,
     });
 
     const hashtags = (status.tags ?? []).map((t) => t.name.toLowerCase());
@@ -542,7 +521,7 @@ export class SocialService {
     // 4. Persist metadata & emit social.post.created for FalkorDB + trending tags
     const savedMeta = await this.dataSource.transaction(async (manager) => {
       const meta = manager.create(SocialPostMeta, {
-        gotosocialStatusId: status.id,
+        pleromaStatusId: status.id,
         authorUserId: actorUserId,
         taggedSellerId: productSnapshot?.sellerId ?? null,
         taggedProductId: productSnapshot?.productId ?? null,
@@ -570,23 +549,19 @@ export class SocialService {
       return persisted;
     });
 
-    const [hydrated] = await this.hydrateGtsStatuses([status], [savedMeta]);
+    const [hydrated] = await this.hydratePleromaStatuses([status], [savedMeta]);
     return hydrated;
   }
-
   async getPostThread(actorUserId: string, postId: string): Promise<PostThread> {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
+    const statusSelector = this.pleromaClient
+      .client(token)
+      .v1.statuses.$select(postId);
 
     const [status, context] = await Promise.all([
-      this.gtsClient.request<GtsStatus>(
-        `/api/v1/statuses/${encodeURIComponent(postId)}`,
-        { token },
-      ),
-      this.gtsClient.request<GtsStatusContext>(
-        `/api/v1/statuses/${encodeURIComponent(postId)}/context`,
-        { token },
-      ),
+      statusSelector.fetch(),
+      statusSelector.context.fetch(),
     ]);
 
     const allStatuses = [
@@ -594,7 +569,7 @@ export class SocialService {
       ...(context.ancestors ?? []),
       ...(context.descendants ?? []),
     ];
-    const hydratedAll = await this.hydrateGtsStatuses(allStatuses);
+    const hydratedAll = await this.hydratePleromaStatuses(allStatuses);
     const byId = new Map(hydratedAll.map((p) => [p.id, p]));
 
     return {
@@ -612,24 +587,23 @@ export class SocialService {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
 
-    await this.gtsClient.request(
-      `/api/v1/statuses/${encodeURIComponent(postId)}`,
-      { method: 'DELETE', token },
-    );
+    await this.pleromaClient
+      .client(token)
+      .v1.statuses.$select(postId)
+      .remove();
 
-    await this.postMetaRepo.delete({ gotosocialStatusId: postId });
+    await this.postMetaRepo.delete({ pleromaStatusId: postId });
   }
-
   async likePost(actorUserId: string, postId: string): Promise<Post> {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
 
-    const status = await this.gtsClient.request<GtsStatus>(
-      `/api/v1/statuses/${encodeURIComponent(postId)}/favourite`,
-      { method: 'POST', token },
-    );
+    const status = await this.pleromaClient
+      .client(token)
+      .v1.statuses.$select(postId)
+      .favourite();
 
-    const [post] = await this.hydrateGtsStatuses([status]);
+    const [post] = await this.hydratePleromaStatuses([status]);
     return post;
   }
 
@@ -637,12 +611,12 @@ export class SocialService {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
 
-    const status = await this.gtsClient.request<GtsStatus>(
-      `/api/v1/statuses/${encodeURIComponent(postId)}/unfavourite`,
-      { method: 'POST', token },
-    );
+    const status = await this.pleromaClient
+      .client(token)
+      .v1.statuses.$select(postId)
+      .unfavourite();
 
-    const [post] = await this.hydrateGtsStatuses([status]);
+    const [post] = await this.hydratePleromaStatuses([status]);
     return post;
   }
 
@@ -650,12 +624,12 @@ export class SocialService {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
 
-    const status = await this.gtsClient.request<GtsStatus>(
-      `/api/v1/statuses/${encodeURIComponent(postId)}/reblog`,
-      { method: 'POST', token },
-    );
+    const status = await this.pleromaClient
+      .client(token)
+      .v1.statuses.$select(postId)
+      .reblog();
 
-    const [post] = await this.hydrateGtsStatuses([status]);
+    const [post] = await this.hydratePleromaStatuses([status]);
     return post;
   }
 
@@ -663,12 +637,12 @@ export class SocialService {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
 
-    const status = await this.gtsClient.request<GtsStatus>(
-      `/api/v1/statuses/${encodeURIComponent(postId)}/unreblog`,
-      { method: 'POST', token },
-    );
+    const status = await this.pleromaClient
+      .client(token)
+      .v1.statuses.$select(postId)
+      .unreblog();
 
-    const [post] = await this.hydrateGtsStatuses([status]);
+    const [post] = await this.hydratePleromaStatuses([status]);
     return post;
   }
 
@@ -676,12 +650,12 @@ export class SocialService {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
 
-    const status = await this.gtsClient.request<GtsStatus>(
-      `/api/v1/statuses/${encodeURIComponent(postId)}/bookmark`,
-      { method: 'POST', token },
-    );
+    const status = await this.pleromaClient
+      .client(token)
+      .v1.statuses.$select(postId)
+      .bookmark();
 
-    const [post] = await this.hydrateGtsStatuses([status]);
+    const [post] = await this.hydratePleromaStatuses([status]);
     return post;
   }
 
@@ -689,12 +663,12 @@ export class SocialService {
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
 
-    const status = await this.gtsClient.request<GtsStatus>(
-      `/api/v1/statuses/${encodeURIComponent(postId)}/unbookmark`,
-      { method: 'POST', token },
-    );
+    const status = await this.pleromaClient
+      .client(token)
+      .v1.statuses.$select(postId)
+      .unbookmark();
 
-    const [post] = await this.hydrateGtsStatuses([status]);
+    const [post] = await this.hydratePleromaStatuses([status]);
     return post;
   }
 
@@ -703,15 +677,14 @@ export class SocialService {
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
     const limit = Math.min(q?.limit ?? 20, 40);
 
-    const statuses = await this.gtsClient.request<GtsStatus[]>(
-      '/api/v1/bookmarks',
-      {
-        token,
-        query: { max_id: q?.cursor, limit },
-      },
-    );
+    const statuses = await this.pleromaClient
+      .client(token)
+      .v1.bookmarks.list({
+        maxId: q?.cursor,
+        limit,
+      });
 
-    const items = await this.hydrateGtsStatuses(statuses ?? []);
+    const items = await this.hydratePleromaStatuses(statuses ?? []);
     return {
       items,
       nextCursor:
@@ -721,7 +694,6 @@ export class SocialService {
       hasMore: (statuses?.length ?? 0) === limit,
     };
   }
-
   // ==========================================================================
   // DISCOVERY & SEARCH
   // ==========================================================================
@@ -740,22 +712,20 @@ export class SocialService {
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
     const limit = Math.min(q?.limit ?? 20, 40);
 
-    const gtsAccounts = await this.gtsClient.request<GtsAccount[]>(
-      '/api/v1/accounts/search',
-      {
-        token,
-        query: { q: query, limit },
-      },
-    );
+    const pleromaAccounts = await this.pleromaClient
+      .client(token)
+      .v1.accounts.search.list({
+        q: query,
+        limit,
+      });
 
-    const items = await this.hydrateGtsAccounts(gtsAccounts ?? []);
+    const items = await this.hydratePleromaAccounts(pleromaAccounts ?? []);
     return {
       items,
       nextCursor: null,
       hasMore: false,
     };
   }
-
   // ==========================================================================
   // PRIVATE HYDRATION & ACCOUNT HELPERS
   // ==========================================================================
@@ -798,17 +768,17 @@ export class SocialService {
     return this.encryptionService.decryptPii(encrypted);
   }
 
-  private async hydrateGtsAccounts(
-    gtsAccounts: GtsAccount[],
+  private async hydratePleromaAccounts(
+    pleromaAccounts: mastodon.v1.Account[],
   ): Promise<SocialProfile[]> {
-    if (gtsAccounts.length === 0) return [];
-    const gtsIds = gtsAccounts.map((a) => a.id);
+    if (pleromaAccounts.length === 0) return [];
+    const pleromaIds = pleromaAccounts.map((a) => a.id);
 
     const localAccounts = await this.accountRepo.find({
-      where: { gotosocialAccountId: In(gtsIds) },
+      where: { pleromaAccountId: In(pleromaIds) },
     });
-    const byGtsId = new Map(
-      localAccounts.map((a) => [a.gotosocialAccountId, a]),
+    const byPleromaId = new Map(
+      localAccounts.map((a) => [a.pleromaAccountId, a]),
     );
 
     const userIds = localAccounts.map((a) => a.userId);
@@ -821,14 +791,14 @@ export class SocialService {
     const sellerByUserId = new Map(sellers.map((s) => [s.userId, s]));
 
     const results: SocialProfile[] = [];
-    for (const gtsAcc of gtsAccounts) {
-      const local = byGtsId.get(gtsAcc.id);
+    for (const pleromaAcc of pleromaAccounts) {
+      const local = byPleromaId.get(pleromaAcc.id);
       if (!local) continue;
       results.push(
         this.toProfileDto({
           userId: local.userId,
           account: local,
-          gtsAcc,
+          pleromaAcc,
           relationship: null,
           seller: sellerByUserId.get(local.userId) ?? null,
         }),
@@ -837,34 +807,34 @@ export class SocialService {
     return results;
   }
 
-  private async hydrateGtsStatuses(
-    statuses: GtsStatus[],
+  private async hydratePleromaStatuses(
+    statuses: mastodon.v1.Status[],
     preloadedMetas?: SocialPostMeta[],
   ): Promise<Post[]> {
     if (statuses.length === 0) return [];
 
     const effectiveStatuses = statuses.map((s) => s.reblog ?? s);
     const statusIds = effectiveStatuses.map((s) => s.id);
-    const authorGtsIds = [
+    const authorPleromaIds = [
       ...new Set(effectiveStatuses.map((s) => s.account.id)),
     ];
 
     const [localAccounts, metas] = await Promise.all([
       this.accountRepo.find({
-        where: { gotosocialAccountId: In(authorGtsIds) },
+        where: { pleromaAccountId: In(authorPleromaIds) },
       }),
       preloadedMetas
         ? Promise.resolve(preloadedMetas)
         : this.postMetaRepo.find({
-            where: { gotosocialStatusId: In(statusIds) },
+            where: { pleromaStatusId: In(statusIds) },
           }),
     ]);
 
-    const accountByGtsId = new Map(
-      localAccounts.map((a) => [a.gotosocialAccountId, a]),
+    const accountByPleromaId = new Map(
+      localAccounts.map((a) => [a.pleromaAccountId, a]),
     );
     const metaByStatusId = new Map(
-      metas.map((m) => [m.gotosocialStatusId, m]),
+      metas.map((m) => [m.pleromaStatusId, m]),
     );
 
     const userIds = localAccounts.map((a) => a.userId);
@@ -879,7 +849,7 @@ export class SocialService {
     const results: Post[] = [];
     for (const raw of statuses) {
       const target = raw.reblog ?? raw;
-      const localAuthor = accountByGtsId.get(target.account.id);
+      const localAuthor = accountByPleromaId.get(target.account.id);
       if (!localAuthor) continue;
 
       const meta = metaByStatusId.get(target.id);
@@ -895,31 +865,34 @@ export class SocialService {
         author: {
           userId: localAuthor.userId,
           handle: localAuthor.handle,
-          displayName: target.account.display_name || localAuthor.handle,
+          displayName: target.account.displayName || localAuthor.handle,
           avatarUrl: target.account.avatar || null,
           isSeller: sellerUserIds.has(localAuthor.userId),
         },
         content: target.content,
         visibility,
-        inReplyToId: target.in_reply_to_id ?? null,
-        media: (target.media_attachments ?? []).map((m) => ({
+        inReplyToId: target.inReplyToId ?? null,
+        media: (target.mediaAttachments ?? []).map((m) => ({
           id: m.id,
-          type: m.type,
-          url: m.url,
-          previewUrl: m.preview_url ?? null,
+          type:
+            m.type === 'image' || m.type === 'video' || m.type === 'audio'
+              ? m.type
+              : 'image',
+          url: m.url ?? '',
+          previewUrl: m.previewUrl ?? null,
           altText: m.description ?? null,
         })),
         taggedProduct:
           (meta?.taggedProductSnapshot as unknown as TaggedProductSummary) ??
           null,
         hashtags: (target.tags ?? []).map((t) => t.name.toLowerCase()),
-        likesCount: target.favourites_count ?? 0,
-        repostsCount: target.reblogs_count ?? 0,
-        repliesCount: target.replies_count ?? 0,
+        likesCount: target.favouritesCount ?? 0,
+        repostsCount: target.reblogsCount ?? 0,
+        repliesCount: target.repliesCount ?? 0,
         isLiked: Boolean(target.favourited),
         isReposted: Boolean(target.reblogged),
         isBookmarked: Boolean(target.bookmarked),
-        createdAt: target.created_at,
+        createdAt: target.createdAt,
       });
     }
 
@@ -929,22 +902,22 @@ export class SocialService {
   private toProfileDto(params: {
     userId: string;
     account: SocialAccount;
-    gtsAcc: GtsAccount;
-    relationship: GtsRelationship | null;
+    pleromaAcc: mastodon.v1.Account;
+    relationship: mastodon.v1.Relationship | null;
     seller: Seller | null;
   }): SocialProfile {
     return {
       userId: params.userId,
       handle: params.account.handle,
-      displayName: params.gtsAcc.display_name || params.account.handle,
-      bio: params.gtsAcc.note || null,
-      avatarUrl: params.gtsAcc.avatar || null,
-      headerUrl: params.gtsAcc.header || null,
-      followersCount: params.gtsAcc.followers_count ?? 0,
-      followingCount: params.gtsAcc.following_count ?? 0,
-      postsCount: params.gtsAcc.statuses_count ?? 0,
+      displayName: params.pleromaAcc.displayName || params.account.handle,
+      bio: params.pleromaAcc.note || null,
+      avatarUrl: params.pleromaAcc.avatar || null,
+      headerUrl: params.pleromaAcc.header || null,
+      followersCount: params.pleromaAcc.followersCount ?? 0,
+      followingCount: params.pleromaAcc.followingCount ?? 0,
+      postsCount: params.pleromaAcc.statusesCount ?? 0,
       isFollowing: Boolean(params.relationship?.following),
-      isFollowedBy: Boolean(params.relationship?.followed_by),
+      isFollowedBy: Boolean(params.relationship?.followedBy),
       isBlocked: Boolean(params.relationship?.blocking),
       isSeller: Boolean(params.seller),
       sellerId: params.seller?.id ?? null,

@@ -15,7 +15,7 @@ import {
 import { EncryptionService } from '../../core/encryption.service';
 import { EventBusService } from '../../core/event-bus.service';
 import { GraphService } from '../../core/graph.service';
-import { GotosocialClient } from './gotosocial.client';
+import { PleromaClient } from './pleroma.client';
 
 @Injectable()
 export class SocialProvisioningService implements OnModuleInit {
@@ -24,7 +24,7 @@ export class SocialProvisioningService implements OnModuleInit {
   constructor(
     private readonly dataSource: DataSource,
     private readonly eventBus: EventBusService,
-    private readonly gtsClient: GotosocialClient,
+    private readonly pleromaClient: PleromaClient,
     private readonly encryptionService: EncryptionService,
     private readonly graphService: GraphService,
     @InjectRepository(SocialAccount)
@@ -66,7 +66,7 @@ export class SocialProvisioningService implements OnModuleInit {
     const resolvedDisplayName = displayName?.trim() || handle;
 
     const { accountId, accessToken } =
-      await this.gtsClient.provisionUserAccount({
+      await this.pleromaClient.provisionUserAccount({
         handle,
         email,
         displayName: resolvedDisplayName,
@@ -77,7 +77,7 @@ export class SocialProvisioningService implements OnModuleInit {
     await this.dataSource.transaction(async (manager) => {
       const account = manager.create(SocialAccount, {
         userId,
-        gotosocialAccountId: accountId,
+        pleromaAccountId: accountId,
         handle,
         accessTokenEncrypted: encryptedToken,
         status: SocialAccountStatus.ACTIVE,
@@ -90,7 +90,7 @@ export class SocialProvisioningService implements OnModuleInit {
         .into(UserExternalAccount)
         .values({
           userId,
-          service: DownstreamService.GOTOSOCIAL,
+          service: DownstreamService.PLEROMA,
           externalId: accountId,
           status: 'active',
         })
@@ -99,7 +99,7 @@ export class SocialProvisioningService implements OnModuleInit {
 
       await manager.update(
         UserProvisioning,
-        { userId, service: DownstreamService.GOTOSOCIAL },
+        { userId, service: DownstreamService.PLEROMA },
         { state: ProvisioningStepState.SUCCEEDED, lastError: null },
       );
 
@@ -125,7 +125,7 @@ export class SocialProvisioningService implements OnModuleInit {
       .catch(() => undefined);
 
     this.logger.log(
-      `Provisioned GoToSocial account [@${handle} / ${accountId}] for user [${userId}]`,
+      `Provisioned Pleroma account [@${handle} / ${accountId}] for user [${userId}]`,
     );
   }
 

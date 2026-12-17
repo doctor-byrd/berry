@@ -14,11 +14,11 @@ import { StorageModule } from '../../storage/storage.module';
 import { SocialController } from './social.controller';
 import { DomainIdentityModule } from '../identity/identity.module';
 import { DomainCommerceModule } from '../commerce/commerce.module';
-import { GotosocialClient } from './gotosocial.client';
 import { SocialProvisioningService } from './social-provisioning.service';
 import { SocialGraphService } from './social-graph.service';
 import { SocialService } from './social.service';
 import { DomainMiniappsModule } from '../miniapps/miniapps.module';
+import { PleromaClient } from './pleroma.client';
 
 @Module({
   imports: [
@@ -39,7 +39,7 @@ import { DomainMiniappsModule } from '../miniapps/miniapps.module';
   ],
   controllers: [SocialController],
   providers: [
-    GotosocialClient,
+    PleromaClient,
     SocialProvisioningService,
     SocialGraphService,
     SocialService,

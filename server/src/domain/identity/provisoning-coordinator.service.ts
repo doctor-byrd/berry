@@ -27,7 +27,7 @@ const CORE_PROVISIONED_SERVICES: DownstreamService[] = [
   DownstreamService.VENDURE,
   DownstreamService.EJABBERD,
   DownstreamService.LIVEKIT,
-  DownstreamService.GOTOSOCIAL,
+  DownstreamService.PLEROMA,
 ];
 
 @Injectable()
@@ -180,7 +180,7 @@ export class ProvisioningCoordinatorService implements OnModuleInit {
       features: {
         finance: mapFeature([DownstreamService.BLNK, DownstreamService.FIREFLY]),
         commerce: mapFeature([DownstreamService.VENDURE]),
-        social: mapFeature([DownstreamService.GOTOSOCIAL, DownstreamService.FALKORDB]),
+        social: mapFeature([DownstreamService.PLEROMA, DownstreamService.FALKORDB]),
         communications: mapFeature([DownstreamService.EJABBERD, DownstreamService.LIVEKIT]),
       },
     };

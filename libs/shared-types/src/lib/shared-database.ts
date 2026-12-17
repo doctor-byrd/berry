@@ -814,20 +814,20 @@ export class CommerceDispute extends BaseEntity {
 @Entity({ name: 'social_accounts' })
 @Index('uq_social_accounts_user_id', ['userId'], { unique: true })
 @Index('uq_social_accounts_handle', ['handle'], { unique: true })
-@Index('uq_social_accounts_gts_id', ['gotosocialAccountId'], { unique: true })
+@Index('uq_social_accounts_pleroma_id', ['pleromaAccountId'], { unique: true })
 export class SocialAccount extends BaseEntity {
   @Column({ name: 'user_id', type: 'uuid' })
   userId!: string;
 
-  /** GoToSocial internal ULID account identifier */
-  @Column({ name: 'gotosocial_account_id', type: 'varchar', length: 80 })
-  gotosocialAccountId!: string;
+  /** Pleroma internal account identifier */
+  @Column({ name: 'pleroma_account_id', type: 'varchar', length: 80 })
+  pleromaAccountId!: string;
 
   /** Unique lowercase handle without leading '@' (e.g. "alice_92") */
   @Column({ name: 'handle', type: 'varchar', length: 64 })
   handle!: string;
 
-  /** AES-256-GCM encrypted GoToSocial user OAuth bearer token */
+  /** AES-256-GCM encrypted Pleroma user OAuth bearer token */
   @Column({ name: 'access_token_encrypted', type: 'text' })
   accessTokenEncrypted!: string;
 
@@ -841,11 +841,11 @@ export class SocialAccount extends BaseEntity {
 }
 
 @Entity({ name: 'social_post_meta' })
-@Index('uq_social_post_meta_status_id', ['gotosocialStatusId'], { unique: true })
+@Index('uq_social_post_meta_status_id', ['pleromaStatusId'], { unique: true })
 @Index('idx_social_post_meta_author', ['authorUserId', 'createdAt'])
 export class SocialPostMeta extends BaseEntity {
-  @Column({ name: 'gotosocial_status_id', type: 'varchar', length: 80 })
-  gotosocialStatusId!: string;
+  @Column({ name: 'pleroma_status_id', type: 'varchar', length: 80 })
+  pleromaStatusId!: string;
 
   @Column({ name: 'author_user_id', type: 'uuid' })
   authorUserId!: string;

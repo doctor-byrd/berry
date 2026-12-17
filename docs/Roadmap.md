@@ -20,7 +20,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 3. Identity Domain	DomainIdentityModule (/v1/identity/*)	100% Done	Authentik PKCE + auto-provisioned HMAC webhooks, JWT + refresh token rotation, ProvisioningCoordinatorService, FalkorDB user node projector.
 4. Finance Domain	DomainFinanceModule (/v1/finance/*)	100% Done	Blnk double-entry ledger + FireFly III custody, auto wallet/address provisioning, P2P transfers, QR payment intents, KYC velocity limits, FireFly webhooks, hourly reconciliation & expiry workers.
 5. Commerce Domain	DomainCommerceModule (/v1/commerce/*)	100% Done	@urql/core Vendure Admin/Shop clients, seller channel provisioning, multi-vendor seller-grouped cart, Finance escrow checkout (checkoutGroupId), D+1 payout release worker.
-6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	GoToSocial REST client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
+6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	Pleroma Mastodon client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
 7. Communications Domain	DomainCommunicationsModule (/v1/comm/*)	100% Done	ejabberd HTTP API + LiveKit token minter, auto XMPP/LiveKit provisioning, DMs & group rooms, NATS receipt projectors (payment_receipt, order_placed, order_shipped, dispute_opened).
 8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	100% Done	BFF: MinIO `.zip` bundle hosting, `fflate` static validator worker, Ed25519 manifest signing, consent grants, `MiniappScopesGuard` + `@RequireScopes(...)` wired across all 5 domains. Mobile: `bundle-manager.ts`, `bridge-script.ts`, `bridge-handler.ts`, `MiniAppWebViewHost`, `MiniAppConsentSheet`, `MiniAppPaymentSheet`, Mini App Store (`miniapps/index.tsx`), Runtime (`miniapps/[appId].tsx`), and Developer Portal (`miniapps/developer.tsx`).
 9. Mobile App (apps/mobile/)	Expo SDK 56 + expo-router + NativeWind v4 + gluestack-ui + `@tanstack/react-query`	99% Done (Live & Bundling)	All 22 routes across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + platform-split LiveKit Calls (`[callId].native.tsx` + `[callId].tsx`), Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps complete and rendering live with NativeWind v4 + environment-derived CORS. Remaining: Signed-in E2E smoke testing.
@@ -55,7 +55,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
    - Implement `WebhooksController` (`POST /v1/identity/webhooks/authentik` with HMAC verification + `WebhookInbox` idempotency).
    - Update `JwtStrategy` (`passport-jwt`) to validate Nest-signed JWTs and attach `{ userId, sid, role, kycTier }` to `req.user`.
 3. **Provisioning Coordinator & First Provisioners (`ProvisioningCoordinatorService`):**
-   - Subscribe to `identity.user.created` (`cg-identity-provisioning`) and fan out BullMQ jobs (`IdentityJobActions.PROVISION_USER_SERVICE`) for `vendure`, `blnk`, `firefly`, `gotosocial`, `ejabberd`, `livekit`, and `falkordb`.
+   - Subscribe to `identity.user.created` (`cg-identity-provisioning`) and fan out BullMQ jobs (`IdentityJobActions.PROVISION_USER_SERVICE`) for `vendure`, `blnk`, `firefly`, `pleroma`, `ejabberd`, `livekit`, and `falkordb`.
    - Ship the **FalkorDB** (`MERGE (u:User {id: $userId})`) and **Vendure** provisioners first to verify end-to-end saga tracking (`GET /v1/identity/me/provisioning`).
 4. **Expo Mobile Vertical Slice (`apps/mobile/`):**
    - Wire `expo-auth-session` + `expo-secure-store` + `@superapp/sdk` (`client.identity.*`) + `@tanstack/react-query` login flow and provisioning status gate.
@@ -115,15 +115,15 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 
 ---
 
-## Phase 5: Social Domain (Private GoToSocial + FalkorDB Discovery)
+## Phase 5: Social Domain (Private Pleroma + FalkorDB Discovery)
 
 **Goal:** Launch a private, non-federated social network with timelines, MinIO media attachments, and FalkorDB graph recommendations.
 
 1. **Database Entities & Provisioner (`server/src/domain/social/`):**
    - Create `SocialIdentity` (`userId`, `gtsActorId`, `gtsUsername`) and `CommerceSocialLink` (linking seller posts to Commerce products).
-   - Register GoToSocial provisioner (`cg-social-provisioner`) on `identity.user.created` alongside an automated CI check verifying `GTS_FEDERATION_ALLOWED_DOMAINS=""`.
+   - Register Pleroma provisioner (`cg-social-provisioner`) on `identity.user.created` alongside an automated CI check verifying `GTS_FEDERATION_ALLOWED_DOMAINS=""`.
 2. **BFF Proxy & Graph Projection (`/v1/social`):**
-   - Wrap GoToSocial `/api/v2/*` (via `masto` / `axios` using system admin token + strict caller-actor ownership guard): `GET /profile/:handle`, `POST /posts`, `GET /timelines/home|local|hashtag/:tag` (Valkey-cached), `POST/DELETE /follows/:handle`, and `POST /media` (reusing `StorageModule` MinIO).
+   - Wrap Pleroma `/api/v2/*` (via `masto` / `axios` using system admin token + strict caller-actor ownership guard): `GET /profile/:handle`, `POST /posts`, `GET /timelines/home|local|hashtag/:tag` (Valkey-cached), `POST/DELETE /follows/:handle`, and `POST /media` (reusing `StorageModule` MinIO).
    - Project `social.follow.changed` into **FalkorDB** (`(u1)-[:FOLLOWS]->(u2)`) for creator/seller discovery and update Valkey sorted sets for real-time trending hashtags.
 3. **Expo Mobile Vertical Slice:**
    - Social feed (`@shopify/flash-list`), post composer with MinIO image upload, profile screens, and "Who to Follow" discovery powered by FalkorDB.

@@ -476,8 +476,8 @@ Enable Sign up
    - Click **Create**.
 
    - Go to **Flows & Stages → Stages**.
-    - Click Edit on default-source-enrollment-write.
-    - Change User type from External to Internal (and confirm Create users as active is checked).
+    - Click Edit on `default-source-enrollment-write`.
+    - Change User type from External to Internal (and confirm Create users as inactive is not checked).
     - Click Update.
 
 1. **Create the Prompt Fields (`Flows & Stages → Prompts → Create`)**
@@ -525,14 +525,14 @@ Enable Sign up
    - Ensure your mobile and web callback URIs are listed under **Redirect URIs/Origins (RegEx)** (e.g., `mobile://auth/callback`, `http://localhost:8081/auth/callback`, `http://localhost:3000/auth/callback`).
 
 4. **Bind Built-in Default Stages**
-   - Open **`app-enrollment` → Stage Bindings** and click **Bind existing stage** for each of the following in order:
+   - Open `Flows & Stages → Flows` **`app-enrollment` → Stage Bindings** and click **Bind existing stage** for each of the following in order:
      - **Order `10`:** `default-source-enrollment-prompt`
      - **Order `20`:** `default-source-enrollment-write`
      - **Order `30`:** `default-source-enrollment-login`
 
 5. **Link to the Default Login Stage**
    - Go to **Flows & Stages → Stages** and click **Edit** on **`default-authentication-identification`**.
-   - Scroll down to the **Enrollment flow** dropdown and select **`app-enrollment`**.
+   - Scroll down to the **Flow Settings → Enrollment flow** dropdown and select **`app-enrollment`**.
    - Click **Update**.
 
 
@@ -627,47 +627,24 @@ kubectl exec -it deployment/communication-messaging -- ejabberdctl oauth_issue_t
 
 ### Social
 
-We are using GoToSocial, a headless ActivityPub server based on Mastodon.
+We are using **Pleroma**, an ActivityPub server compatible with the Mastodon Client API and `masto.js`.
 
-- **API & Dashboard Endpoint:** `http://localhost:8081`
+- **API & Web Endpoint:** `http://localhost:8081`
+- **Database:** `pleroma_db` (hosted on `supabase-db`)
 - **Default Admin Credentials:**
   - **Email:** `dev@email.com`
   - **Username:** `dev_admin`
   - **Password:** `Dev_Passw0rd!`
 
-#### 1. Create & Promote the Default Admin User
-Create, confirm, and promote the `dev_admin` account via the CLI:
-
+Create and promote `dev_admin` via the Pleroma CLI:
 ```sh
-# 1. Create the account
-kubectl exec deploy/social-api -- /gotosocial/gotosocial admin account create --username dev_admin --email dev@email.com --password 'Dev_Passw0rd!'
-
-# 2. Promote to admin
-kubectl exec deploy/social-api -- /gotosocial/gotosocial admin account promote --username dev_admin
+# Create the admin account
+kubectl exec deploy/social-api -- su-exec pleroma mix pleroma.user new dev_admin dev@email.com --password 'Dev_Passw0rd!' --admin --assume-yes
 ```
 
-#### 2. Generate the BFF Admin OAuth Access Token
-You will need to capture the following in order to generate the BFF Access Token:
- - Client ID: 
- - Client Secret: 
- - Auth Code: 
-
-1. Open `http://localhost:8081/settings` in your browser and sign in.
-2. In the left sidebar, click **Applications**, then click **New Application**.
-3. Fill in the application details:
-   - **Application Name:** `BFF Admin`
-   - **Scopes:** `read`, `write`, `admin`
-4. Click **Create**.
-5. On the **Application Details** page copy the `client_id` and `client_secret`
-6. Navigate to the browser using this link, replace with your actual values:
-    ```
-    http://localhost:8081/oauth/authorize?client_id=<client_id>&redirect_uri=urn:ietf:wg:oauth:2.0:oob&response_type=code&scope=read+write+admin
-    ```
-    Be sure to copy the authorization code
-7. Get token and save the token value to env `GOTOSOCIAL_ADMIN_TOKEN`:
-    ```sh
-    curl -X POST http://localhost:8081/oauth/token -H "Content-Type: application/json" -d '{"redirect_uri":"urn:ietf:wg:oauth:2.0:oob","client_id":"<client_id>","client_secret":"<client_secret>","grant_type":"authorization_code","code":"<auth_code>"}'
-    ```
+#### 3. BFF OAuth & User Provisioning
+- The BFF automatically registers its OAuth application (`POST /api/v1/apps`) and caches `client_id` / `client_secret`.
+- New user signups are provisioned deterministically via `POST /api/v1/accounts` using an app `client_credentials` token, returning an immediately active user `access_token` used by the `masto` client.
 
 ### Using BFF Event Bus
 ```ts

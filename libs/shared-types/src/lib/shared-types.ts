@@ -21,7 +21,7 @@ export enum DownstreamService {
   VENDURE = 'vendure',
   BLNK = 'blnk',
   FIREFLY = 'firefly',
-  GOTOSOCIAL = 'gotosocial',
+  PLEROMA = 'pleroma',
   EJABBERD = 'ejabberd',
   LIVEKIT = 'livekit',
   FALKORDB = 'falkordb',
@@ -96,7 +96,7 @@ export enum CommunicationsJobActions {
  * Social domain background jobs (Social.md §3 & §6).
  */
 export enum SocialJobActions {
-  PURGE_DEACTIVATED_ACCOUNT = 'social-purge-deactivated-account', // Post-grace-period GoToSocial & FalkorDB cleanup
+  PURGE_DEACTIVATED_ACCOUNT = 'social-purge-deactivated-account', // Post-grace-period Pleroma & FalkorDB cleanup
 }
 
 /**

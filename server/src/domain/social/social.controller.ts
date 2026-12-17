@@ -28,7 +28,6 @@ import { MiniAppScopeSchema } from '@project/miniapp-sdk';
 import { MiniappScopesGuard, RequireScopes } from '../miniapps/miniapp-scopes.guard';
 import { AuthenticatedUser } from '@project/shared-types';
 import { CurrentUser, RequestWithId } from '../../bff';
-import { JwtAuthGuard } from '../identity/jwt-auth.guard';
 import { SocialService } from './social.service';
 
 @Controller('v1/social')

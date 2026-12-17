@@ -13,13 +13,13 @@ mobile app (TanStack Query) ──HTTP/WS──▶ Nest BFF ──▶ domain ada
 
 ## Domains & Downstream Mapping
 
-| Domain          | Lib                       | BFF Module                 | Downstream k8s services (infra/)                                   |
-|-----------------|---------------------------|----------------------------|--------------------------------------------------------------------|
-| Identity        | `@superapp/domain-identity`  | DomainIdentityModule       | identity-server, identity-worker, Authentik                        |
+| Domain          | Lib                       | BFF Module                    | Downstream k8s services (infra/)                                             |
+|-----------------|---------------------------|-------------------------------|------------------------------------------------------------------------------|
+| Identity        | `@superapp/domain-identity`  | DomainIdentityModule       | identity-server, identity-worker, Authentik                                  |
 | Finance         | `@superapp/domain-finance`   | DomainFinanceModule        | finance-ledger, finance-processor, finance-connector, FireFly/Besu, ethereum |
-| Commerce        | `@superapp/domain-commerce`  | DomainCommerceModule       | commerce-api, commerce-worker, Vendure, commerce-media             |
-| Social          | `@superapp/domain-social`    | DomainSocialModule         | social-api, GoToSocial, social-storage                             |
-| Communications  | `@superapp/domain-communications` | DomainCommunicationsModule | communication-messaging, communication-media, ejabberd, LiveKit |
+| Commerce        | `@superapp/domain-commerce`  | DomainCommerceModule       | commerce-api, commerce-worker, Vendure, commerce-media                       |
+| Social          | `@superapp/domain-social`    | DomainSocialModule         | social-api, Pleroma, social-storage                                          |
+| Communications  | `@superapp/domain-communications` | DomainCommunicationsModule | communication-messaging, communication-media, ejabberd, LiveKit         |
 
 Shared substrate (Supabase Postgres, Valkey, FalkorDB, NATS JetStream, MinIO) stays in
 `server/src/core` / `storage` / `adapters` — domains depend on it, never duplicate it.

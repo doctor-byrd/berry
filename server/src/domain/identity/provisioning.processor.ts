@@ -93,7 +93,7 @@ export class ProvisioningProcessor extends WorkerHost {
       case DownstreamService.VENDURE:
       case DownstreamService.EJABBERD:
       case DownstreamService.LIVEKIT:
-      case DownstreamService.GOTOSOCIAL:
+      case DownstreamService.PLEROMA:
         // Placeholder external ID until each domain's client adapter is wired
         return `pending:${data.service}:${data.userId}`;
     }

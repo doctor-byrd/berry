@@ -5,7 +5,7 @@ data:
     CREATE DATABASE vendure_db;
     CREATE DATABASE firefly_db;
     CREATE DATABASE blnk_db;
-    CREATE DATABASE gotosocial_db;
+    CREATE DATABASE pleroma_db;
     CREATE DATABASE ejabberd_db;
     CREATE ROLE supabase_admin WITH SUPERUSER LOGIN PASSWORD 'dev_password';
     CREATE EXTENSION IF NOT EXISTS hstore;

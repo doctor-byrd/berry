@@ -271,7 +271,7 @@ export class StorageService {
 
   /**
    * Downloads an object from S3 into a Node.js Buffer (used by domains
-   * that forward uploaded assets to downstream services like GoToSocial).
+   * that forward uploaded assets to downstream services like social-api).
    */
   async getObjectBuffer(assetKey: string): Promise<Buffer> {
     const command = new GetObjectCommand({

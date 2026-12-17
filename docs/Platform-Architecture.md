@@ -108,7 +108,7 @@ The NestJS BFF is currently a single point of failure for the mobile client. To 
 ## 4. Operational Risks & Mitigations
 
 ### 1. The Downstream Services Tax
-- **Risk**: Running 8 complex, stateful third-party services (Authentik, Blnk, FireFly, Vendure, GoToSocial, ejabberd, LiveKit) in k8s creates a massive DevOps burden for upgrades, backups, and debugging.
+- **Risk**: Running 8 complex, stateful third-party services (Authentik, Blnk, FireFly, Vendure, Pleroma, ejabberd, LiveKit) in k8s creates a massive DevOps burden for upgrades, backups, and debugging.
 - **Mitigation**: Invest heavily in standardized Helm charts, automated backup/restore testing, and centralized logging (OpenTelemetry). No service should be a "black box."
 
 ### 2. The UX of Eventual Consistency
@@ -138,7 +138,7 @@ The v1 architecture is designed to be pragmatic, but here are the triggers for w
 | **Valkey memory footprint grows** beyond single-node capacity. | Enable **Valkey Cluster** for horizontal keyspace sharding. |
 | **FalkorDB graph traversal latency** spikes under heavy read concurrency. | Scale **FalkorDB** vertically or add read replicas in Kubernetes. |
 | **Users demand self-custody** of their crypto assets. | Extend the `FinanceContract` to support non-custodial flows. |
-| **Product requires external network effects** for the social graph. | Flip the switch on **GoToSocial federation** (update k8s NetworkPolicy and GTS config). |
+| **Product requires external network effects** for the social graph. | Flip the switch on **Pleroma federation** (update k8s NetworkPolicy and GTS config). |
 | **Mini App ecosystem explodes** and bundle downloads become a bottleneck. | Move Mini App bundle storage from MinIO to a **dedicated global CDN**. |
 
 ---

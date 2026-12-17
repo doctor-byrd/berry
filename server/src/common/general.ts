@@ -193,7 +193,7 @@ const ENV_DERIVED_ORIGINS = [
       ? `${environment.STORAGE_ENDPOINT}:${environment.STORAGE_PORT}`
       : environment.STORAGE_ENDPOINT,
   ),
-  extractOrigin(environment.GOTOSOCIAL_URL),
+  extractOrigin(environment.PLEROMA_URL),
   extractOrigin(environment.VENDURE_SHOP_API_URL),
   ...(environment.CORS_ORIGINS
     ? environment.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)

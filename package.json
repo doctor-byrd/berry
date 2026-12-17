@@ -176,6 +176,7 @@
     "keyv": "^6.1.0",
     "livekit-client": "^2.23.0",
     "livekit-server-sdk": "^2.20.1",
+    "masto": "^8.0.1",
     "nativewind": "4.1.1",
     "nats": "^2.29.3",
     "needle-rs": "^0.3.1",

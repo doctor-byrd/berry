@@ -1,9 +1,6 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  annotations:
-    kompose.cmd: kompose convert
-    kompose.version: 1.38.0 (a8f5d1cbd)
   labels:
     io.kompose.service: social-api
   name: social-api
@@ -16,65 +13,78 @@ spec:
     type: Recreate
   template:
     metadata:
-      annotations:
-        kompose.cmd: kompose convert
-        kompose.version: 1.38.0 (a8f5d1cbd)
       labels:
         io.kompose.service: social-api
     spec:
-      containers:
-        - args:
-            - node
-            - /gotosocial/gotosocial
-            - server
-            - start
-          env:
-            - name: GTS_DB_ADDRESS
-              value: supabase-db
-            - name: GTS_DB_DATABASE
-              value: gotosocial_db
-            - name: GTS_DB_PASSWORD
-              value: dev_password
-            - name: GTS_DB_PORT
-              value: "5432"
-            - name: GTS_DB_TLS_MODE
-              value: disable
-            - name: GTS_DB_TYPE
-              value: postgres
-            - name: GTS_DB_USER
-              value: postgres
-            - name: GTS_HOST
-              value: "localhost:8081"
-            - name: GTS_PROTOCOL
-              value: "http"
-            - name: GTS_PORT
-              value: "8080"
-            - name: GTS_ACCOUNTS_REGISTRATION_OPEN
-              value: "true"
-            - name: GTS_ACCOUNTS_APPROVAL_REQUIRED
-              value: "false"
-            - name: GTS_REDIS_ADDRESS
-              value: redis:6379
-            - name: GTS_REDIS_ENABLED
-              value: "true"
-            - name: GTS_FEDERATION_ALLOWED_DOMAINS
-              value: ""
-            - name: GTS_REDIS_PASSWORD
-              value: dev_redis_password
-            - name: GTS_STORAGE_BACKEND
-              value: local
-            - name: GTS_STORAGE_LOCAL_BASE_PATH
-              value: /gotosocial/storage
-          image: superseriousbusiness/gotosocial:0.22.3
-          name: nx-social-api
-          ports:
-            - containerPort: 8080
-              protocol: TCP
+      initContainers:
+        - name: copy-pleroma-config
+          image: busybox:1.36
+          command: ['sh', '-c', 'cp /config-src/config.exs /data/config.exs && chmod 644 /data/config.exs']
           volumeMounts:
-            - mountPath: /gotosocial/storage
+            - mountPath: /config-src
+              name: pleroma-config
+            - mountPath: /data
+              name: social-storage
+      containers:
+        - name: nx-social-api
+          image: ghcr.io/explodingcamera/pleroma:stable
+          ports:
+            - containerPort: 4000
+              protocol: TCP
+          env:
+            - name: DOMAIN
+              value: "localhost"
+            - name: INSTANCE_NAME
+              value: "App Social"
+            - name: ADMIN_EMAIL
+              value: "dev@email.com"
+            - name: NOTIFY_EMAIL
+              value: "notify@email.com"
+            - name: DB_HOST
+              value: "supabase-db"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: "pleroma_db"
+            - name: DB_USER
+              value: "postgres"
+            - name: DB_PASS
+              value: "dev_password"
+          volumeMounts:
+            - mountPath: /data
               name: social-storage
       restartPolicy: Always
       volumes:
         - name: social-storage
           persistentVolumeClaim:
             claimName: social-storage
+        - name: pleroma-config
+          configMap:
+            name: pleroma-config
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pleroma-config
+data:
+  config.exs: |
+    import Config
+
+    config :pleroma, Pleroma.Web.Endpoint,
+      url: [host: "localhost", port: 8081, scheme: "http"],
+      http: [ip: {0, 0, 0, 0}, port: 4000]
+
+    config :pleroma, :instance,
+      name: "App Social",
+      registrations_open: true,
+      account_approval_required: false,
+      account_activation_required: false,
+      federating: false,
+      public: true,
+      limit: 5000
+
+    config :pleroma, Pleroma.Captcha,
+      enabled: false
+
+    config :pleroma, :database,
+      rum_enabled: false
