@@ -100,7 +100,7 @@ Authentik  Blnk/FireFly Vendure   Pleroma    ejabberd   LiveKit    MinIO +
 
 ## 4. Expo Mobile Client Architecture (`mobile/`)
 
-The client application (`mobile/`) is built with **Expo SDK 56**, **Expo Router**, **NativeWind (Tailwind CSS)**, **gluestack-ui**, and **TanStack Query**, targeting iOS, Android, and Web from a single codebase.
+The client application (`mobile/`) is built with **Expo SDK 56**, **Expo Router**, **NativeWind (Tailwind CSS)**, **Ant Design RN**, and **TanStack Query**, targeting iOS, Android, and Web from a single codebase.
 
 ### Client Layering & Key Subsystems
 *   **Strict Route Separation (`mobile/src/app/` vs. `components/` & `lib/`):** Only navigable screens and `_layout.tsx` files live inside `mobile/src/app/`. Reusable UI primitives, domain widgets, XMPP session state, and bundle verifiers live in `mobile/src/components/` and `mobile/src/lib/`.
