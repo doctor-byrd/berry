@@ -1,3 +1,5 @@
+import type { Theme } from '@ant-design/react-native/lib/style';
+
 export const platform_name = "Berry"
 
 export const colors = {
@@ -135,6 +137,38 @@ export const tw = {
     searchPill: 'bg-[#F5F6F8] rounded-full h-9 px-3.5 flex-row items-center',
   },
 } as const;
+
+/**
+ * Ant Design React Native Provider theme overrides mapped to design tokens.
+ */
+export const antTheme: Partial<Theme> = {
+  // Brand Indigo Scale
+  brand_primary: colors.brand[700],       // '#7214B8'
+  brand_primary_tap: colors.brand[900],   // '#560591'
+
+  // Status Colors
+  brand_success: colors.status.success,   // '#10B981'
+  brand_warning: colors.status.warning,   // '#F59E0B'
+  brand_error: colors.status.danger,      // '#EF4444'
+
+  // Neutral Surfaces & Borders
+  fill_base: colors.surface.primary,      // '#FFFFFF'
+  fill_body: colors.surface.secondary,    // '#F5F6F8'
+  fill_tap: colors.surface.tertiary,      // '#EBEDF0'
+  border_color_base: colors.border.hairline, // '#E5E7EB'
+
+  // Typography
+  color_text_base: colors.text.primary,         // '#111827'
+  color_text_caption: colors.text.secondary,    // '#6B7280'
+  color_text_placeholder: colors.text.muted,    // '#9CA3AF'
+  color_text_base_inverse: colors.text.inverse, // '#FFFFFF'
+
+  // Radii & Spacing
+  radius_sm: radius.sm,       // 6
+  radius_md: radius.lg,       // 12 (Buttons & Inputs)
+  radius_lg: radius['2xl'],   // 16 (Cards & Containers)
+  h_spacing_lg: spacing.screenX, // 16 (WingBlank lg)
+};
 
 export const design = {
   colors,
