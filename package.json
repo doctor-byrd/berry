@@ -78,6 +78,8 @@
     "webpack-dev-server": "^5.2.1"
   },
   "dependencies": {
+    "@ant-design/icons-react-native": "^2.3.2",
+    "@ant-design/react-native": "^5.5.2",
     "@aws-sdk/client-s3": "^3.1145.0",
     "@aws-sdk/s3-request-presigner": "^3.1145.0",
     "@babylonjs/core": "~9.38.1",
