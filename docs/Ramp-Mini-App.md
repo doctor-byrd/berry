@@ -198,7 +198,6 @@ export interface RampSettlementRequest {
   "allowedDomains": [
     "https://berry.app",
     "https://hyperswitch.io",
-    "https://hyperswitch.io"
   ]
 }
 ```
