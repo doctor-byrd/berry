@@ -150,7 +150,7 @@ export class BlnkClient implements OnModuleInit {
     const { Transactions } = this.blnk;
 
     const res = await Transactions.create({
-      amount: Number(params.amountMinor),
+      amount: Number(params.amountMinor) / this.defaultPrecision,
       precision: this.defaultPrecision,
       currency: params.currency ?? this.defaultCurrency,
       reference: params.reference,

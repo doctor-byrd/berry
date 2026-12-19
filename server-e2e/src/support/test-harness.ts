@@ -245,17 +245,25 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
         );
       }
 
-      // Wait briefly for Blnk's async ledger worker to commit the transaction
       const deadline = Date.now() + 5_000;
+      let loggedOnce = false;
       while (Date.now() < deadline) {
         const checkRes = await http.get('/v1/finance/wallet', {
           headers: { Authorization: `Bearer ${accessToken}` },
         });
+        if (!loggedOnce) {
+          loggedOnce = true;
+        }
+        if (checkRes.status !== 200) {
+          throw new Error(
+            `GET /v1/finance/wallet failed (${checkRes.status}): ${JSON.stringify(checkRes.data)}`,
+          );
+        }
         const avail = BigInt(checkRes.data?.balances?.[0]?.available ?? '0');
         if (avail >= opts.initialBalanceMinor) {
           break;
         }
-        await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 100));
       }
     }
 
