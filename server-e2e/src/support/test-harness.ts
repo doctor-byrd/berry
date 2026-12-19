@@ -1,4 +1,3 @@
-// server-e2e/src/support/test-harness.ts
 import * as dotenv from 'dotenv';
 import * as path from 'path';
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
@@ -232,6 +231,30 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
         throw new Error(
           `Failed to seed E2E balance (${seedRes.status}): ${JSON.stringify(seedRes.data)}`,
         );
+      }
+      // Wait briefly for Blnk's async ledger worker to commit the transaction
+      const deadline = Date.now() + 5_000;
+      while (Date.now() < deadline) {
+        const checkRes = await http.get('/v1/finance/wallet', {
+          headers: {
+            Authorization: `Bearer ${jwt.sign(
+              {
+                sub: user.id,
+                sid: randomUUID(),
+                role: user.role,
+                kycTier: user.kycTier,
+                scopes: ['*'],
+              },
+              jwtSecret,
+              { expiresIn: '5m' },
+            )}`,
+          },
+        });
+        const avail = BigInt(checkRes.data?.balances?.[0]?.available ?? '0');
+        if (avail >= opts.initialBalanceMinor) {
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 50));
       }
     }
 
