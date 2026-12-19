@@ -1,12 +1,9 @@
 import React from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
+import { Badge, Flex, Icon } from '@ant-design/react-native';
+import type { IconNames } from '@ant-design/react-native/lib/icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Box } from '../ui/box';
-import { HStack } from '../ui/hstack';
-import { VStack } from '../ui/vstack';
-import { Pressable } from '../ui/pressable';
-import { Text } from '../ui/text';
 import { colors, spacing } from '../../lib/design';
 
 type ExpoTabsTabBarProps = Parameters<
@@ -17,30 +14,25 @@ export type TabKey = 'index' | 'chats' | 'services' | 'profile';
 
 interface TabMeta {
   label: string;
-  activeIcon: keyof typeof Ionicons.glyphMap;
-  inactiveIcon: keyof typeof Ionicons.glyphMap;
+  icon: IconNames;
 }
 
 const TAB_CONFIG: Record<TabKey, TabMeta> = {
   index: {
     label: 'Home',
-    activeIcon: 'home',
-    inactiveIcon: 'home-outline',
+    icon: 'home',
   },
   chats: {
     label: 'Chats',
-    activeIcon: 'chatbubbles',
-    inactiveIcon: 'chatbubbles-outline',
+    icon: 'message',
   },
   services: {
     label: 'Services',
-    activeIcon: 'grid',
-    inactiveIcon: 'grid-outline',
+    icon: 'appstore',
   },
   profile: {
     label: 'Profile',
-    activeIcon: 'person',
-    inactiveIcon: 'person-outline',
+    icon: 'user',
   },
 };
 
@@ -56,14 +48,14 @@ export function BottomTabBar({
   const insets = useSafeAreaInsets();
 
   return (
-    <Box
+    <View
       style={{
         paddingBottom: Math.max(insets.bottom, 6),
         minHeight: spacing.tabBarHeight + insets.bottom,
       }}
       className="bg-[#FFFFFF] border-t border-[#E5E7EB] pt-1.5"
     >
-      <HStack className="items-center justify-around">
+      <Flex align="center" justify="around">
         {state.routes.map((route, index) => {
           const tabKey = route.name as TabKey;
           const meta = TAB_CONFIG[tabKey];
@@ -91,6 +83,9 @@ export function BottomTabBar({
           };
 
           const showUnreadBadge = tabKey === 'chats' && unreadChatCount > 0;
+          const iconColor = isFocused
+            ? colors.brand[700]
+            : colors.text.secondary;
 
           return (
             <Pressable
@@ -102,24 +97,36 @@ export function BottomTabBar({
               onLongPress={onLongPress}
               className="flex-1 items-center justify-center py-1 active:opacity-75"
             >
-              <VStack className="items-center justify-center relative">
-                <Box className="relative items-center justify-center w-8 h-7">
-                  <Ionicons
-                    name={isFocused ? meta.activeIcon : meta.inactiveIcon}
-                    size={23}
-                    color={
-                      isFocused ? colors.brand[700] : colors.text.secondary
-                    }
-                  />
+              <View className="items-center justify-center relative">
+                <View className="relative items-center justify-center w-8 h-7">
+                  <Icon name={meta.icon} size={22} color={iconColor} />
 
                   {showUnreadBadge ? (
-                    <Box className="absolute -top-1 -right-3 bg-[#EF4444] rounded-full min-w-[18px] h-[18px] px-1 items-center justify-center border border-[#FFFFFF]">
-                      <Text className="text-[10px] font-bold text-[#FFFFFF] leading-[12px]">
-                        {unreadChatCount > 99 ? '99+' : unreadChatCount}
-                      </Text>
-                    </Box>
+                    <View className="absolute -top-1 -right-3.5">
+                      <Badge
+                        text={unreadChatCount}
+                        overflowCount={99}
+                        styles={{
+                          textDom: {
+                            backgroundColor: colors.status.danger,
+                            minWidth: 18,
+                            height: 18,
+                            borderRadius: 9,
+                            paddingHorizontal: 4,
+                            borderWidth: 1,
+                            borderColor: colors.surface.primary,
+                          },
+                          text: {
+                            color: colors.text.inverse,
+                            fontSize: 10,
+                            fontWeight: '700',
+                            lineHeight: 12,
+                          },
+                        }}
+                      />
+                    </View>
                   ) : null}
-                </Box>
+                </View>
 
                 <Text
                   className={`text-[11px] mt-0.5 ${
@@ -130,11 +137,11 @@ export function BottomTabBar({
                 >
                   {meta.label}
                 </Text>
-              </VStack>
+              </View>
             </Pressable>
           );
         })}
-      </HStack>
-    </Box>
+      </Flex>
+    </View>
   );
 }

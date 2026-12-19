@@ -1,76 +1,94 @@
 import React from 'react';
-import { ActivityIndicator } from 'react-native';
+import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Box } from '../components/ui/box';
-import { VStack } from '../components/ui/vstack';
-import { Heading } from '../components/ui/heading';
-import { Text } from '../components/ui/text';
-import { Button, ButtonText } from '../components/ui/button';
+import { Button, Flex, Icon } from '@ant-design/react-native';
 import { useAuth } from '../components/auth/AuthContext';
-import { colors, platform_name, tw } from '../lib/design';
+import { colors, platform_name } from '../lib/design';
 
 export default function LoginScreen() {
   const { signIn, isSigningIn, authError } = useAuth();
 
   return (
     <SafeAreaView className="flex-1 bg-[#FFFFFF]">
-      <VStack className="flex-1 justify-between px-4 py-8">
-        <Box />
+      <View className="flex-1 w-full max-w-[440px] self-center justify-between px-4 py-8">
+        <View />
 
-        <VStack className="items-center">
-          <Box className="w-20 h-20 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-5 border border-[#D49EFC]">
+        <View className="items-center">
+          <View className="w-20 h-20 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-5 border border-[#D49EFC]">
             <Text className="text-[32px] font-bold text-[#7214B8]">
               {platform_name.charAt(0)}
             </Text>
-          </Box>
+          </View>
 
-          <Heading className="text-[24px] font-bold text-[#111827] text-center">
+          <Text className="text-[24px] font-bold text-[#111827] text-center tracking-[-0.4px]">
             Welcome to {platform_name}
-          </Heading>
+          </Text>
           <Text className="text-[15px] text-[#6B7280] text-center mt-2 px-4 leading-[21px]">
             Messages, instant wallet payments, marketplace shopping, and Mini
             Apps in one place.
           </Text>
-        </VStack>
+        </View>
 
-        <VStack className="gap-3">
+        <View className="gap-3">
           {authError ? (
-            <Box className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-3.5">
-              <Text className="text-[13px] text-[#EF4444] font-medium text-center">
+            <Flex
+              align="center"
+              justify="center"
+              className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-3 gap-2"
+            >
+              <Icon
+                name="exclamation-circle"
+                size={16}
+                color={colors.status.danger}
+              />
+              <Text className="text-[13px] text-[#EF4444] font-medium flex-1 text-center">
                 {authError}
               </Text>
-            </Box>
+            </Flex>
           ) : null}
 
           <Button
+            type="primary"
+            disabled={isSigningIn}
+            loading={isSigningIn}
             onPress={() => void signIn()}
-            isDisabled={isSigningIn}
-            className={tw.button.primary}
+            style={{
+              height: 48,
+              borderRadius: 12,
+              backgroundColor: colors.brand[700],
+              borderColor: colors.brand[700],
+            }}
           >
-            {isSigningIn ? (
-              <ActivityIndicator color={colors.text.inverse} />
-            ) : (
-              <ButtonText className={tw.button.primaryText}>
-                Continue with {platform_name} ID
-              </ButtonText>
-            )}
+            <Text className="text-[15px] font-semibold text-[#FFFFFF]">
+              {isSigningIn
+                ? 'Connecting...'
+                : `Continue with ${platform_name} ID`}
+            </Text>
           </Button>
 
           <Button
+            disabled={isSigningIn}
             onPress={() => void signIn({ screenHint: 'signup' })}
-            isDisabled={isSigningIn}
-            className={tw.button.secondary}
+            style={{
+              height: 48,
+              borderRadius: 12,
+              backgroundColor: colors.brand[50],
+              borderColor: colors.brand[50],
+            }}
           >
-            <ButtonText className={tw.button.secondaryText}>
+            <Text className="text-[15px] font-semibold text-[#560591]">
               Create an Account
-            </ButtonText>
+            </Text>
           </Button>
 
-          <Text className="text-[11px] text-[#9CA3AF] text-center mt-2">
-            Secured with OIDC PKCE & encrypted device storage
-          </Text>
-        </VStack>
-      </VStack>
+          <Flex align="center" justify="center" className="gap-1 mt-2">
+            <Icon name="lock" size={12} color={colors.text.muted} />
+            <Text className="text-[11px] text-[#9CA3AF] text-center">
+              Secured with OIDC PKCE & encrypted device storage
+            </Text>
+          </Flex>
+        </View>
+      </View>
     </SafeAreaView>
   );
 }

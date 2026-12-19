@@ -1,42 +1,40 @@
 import React from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import { Pressable, Text, View } from 'react-native';
+import { Flex, Icon } from '@ant-design/react-native';
+import type { IconNames } from '@ant-design/react-native/lib/icon';
 import { ReceiptCardPayload } from '@project/platform-sdk';
-import { HStack } from '../ui/hstack';
-import { VStack } from '../ui/vstack';
-import { Text } from '../ui/text';
-import { Pressable } from '../ui/pressable';
 import { colors } from '../../lib/design';
 
 const CARD_META: Record<
   ReceiptCardPayload['cardType'],
   {
     badge: string;
-    icon: keyof typeof Ionicons.glyphMap;
+    icon: IconNames;
     accentColor: string;
     badgeBg: string;
   }
 > = {
   payment_receipt: {
     badge: 'Payment Receipt',
-    icon: 'checkmark-circle',
+    icon: 'check-circle',
     accentColor: colors.status.success,
     badgeBg: '#ECFDF5',
   },
   order_placed: {
     badge: 'Order Placed',
-    icon: 'bag-check',
+    icon: 'shopping',
     accentColor: colors.brand[700],
     badgeBg: '#F6EBFE',
   },
   order_shipped: {
     badge: 'Order Shipped',
-    icon: 'cube',
+    icon: 'inbox',
     accentColor: colors.brand[700],
     badgeBg: '#F6EBFE',
   },
   dispute_opened: {
     badge: 'Return / Dispute',
-    icon: 'alert-circle',
+    icon: 'exclamation-circle',
     accentColor: colors.status.warning,
     badgeBg: '#FFFBEB',
   },
@@ -67,26 +65,28 @@ export function ReceiptBubbleCard({
       className="w-[248px] bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden active:opacity-85"
     >
       {/* Top Status Header */}
-      <HStack
+      <Flex
+        justify="between"
+        align="center"
         style={{ backgroundColor: meta.badgeBg }}
-        className="px-3.5 py-2 items-center justify-between"
+        className="px-3.5 py-2"
       >
-        <HStack className="items-center gap-1.5">
-          <Ionicons name={meta.icon} size={15} color={meta.accentColor} />
+        <Flex align="center" className="gap-1.5">
+          <Icon name={meta.icon} size={15} color={meta.accentColor} />
           <Text
             style={{ color: meta.accentColor }}
             className="text-[11px] font-bold"
           >
             {meta.badge}
           </Text>
-        </HStack>
+        </Flex>
         <Text className="text-[10px] font-medium text-[#6B7280]">
           #{card.referenceId.slice(0, 8)}
         </Text>
-      </HStack>
+      </Flex>
 
       {/* Body */}
-      <VStack className="p-3.5">
+      <View className="p-3.5">
         <Text className="text-[14px] font-semibold text-[#111827]">
           {card.title}
         </Text>
@@ -101,7 +101,7 @@ export function ReceiptBubbleCard({
         ) : null}
 
         {card.amountMinor ? (
-          <HStack className="items-baseline gap-1 mt-2">
+          <Flex align="baseline" className="gap-1 mt-2">
             <Text className="text-[18px] font-bold text-[#111827]">
               {formatMinorAmount(card.amountMinor)}
             </Text>
@@ -110,21 +110,20 @@ export function ReceiptBubbleCard({
                 {card.currency}
               </Text>
             ) : null}
-          </HStack>
+          </Flex>
         ) : null}
 
-        <HStack className="border-t border-[#F3F4F6] mt-2.5 pt-2 items-center justify-between">
+        <Flex
+          justify="between"
+          align="center"
+          className="border-t border-[#F3F4F6] mt-2.5 pt-2"
+        >
           <Text className="text-[12px] font-semibold text-[#7214B8]">
             View Details
           </Text>
-          <Ionicons
-            name="chevron-forward"
-            size={14}
-            color={colors.brand[700]}
-          />
-        </HStack>
-      </VStack>
+          <Icon name="right" size={14} color={colors.brand[700]} />
+        </Flex>
+      </View>
     </Pressable>
   );
 }
-

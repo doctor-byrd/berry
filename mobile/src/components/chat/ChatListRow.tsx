@@ -1,17 +1,7 @@
 import React from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import { Image, Pressable, Text, View } from 'react-native';
+import { Badge, Flex, Icon } from '@ant-design/react-native';
 import { Room } from '@project/platform-sdk';
-import { Box } from '../ui/box';
-import { HStack } from '../ui/hstack';
-import { VStack } from '../ui/vstack';
-import { Text } from '../ui/text';
-import { Pressable } from '../ui/pressable';
-import {
-  Avatar,
-  AvatarBadge,
-  AvatarFallbackText,
-  AvatarImage,
-} from '../ui/avatar';
 import { resolveRoomDisplay } from '../../lib/xmpp-client';
 import { colors, spacing } from '../../lib/design';
 
@@ -40,6 +30,13 @@ function formatShortTime(iso: string): string {
   return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
 }
 
+function getInitials(title: string): string {
+  const parts = title.trim().split(/\s+/);
+  if (parts.length === 0 || !parts[0]) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
 export function ChatListRow({
   room,
   currentUserId,
@@ -63,35 +60,54 @@ export function ChatListRow({
       style={{ minHeight: spacing.rowHeight.chat }}
       className="px-4 py-3 bg-[#FFFFFF] active:bg-[#F5F6F8] border-b border-[#E5E7EB]"
     >
-      <HStack className="items-center">
+      <Flex align="center">
         {/* Left Avatar (50px circular for users, squircle for order/support rooms) */}
         {room.kind === 'order' || room.kind === 'support' ? (
-          <Box className="w-[50px] h-[50px] rounded-xl bg-[#F6EBFE] items-center justify-center">
-            <Ionicons
-              name={
-                room.kind === 'order'
-                  ? 'bag-handle-outline'
-                  : 'headset-outline'
-              }
+          <View className="w-[50px] h-[50px] rounded-xl bg-[#F6EBFE] items-center justify-center">
+            <Icon
+              name={room.kind === 'order' ? 'shopping' : 'customer-service'}
               size={24}
               color={colors.brand[700]}
             />
-          </Box>
+          </View>
         ) : (
-          <Avatar size="md">
-            {display.avatarUrl ? (
-              <AvatarImage source={{ uri: display.avatarUrl }} />
-            ) : null}
-            <AvatarFallbackText>{display.title}</AvatarFallbackText>
+          <View className="relative w-[50px] h-[50px]">
+            <View className="w-[50px] h-[50px] rounded-full bg-[#F6EBFE] items-center justify-center overflow-hidden">
+              {display.avatarUrl ? (
+                <Image
+                  source={{ uri: display.avatarUrl }}
+                  className="w-full h-full"
+                  resizeMode="cover"
+                />
+              ) : (
+                <Text className="text-[16px] font-bold text-[#7214B8]">
+                  {getInitials(display.title)}
+                </Text>
+              )}
+            </View>
             {display.isDirect && isOnline ? (
-              <AvatarBadge className="bg-[#10B981] w-3 h-3" />
+              <View className="absolute bottom-0 right-0">
+                <Badge
+                  dot
+                  styles={{
+                    dot: {
+                      backgroundColor: colors.status.success,
+                      width: 12,
+                      height: 12,
+                      borderRadius: 6,
+                      borderWidth: 2,
+                      borderColor: colors.surface.primary,
+                    },
+                  }}
+                />
+              </View>
             ) : null}
-          </Avatar>
+          </View>
         )}
 
         {/* Center Title & Message Preview */}
-        <VStack className="flex-1 mx-3">
-          <HStack className="items-center gap-1.5">
+        <View className="flex-1 mx-3">
+          <Flex align="center">
             <Text
               numberOfLines={1}
               className="text-[15px] font-semibold text-[#111827] flex-shrink"
@@ -99,13 +115,13 @@ export function ChatListRow({
               {display.title}
             </Text>
             {room.kind === 'order' ? (
-              <Box className="bg-[#F6EBFE] px-1.5 py-0.5 rounded">
+              <View className="bg-[#F6EBFE] px-1.5 py-0.5 rounded ml-1.5">
                 <Text className="text-[10px] font-bold text-[#7214B8]">
                   Order
                 </Text>
-              </Box>
+              </View>
             ) : null}
-          </HStack>
+          </Flex>
 
           <Text
             numberOfLines={1}
@@ -113,25 +129,38 @@ export function ChatListRow({
           >
             {preview}
           </Text>
-        </VStack>
+        </View>
 
         {/* Right Timestamp & Unread Badge */}
-        <VStack className="items-end justify-between h-[42px]">
+        <View className="items-end justify-between h-[42px]">
           <Text className="text-[11px] text-[#9CA3AF]">
             {formatShortTime(room.lastActivityAt)}
           </Text>
 
           {unreadCount > 0 ? (
-            <Box className="bg-[#EF4444] rounded-full min-w-[20px] h-5 px-1.5 items-center justify-center">
-              <Text className="text-[11px] font-bold text-[#FFFFFF]">
-                {unreadCount > 99 ? '99+' : unreadCount}
-              </Text>
-            </Box>
+            <Badge
+              text={unreadCount}
+              overflowCount={99}
+              styles={{
+                textDom: {
+                  backgroundColor: colors.status.danger,
+                  minWidth: 20,
+                  height: 20,
+                  borderRadius: 10,
+                  paddingHorizontal: 6,
+                },
+                text: {
+                  color: colors.text.inverse,
+                  fontSize: 11,
+                  fontWeight: '700',
+                },
+              }}
+            />
           ) : (
-            <Box className="h-5" />
+            <View className="h-5" />
           )}
-        </VStack>
-      </HStack>
+        </View>
+      </Flex>
     </Pressable>
   );
 }

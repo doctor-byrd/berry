@@ -1,26 +1,19 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import WebView, {
   WebViewMessageEvent,
   WebViewNavigation,
 } from 'react-native-webview';
 import * as WebBrowser from 'expo-web-browser';
-import { Ionicons } from '@expo/vector-icons';
+import { Button, Flex, Icon } from '@ant-design/react-native';
 import { MiniAppLaunchBundle } from '@project/miniapp-sdk';
-
-import { Box } from '../ui/box';
-import { HStack } from '../ui/hstack';
-import { VStack } from '../ui/vstack';
-import { Text } from '../ui/text';
-import { Pressable } from '../ui/pressable';
-import { Image } from '../ui/image';
-import { SafeAreaView } from '../ui/safe-area-view';
 
 import { PreparedMiniAppBundle } from '../../lib/bundle-manager';
 import {
   buildMiniAppBridgeScript,
   serializeBridgeResponseScript,
-} from '../../lib/brirdge-script';
+} from '../../lib/bridge-script';
 import {
   handleMiniAppBridgeMessage,
   MiniAppHostCallbacks,
@@ -103,57 +96,59 @@ export function MiniAppWebViewHost({
   return (
     <SafeAreaView className={`flex-1 ${tw.surface.primary}`} edges={['top']}>
       {/* 56px Top Header Bar (always native so guest cannot trap user) */}
-      <HStack
-        className={`h-14 px-4 ${tw.surface.primary} ${tw.border.dividerBottom} items-center justify-between`}
+      <Flex
+        justify="between"
+        align="center"
+        className={`h-14 px-4 ${tw.surface.primary} ${tw.border.dividerBottom}`}
       >
-        <HStack className="items-center flex-1 mr-3" space="sm">
-          <Box className="w-9 h-9 rounded-xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
+        <Flex align="center" className="flex-1 mr-3 gap-2.5">
+          <View className="w-9 h-9 rounded-xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
             {launch.app.iconUrl ? (
               <Image
                 source={{ uri: launch.app.iconUrl }}
-                alt={launch.app.name}
+                accessibilityLabel={launch.app.name}
                 className="w-9 h-9"
               />
             ) : (
-              <Ionicons name="apps" size={18} color={colors.brand[700]} />
+              <Icon name="appstore" size={18} color={colors.brand[700]} />
             )}
-          </Box>
+          </View>
 
-          <VStack className="flex-1">
-            <HStack className="items-center" space="xs">
+          <View className="flex-1">
+            <Flex align="center" className="gap-1">
               <Text
                 className="text-[15px] font-semibold text-[#111827]"
                 numberOfLines={1}
               >
                 {launch.app.name}
               </Text>
-              <Ionicons
-                name="shield-checkmark"
+              <Icon
+                name="safety-certificate"
                 size={14}
                 color={colors.status.success}
               />
-            </HStack>
+            </Flex>
             <Text className="text-[11px] text-[#6B7280]" numberOfLines={1}>
               v{launch.version} • Verified Sandbox
             </Text>
-          </VStack>
-        </HStack>
+          </View>
+        </Flex>
 
         <Pressable
           onPress={onClose}
           accessibilityLabel="Close Mini App"
           className="w-9 h-9 rounded-full bg-[#F5F6F8] active:bg-[#EBEDF0] items-center justify-center"
         >
-          <Ionicons name="close" size={20} color={colors.text.primary} />
+          <Icon name="close" size={18} color={colors.text.primary} />
         </Pressable>
-      </HStack>
+      </Flex>
 
       {/* Hardened Local Bundle WebView */}
-      <Box className="flex-1 bg-[#F5F6F8]">
+      <View className="flex-1 bg-[#F5F6F8]">
         {loadError ? (
-          <VStack className="flex-1 items-center justify-center px-6" space="md">
-            <Ionicons
-              name="alert-circle-outline"
+          <View className="flex-1 items-center justify-center px-6 gap-3">
+            <Icon
+              name="exclamation-circle"
               size={40}
               color={colors.status.danger}
             />
@@ -163,10 +158,20 @@ export function MiniAppWebViewHost({
             <Text className="text-[13px] text-[#6B7280] text-center">
               {loadError}
             </Text>
-            <Pressable onPress={onClose} className={tw.button.primary}>
-              <Text className={tw.button.primaryText}>Close Mini App</Text>
-            </Pressable>
-          </VStack>
+            <Button
+              type="primary"
+              onPress={onClose}
+              style={{
+                height: 44,
+                borderRadius: 12,
+                paddingHorizontal: 24,
+                backgroundColor: colors.brand[700],
+                borderColor: colors.brand[700],
+              }}
+            >
+              Close Mini App
+            </Button>
+          </View>
         ) : (
           <WebView
             ref={webViewRef}
@@ -194,11 +199,11 @@ export function MiniAppWebViewHost({
         )}
 
         {isLoading && !loadError && (
-          <Box className="absolute inset-0 bg-white/80 items-center justify-center">
+          <View className="absolute inset-0 bg-white/80 items-center justify-center">
             <ActivityIndicator size="large" color={colors.brand[700]} />
-          </Box>
+          </View>
         )}
-      </Box>
+      </View>
     </SafeAreaView>
   );
 }

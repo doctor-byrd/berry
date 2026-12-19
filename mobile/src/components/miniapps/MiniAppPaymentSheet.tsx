@@ -1,23 +1,9 @@
 import React, { useState } from 'react';
+import { Image, Text, View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Ionicons } from '@expo/vector-icons';
+import { Button, Flex, Icon, Modal } from '@ant-design/react-native';
 import { MiniAppSummary } from '@project/miniapp-sdk';
 import { DefaultSettlementAsset } from '@project/domain-finance';
-
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '../ui/actionsheet';
-import { Box } from '../ui/box';
-import { VStack } from '../ui/vstack';
-import { HStack } from '../ui/hstack';
-import { Heading } from '../ui/heading';
-import { Text } from '../ui/text';
-import { Button, ButtonText } from '../ui/button';
-import { Image } from '../ui/image';
 import { RequestPaymentPayload } from '../../lib/bridge-handler';
 import { colors, tw } from '../../lib/design';
 
@@ -93,50 +79,67 @@ export function MiniAppPaymentSheet({
   };
 
   return (
-    <Actionsheet isOpen={isOpen} onClose={busy ? () => {} : onCancel}>
-      <ActionsheetBackdrop />
-      <ActionsheetContent className="bg-white px-4 pb-6 pt-2 rounded-t-3xl">
-        <ActionsheetDragIndicatorWrapper>
-          <ActionsheetDragIndicator className="bg-[#E5E7EB]" />
-        </ActionsheetDragIndicatorWrapper>
+    <Modal
+      popup
+      visible={isOpen}
+      animationType="slide-up"
+      maskClosable={!busy}
+      onClose={busy ? () => {} : onCancel}
+      styles={{
+        popupSlideUp: {
+          backgroundColor: colors.surface.primary,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+        },
+      }}
+    >
+      <View className="bg-white px-4 pb-6 pt-3 rounded-t-3xl">
+        {/* Drag Indicator */}
+        <View className="items-center mb-1">
+          <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
+        </View>
 
         {/* Merchant / Mini App Header */}
-        <VStack className="w-full items-center mt-3 mb-4" space="xs">
-          <Box className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden mb-1">
+        <View className="w-full items-center mt-3 mb-4 gap-1">
+          <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden mb-1">
             {app.iconUrl ? (
               <Image
                 source={{ uri: app.iconUrl }}
-                alt={app.name}
+                accessibilityLabel={app.name}
                 className="w-14 h-14"
               />
             ) : (
-              <Ionicons name="card" size={28} color={colors.brand[700]} />
+              <Icon name="credit-card" size={28} color={colors.brand[700]} />
             )}
-          </Box>
+          </View>
           <Text className="text-[13px] font-medium text-[#6B7280]">
             Payment Request from {app.name}
           </Text>
-          <Heading className="text-[28px] font-bold text-[#111827] mt-1">
+          <Text className="text-[28px] font-bold text-[#111827] mt-1">
             {formattedAmount}{' '}
             <Text className="text-[16px] font-semibold text-[#6B7280]">
               {currency}
             </Text>
-          </Heading>
-        </VStack>
+          </Text>
+        </View>
 
         {/* Payment Details Card */}
-        <VStack
+        <View
           className={`w-full rounded-2xl ${tw.surface.secondary} ${tw.border.hairline} divide-y divide-[#E5E7EB] mb-4`}
         >
-          <HStack className="px-4 py-3 justify-between items-center">
+          <Flex justify="between" align="center" className="px-4 py-3">
             <Text className="text-[13px] text-[#6B7280]">Payee</Text>
             <Text className="text-[14px] font-semibold text-[#111827]">
               {app.name}
             </Text>
-          </HStack>
+          </Flex>
 
           {request.memo ? (
-            <HStack className="px-4 py-3 justify-between items-center" space="md">
+            <Flex
+              justify="between"
+              align="center"
+              className="px-4 py-3 gap-3"
+            >
               <Text className="text-[13px] text-[#6B7280]">Memo</Text>
               <Text
                 className="text-[14px] text-[#111827] flex-1 text-right"
@@ -144,67 +147,81 @@ export function MiniAppPaymentSheet({
               >
                 {request.memo}
               </Text>
-            </HStack>
+            </Flex>
           ) : null}
 
           {request.orderId ? (
-            <HStack className="px-4 py-3 justify-between items-center">
+            <Flex justify="between" align="center" className="px-4 py-3">
               <Text className="text-[13px] text-[#6B7280]">Order Ref</Text>
               <Text className="text-[12px] font-medium text-[#6B7280]">
                 {request.orderId.slice(0, 8)}…
               </Text>
-            </HStack>
+            </Flex>
           ) : null}
-        </VStack>
+        </View>
 
         {authError ? (
-          <HStack
-            className="w-full rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 mb-4 items-center"
-            space="sm"
+          <Flex
+            align="center"
+            className="w-full rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 mb-4 gap-2"
           >
-            <Ionicons
-              name="alert-circle"
+            <Icon
+              name="exclamation-circle"
               size={18}
               color={colors.status.danger}
             />
             <Text className="text-[12px] text-[#EF4444] flex-1">
               {authError}
             </Text>
-          </HStack>
+          </Flex>
         ) : null}
 
         {/* Actions */}
-        <VStack className="w-full" space="sm">
+        <View className="w-full gap-2">
           <Button
+            type="primary"
+            disabled={busy}
+            loading={busy}
             onPress={handleConfirmWithBiometrics}
-            isDisabled={busy}
-            className={tw.button.primary}
+            style={{
+              height: 48,
+              borderRadius: 12,
+              backgroundColor: colors.brand[700],
+              borderColor: colors.brand[700],
+            }}
           >
-            <HStack className="items-center" space="xs">
-              <Ionicons
-                name="shield-checkmark-outline"
-                size={18}
-                color={colors.text.inverse}
-              />
-              <ButtonText className={tw.button.primaryText}>
+            <Flex align="center" justify="center" className="gap-1.5">
+              {!busy ? (
+                <Icon
+                  name="safety-certificate"
+                  size={18}
+                  color={colors.text.inverse}
+                />
+              ) : null}
+              <Text className="text-[15px] font-semibold text-[#FFFFFF]">
                 {isProcessing
                   ? 'Processing Payment...'
                   : isAuthenticating
                     ? 'Verifying Identity...'
                     : `Confirm & Pay ${formattedAmount} ${currency}`}
-              </ButtonText>
-            </HStack>
+              </Text>
+            </Flex>
           </Button>
 
           <Button
+            disabled={busy}
             onPress={onCancel}
-            isDisabled={busy}
-            className={tw.button.ghost}
+            style={{
+              height: 44,
+              borderRadius: 12,
+              backgroundColor: colors.surface.primary,
+              borderColor: colors.border.hairline,
+            }}
           >
-            <ButtonText className={tw.button.ghostText}>Decline</ButtonText>
+            Decline
           </Button>
-        </VStack>
-      </ActionsheetContent>
-    </Actionsheet>
+        </View>
+      </View>
+    </Modal>
   );
 }

@@ -1,36 +1,35 @@
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
+  Image,
+  Pressable,
   RefreshControl,
   ScrollView,
+  Text,
+  View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Ionicons } from '@expo/vector-icons';
-import { Box } from '../../components/ui/box';
-import { VStack } from '../../components/ui/vstack';
-import { HStack } from '../../components/ui/hstack';
-import { Heading } from '../../components/ui/heading';
-import { Text } from '../../components/ui/text';
-import { Pressable } from '../../components/ui/pressable';
-import { Button, ButtonText } from '../../components/ui/button';
-import {
-  Avatar,
-  AvatarFallbackText,
-  AvatarImage,
-} from '../../components/ui/avatar';
+import { Button, Flex, Icon } from '@ant-design/react-native';
+import type { IconNames } from '@ant-design/react-native/lib/icon';
 import { TopHeader } from '../../components/navigation/TopHeader';
 import { useAuth } from '../../components/auth/AuthContext';
 import { platform } from '../../lib/api';
-import { colors, spacing, tw } from '../../lib/design';
+import { colors, spacing } from '../../lib/design';
 
 interface MenuRowItem {
   id: string;
   label: string;
   subtitle?: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconNames;
   route: string;
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 0 || !parts[0]) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export default function ProfileScreen() {
@@ -95,21 +94,21 @@ export default function ProfileScreen() {
       id: 'wallet',
       label: 'Wallet & Transfers',
       subtitle: 'Balances, QR pay, and on-chain deposits',
-      icon: 'wallet-outline',
+      icon: 'wallet',
       route: '/wallet',
     },
     {
       id: 'orders',
       label: 'My Orders',
       subtitle: 'Track purchases and returns',
-      icon: 'receipt-outline',
+      icon: 'file-text',
       route: '/commerce/orders',
     },
     {
       id: 'bookmarks',
       label: 'Saved Posts',
       subtitle: 'Bookmarked posts and shoppable items',
-      icon: 'bookmark-outline',
+      icon: 'book',
       route: '/social/bookmarks',
     },
   ];
@@ -121,25 +120,25 @@ export default function ProfileScreen() {
       subtitle: social?.isSeller
         ? 'Manage products, orders, and payouts'
         : 'Launch your storefront on Berry',
-      icon: 'storefront-outline',
+      icon: 'shop',
       route: social?.isSeller ? '/commerce/seller' : '/commerce/seller/onboard',
     },
     {
       id: 'dev-miniapps',
       label: 'Mini App Developer Portal',
       subtitle: 'Manage published Mini Apps & versions',
-      icon: 'code-slash-outline',
+      icon: 'code',
       route: '/miniapps/developer',
     },
   ];
 
   return (
-    <Box className="flex-1 bg-[#F5F6F8]">
+    <View className="flex-1 bg-[#F5F6F8]">
       <TopHeader
         title="Profile"
         actions={[
           {
-            icon: 'qr-code-outline',
+            icon: 'qrcode',
             accessibilityLabel: 'My Receive QR',
             onPress: () => router.push('/wallet/receive' as never),
           },
@@ -148,7 +147,7 @@ export default function ProfileScreen() {
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
             refreshing={socialProfileQuery.isRefetching}
@@ -157,196 +156,204 @@ export default function ProfileScreen() {
           />
         }
       >
-        {/* Identity + Social Summary Card */}
-        <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-          <HStack className="items-center gap-3.5">
-            <Avatar size="lg">
-              {social?.avatarUrl ? (
-                <AvatarImage source={{ uri: social.avatarUrl }} />
-              ) : null}
-              <AvatarFallbackText>{displayName}</AvatarFallbackText>
-            </Avatar>
+        <View className="w-full max-w-[680px] self-center p-4 gap-3">
+          {/* Identity + Social Summary Card */}
+          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
+            <Flex align="center" className="gap-3.5">
+              <View className="w-16 h-16 rounded-full bg-[#F6EBFE] items-center justify-center overflow-hidden">
+                {social?.avatarUrl ? (
+                  <Image
+                    source={{ uri: social.avatarUrl }}
+                    accessibilityLabel={displayName}
+                    className="w-full h-full"
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Text className="text-[20px] font-bold text-[#7214B8]">
+                    {getInitials(displayName)}
+                  </Text>
+                )}
+              </View>
 
-            <VStack className="flex-1">
-              <Heading
-                numberOfLines={1}
-                className="text-[18px] font-bold text-[#111827]"
-              >
-                {displayName}
-              </Heading>
-
-              <Text className="text-[13px] text-[#6B7280] mt-0.5">
-                {social?.handle ? `@${social.handle}` : user?.email}
-              </Text>
-
-              <HStack className="items-center gap-2 mt-2">
-                <Box
-                  className={`px-2 py-0.5 rounded-full ${
-                    kycTier > 0 ? 'bg-[#ECFDF5]' : 'bg-[#F5F6F8]'
-                  }`}
+              <View className="flex-1">
+                <Text
+                  numberOfLines={1}
+                  className="text-[18px] font-bold text-[#111827]"
                 >
-                  <Text
-                    className={`text-[11px] font-bold ${
-                      kycTier > 0 ? 'text-[#10B981]' : 'text-[#6B7280]'
+                  {displayName}
+                </Text>
+
+                <Text className="text-[13px] text-[#6B7280] mt-0.5">
+                  {social?.handle ? `@${social.handle}` : user?.email}
+                </Text>
+
+                <Flex align="center" className="gap-2 mt-2">
+                  <View
+                    className={`px-2 py-0.5 rounded-full ${
+                      kycTier > 0 ? 'bg-[#ECFDF5]' : 'bg-[#F5F6F8]'
                     }`}
                   >
-                    KYC Tier {kycTier}
-                  </Text>
-                </Box>
-
-                {social?.isSeller ? (
-                  <Box className="bg-[#F6EBFE] px-2 py-0.5 rounded-full">
-                    <Text className="text-[11px] font-bold text-[#7214B8]">
-                      Verified Seller
+                    <Text
+                      className={`text-[11px] font-bold ${
+                        kycTier > 0 ? 'text-[#10B981]' : 'text-[#6B7280]'
+                      }`}
+                    >
+                      KYC Tier {kycTier}
                     </Text>
-                  </Box>
-                ) : null}
-              </HStack>
-            </VStack>
-          </HStack>
+                  </View>
 
-          {/* Social Counters */}
-          <HStack className="border-t border-[#F3F4F6] mt-4 pt-3 justify-around">
-            <VStack className="items-center">
-              <Text className="text-[16px] font-bold text-[#111827]">
-                {social?.postsCount ?? 0}
-              </Text>
-              <Text className="text-[11px] text-[#6B7280]">Posts</Text>
-            </VStack>
-
-            <VStack className="items-center">
-              <Text className="text-[16px] font-bold text-[#111827]">
-                {social?.followersCount ?? 0}
-              </Text>
-              <Text className="text-[11px] text-[#6B7280]">Followers</Text>
-            </VStack>
-
-            <VStack className="items-center">
-              <Text className="text-[16px] font-bold text-[#111827]">
-                {social?.followingCount ?? 0}
-              </Text>
-              <Text className="text-[11px] text-[#6B7280]">Following</Text>
-            </VStack>
-          </HStack>
-        </Box>
-
-        {/* Account & Activity Section */}
-        <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden">
-          {accountRows.map((row, idx) => {
-            const isLast = idx === accountRows.length - 1;
-            return (
-              <Pressable
-                key={row.id}
-                onPress={() => router.push(row.route as never)}
-                style={{ minHeight: spacing.rowHeight.compact }}
-                className={`px-4 py-3 flex-row items-center justify-between active:bg-[#F5F6F8] ${
-                  isLast ? '' : 'border-b border-[#E5E7EB]'
-                }`}
-              >
-                <HStack className="items-center gap-3 flex-1 mr-2">
-                  <Box className="w-9 h-9 rounded-xl bg-[#F6EBFE] items-center justify-center">
-                    <Ionicons
-                      name={row.icon}
-                      size={19}
-                      color={colors.brand[700]}
-                    />
-                  </Box>
-                  <VStack className="flex-1">
-                    <Text className="text-[15px] font-semibold text-[#111827]">
-                      {row.label}
-                    </Text>
-                    {row.subtitle ? (
-                      <Text
-                        numberOfLines={1}
-                        className="text-[12px] text-[#6B7280]"
-                      >
-                        {row.subtitle}
+                  {social?.isSeller ? (
+                    <View className="bg-[#F6EBFE] px-2 py-0.5 rounded-full">
+                      <Text className="text-[11px] font-bold text-[#7214B8]">
+                        Verified Seller
                       </Text>
-                    ) : null}
-                  </VStack>
-                </HStack>
+                    </View>
+                  ) : null}
+                </Flex>
+              </View>
+            </Flex>
+            {/* Social Counters */}
+            <Flex
+              justify="around"
+              className="border-t border-[#F3F4F6] mt-4 pt-3"
+            >
+              <View className="items-center">
+                <Text className="text-[16px] font-bold text-[#111827]">
+                  {social?.postsCount ?? 0}
+                </Text>
+                <Text className="text-[11px] text-[#6B7280]">Posts</Text>
+              </View>
 
-                <Ionicons
-                  name="chevron-forward"
-                  size={18}
-                  color={colors.text.muted}
-                />
-              </Pressable>
-            );
-          })}
-        </Box>
+              <View className="items-center">
+                <Text className="text-[16px] font-bold text-[#111827]">
+                  {social?.followersCount ?? 0}
+                </Text>
+                <Text className="text-[11px] text-[#6B7280]">Followers</Text>
+              </View>
 
-        {/* Merchant & Developer Section */}
-        <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden">
-          {creatorRows.map((row, idx) => {
-            const isLast = idx === creatorRows.length - 1;
-            return (
-              <Pressable
-                key={row.id}
-                onPress={() => router.push(row.route as never)}
-                style={{ minHeight: spacing.rowHeight.compact }}
-                className={`px-4 py-3 flex-row items-center justify-between active:bg-[#F5F6F8] ${
-                  isLast ? '' : 'border-b border-[#E5E7EB]'
-                }`}
-              >
-                <HStack className="items-center gap-3 flex-1 mr-2">
-                  <Box className="w-9 h-9 rounded-xl bg-[#F5F6F8] items-center justify-center">
-                    <Ionicons
-                      name={row.icon}
-                      size={19}
-                      color={colors.text.primary}
-                    />
-                  </Box>
-                  <VStack className="flex-1">
-                    <Text className="text-[15px] font-semibold text-[#111827]">
-                      {row.label}
-                    </Text>
-                    {row.subtitle ? (
-                      <Text
-                        numberOfLines={1}
-                        className="text-[12px] text-[#6B7280]"
-                      >
-                        {row.subtitle}
+              <View className="items-center">
+                <Text className="text-[16px] font-bold text-[#111827]">
+                  {social?.followingCount ?? 0}
+                </Text>
+                <Text className="text-[11px] text-[#6B7280]">Following</Text>
+              </View>
+            </Flex>
+          </View>
+
+          {/* Account & Activity Section */}
+          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden">
+            {accountRows.map((row, idx) => {
+              const isLast = idx === accountRows.length - 1;
+              return (
+                <Pressable
+                  key={row.id}
+                  onPress={() => router.push(row.route as never)}
+                  style={{ minHeight: spacing.rowHeight.compact }}
+                  className={`px-4 py-3 flex-row items-center justify-between active:bg-[#F5F6F8] ${
+                    isLast ? '' : 'border-b border-[#E5E7EB]'
+                  }`}
+                >
+                  <Flex align="center" className="gap-3 flex-1 mr-2">
+                    <View className="w-9 h-9 rounded-xl bg-[#F6EBFE] items-center justify-center">
+                      <Icon
+                        name={row.icon}
+                        size={19}
+                        color={colors.brand[700]}
+                      />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-[15px] font-semibold text-[#111827]">
+                        {row.label}
                       </Text>
-                    ) : null}
-                  </VStack>
-                </HStack>
+                      {row.subtitle ? (
+                        <Text
+                          numberOfLines={1}
+                          className="text-[12px] text-[#6B7280]"
+                        >
+                          {row.subtitle}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Flex>
 
-                <Ionicons
-                  name="chevron-forward"
-                  size={18}
-                  color={colors.text.muted}
-                />
-              </Pressable>
-            );
-          })}
-        </Box>
+                  <Icon name="right" size={16} color={colors.text.muted} />
+                </Pressable>
+              );
+            })}
+          </View>
 
-        {/* Sign Out & Account Deletion */}
-        <VStack className="gap-2.5 mt-1">
-          <Button
-            onPress={() => void handleSignOut()}
-            isDisabled={isSigningOut}
-            className={tw.button.ghost}
-          >
-            {isSigningOut ? (
-              <ActivityIndicator color={colors.text.primary} />
-            ) : (
-              <ButtonText className={tw.button.ghostText}>Sign Out</ButtonText>
-            )}
-          </Button>
+          {/* Merchant & Developer Section */}
+          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden">
+            {creatorRows.map((row, idx) => {
+              const isLast = idx === creatorRows.length - 1;
+              return (
+                <Pressable
+                  key={row.id}
+                  onPress={() => router.push(row.route as never)}
+                  style={{ minHeight: spacing.rowHeight.compact }}
+                  className={`px-4 py-3 flex-row items-center justify-between active:bg-[#F5F6F8] ${
+                    isLast ? '' : 'border-b border-[#E5E7EB]'
+                  }`}
+                >
+                  <Flex align="center" className="gap-3 flex-1 mr-2">
+                    <View className="w-9 h-9 rounded-xl bg-[#F5F6F8] items-center justify-center">
+                      <Icon
+                        name={row.icon}
+                        size={19}
+                        color={colors.text.primary}
+                      />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="text-[15px] font-semibold text-[#111827]">
+                        {row.label}
+                      </Text>
+                      {row.subtitle ? (
+                        <Text
+                          numberOfLines={1}
+                          className="text-[12px] text-[#6B7280]"
+                        >
+                          {row.subtitle}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Flex>
 
-          <Pressable
-            onPress={confirmDeleteAccount}
-            disabled={deletionMutation.isPending}
-            className="py-2.5 items-center active:opacity-70"
-          >
-            <Text className="text-[13px] font-medium text-[#EF4444]">
-              Delete Account
-            </Text>
-          </Pressable>
-        </VStack>
+                  <Icon name="right" size={16} color={colors.text.muted} />
+                </Pressable>
+              );
+            })}
+          </View>
+
+          {/* Sign Out & Account Deletion */}
+          <View className="gap-2.5 mt-1">
+            <Button
+              disabled={isSigningOut}
+              loading={isSigningOut}
+              onPress={() => void handleSignOut()}
+              style={{
+                height: 44,
+                borderRadius: 12,
+                backgroundColor: colors.surface.primary,
+                borderColor: colors.border.hairline,
+              }}
+            >
+              <Text className="text-[14px] font-medium text-[#111827]">
+                {isSigningOut ? 'Signing Out...' : 'Sign Out'}
+              </Text>
+            </Button>
+
+            <Pressable
+              onPress={confirmDeleteAccount}
+              disabled={deletionMutation.isPending}
+              className="py-2.5 items-center active:opacity-70"
+            >
+              <Text className="text-[13px] font-medium text-[#EF4444]">
+                Delete Account
+              </Text>
+            </Pressable>
+          </View>
+        </View>
       </ScrollView>
-    </Box>
+    </View>
   );
 }

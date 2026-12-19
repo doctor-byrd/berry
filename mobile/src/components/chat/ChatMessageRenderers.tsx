@@ -1,4 +1,5 @@
 import React from 'react';
+import { Pressable, Text, View } from 'react-native';
 import {
   BubbleProps,
   IMessage,
@@ -7,16 +8,11 @@ import {
   Send,
   SendProps,
 } from 'react-native-gifted-chat';
-import { Ionicons } from '@expo/vector-icons';
+import { Flex, Icon } from '@ant-design/react-native';
 import {
   ReceiptCardPayload,
   StickerStanzaPayload,
 } from '@project/platform-sdk';
-import { Box } from '../ui/box';
-import { HStack } from '../ui/hstack';
-import { VStack } from '../ui/vstack';
-import { Text } from '../ui/text';
-import { Pressable } from '../ui/pressable';
 import { ReceiptBubbleCard } from './ReceiptBubbleCard';
 import { StickerBubble } from './StickerBubble';
 import { colors } from '../../lib/design';
@@ -61,7 +57,7 @@ export function renderAppBubble(
     }
 
     return (
-      <Box
+      <View
         className={`max-w-[260px] px-3.5 py-2.5 rounded-2xl ${
           isOutgoing
             ? 'bg-[#7214B8] rounded-tr-sm'
@@ -75,12 +71,12 @@ export function renderAppBubble(
         >
           {currentMessage.text}
         </Text>
-      </Box>
+      </View>
     );
   };
 
   return (
-    <VStack
+    <View
       className={`mb-1.5 ${isOutgoing ? 'items-end mr-2' : 'items-start ml-1'}`}
     >
       {!isOutgoing && currentMessage.user?.name ? (
@@ -89,15 +85,15 @@ export function renderAppBubble(
         </Text>
       ) : null}
 
-      <HStack
-        className={`items-end gap-1.5 ${
-          isOutgoing ? 'flex-row-reverse' : 'flex-row'
-        }`}
+      <Flex
+        direction={isOutgoing ? 'row-reverse' : 'row'}
+        align="end"
+        className="gap-1.5"
       >
         {renderContent()}
 
         {/* Signature LINE outside-bubble metadata */}
-        <VStack className={isOutgoing ? 'items-end' : 'items-start'}>
+        <View className={isOutgoing ? 'items-end' : 'items-start'}>
           {isOutgoing && currentMessage.isRead ? (
             <Text className="text-[10px] font-medium text-[#6B7280] leading-[12px]">
               Read
@@ -106,9 +102,9 @@ export function renderAppBubble(
           <Text className="text-[10px] text-[#6B7280] leading-[12px]">
             {timeLabel}
           </Text>
-        </VStack>
-      </HStack>
-    </VStack>
+        </View>
+      </Flex>
+    </View>
   );
 }
 
@@ -136,7 +132,7 @@ export function renderAppInputToolbar(
           accessibilityLabel="Open attachments"
           className="w-9 h-9 rounded-full bg-[#F5F6F8] items-center justify-center mr-1.5 self-center active:bg-[#EBEDF0]"
         >
-          <Ionicons name="add" size={22} color={colors.text.primary} />
+          <Icon name="plus" size={20} color={colors.text.primary} />
         </Pressable>
       )}
     />
@@ -151,11 +147,11 @@ export function renderAppSend(props: SendProps<AppGiftedMessage>) {
 
   if (!hasText) {
     return (
-      <Box className="justify-center items-center ml-1.5">
-        <Box className="w-9 h-9 rounded-full items-center justify-center bg-[#EBEDF0]">
-          <Ionicons name="arrow-up" size={18} color={colors.text.muted} />
-        </Box>
-      </Box>
+      <View className="justify-center items-center ml-1.5">
+        <View className="w-9 h-9 rounded-full items-center justify-center bg-[#EBEDF0]">
+          <Icon name="arrow-up" size={18} color={colors.text.muted} />
+        </View>
+      </View>
     );
   }
 
@@ -168,9 +164,9 @@ export function renderAppSend(props: SendProps<AppGiftedMessage>) {
         marginLeft: 6,
       }}
     >
-      <Box className="w-9 h-9 rounded-full items-center justify-center bg-[#7214B8]">
-        <Ionicons name="arrow-up" size={18} color={colors.text.inverse} />
-      </Box>
+      <View className="w-9 h-9 rounded-full items-center justify-center bg-[#7214B8]">
+        <Icon name="arrow-up" size={18} color={colors.text.inverse} />
+      </View>
     </Send>
   );
 }

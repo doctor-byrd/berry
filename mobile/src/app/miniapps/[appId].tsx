@@ -1,8 +1,9 @@
+// app/miniapps/[appId].tsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Button, Icon } from '@ant-design/react-native';
 import {
   MiniAppLaunchBundle,
   MiniAppScope,
@@ -10,11 +11,6 @@ import {
 } from '@project/miniapp-sdk';
 import { SdkError } from '@project/platform-sdk';
 import { DefaultSettlementAsset } from '@project/domain-finance';
-import { Box } from '../../components/ui/box';
-import { VStack } from '../../components/ui/vstack';
-import { Heading } from '../../components/ui/heading';
-import { Text } from '../../components/ui/text';
-import { Button, ButtonText } from '../../components/ui/button';
 import { MiniAppConsentSheet } from '../../components/miniapps/MiniAppConsentSheet';
 import { MiniAppPaymentSheet } from '../../components/miniapps/MiniAppPaymentSheet';
 import { MiniAppWebViewHost } from '../../components/miniapps/MiniAppWebViewHost';
@@ -28,7 +24,7 @@ import {
   PreparedMiniAppBundle,
 } from '../../lib/bundle-manager';
 import { API_BASE_URL, platform } from '../../lib/api';
-import { colors, tw } from '../../lib/design';
+import { colors } from '../../lib/design';
 
 type PaymentTransferResult = Awaited<
   ReturnType<MiniAppHostCallbacks['requestPayment']>
@@ -300,35 +296,52 @@ export default function MiniAppRuntimeScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#FFFFFF]">
-      <VStack className="flex-1 items-center justify-center px-6" space="md">
+      <View className="flex-1 w-full max-w-[440px] self-center items-center justify-center px-6 gap-3">
         {errorMessage ? (
           <>
-            <Box className="w-14 h-14 rounded-2xl bg-[#FEF2F2] items-center justify-center">
-              <Ionicons
-                name="shield-outline"
+            <View className="w-14 h-14 rounded-2xl bg-[#FEF2F2] items-center justify-center">
+              <Icon
+                name="safety-certificate"
                 size={28}
                 color={colors.status.danger}
               />
-            </Box>
-            <Heading className="text-[18px] font-bold text-[#111827] text-center">
+            </View>
+            <Text className="text-[18px] font-bold text-[#111827] text-center">
               Unable to Open Mini App
-            </Heading>
+            </Text>
             <Text className="text-[13px] text-[#6B7280] text-center">
               {errorMessage}
             </Text>
-            <VStack className="w-full mt-2" space="sm">
+            <View className="w-full mt-2 gap-2">
               <Button
+                type="primary"
                 onPress={() => void bootstrapMiniApp()}
-                className={tw.button.primary}
+                style={{
+                  height: 48,
+                  borderRadius: 12,
+                  backgroundColor: colors.brand[700],
+                  borderColor: colors.brand[700],
+                }}
               >
-                <ButtonText className={tw.button.primaryText}>
+                <Text className="text-[15px] font-semibold text-[#FFFFFF]">
                   Try Again
-                </ButtonText>
+                </Text>
               </Button>
-              <Button onPress={handleClose} className={tw.button.ghost}>
-                <ButtonText className={tw.button.ghostText}>Go Back</ButtonText>
+
+              <Button
+                onPress={handleClose}
+                style={{
+                  height: 44,
+                  borderRadius: 12,
+                  backgroundColor: colors.surface.primary,
+                  borderColor: colors.border.hairline,
+                }}
+              >
+                <Text className="text-[14px] font-medium text-[#111827]">
+                  Go Back
+                </Text>
               </Button>
-            </VStack>
+            </View>
           </>
         ) : (
           <>
@@ -339,7 +352,7 @@ export default function MiniAppRuntimeScreen() {
             <Text className="text-[13px] text-[#6B7280]">{statusLabel}</Text>
           </>
         )}
-      </VStack>
+      </View>
 
       <MiniAppConsentSheet
         isOpen={showConsent}

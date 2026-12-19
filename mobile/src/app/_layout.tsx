@@ -1,17 +1,19 @@
 import '../../global.css';
 import React, { useEffect } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { GluestackUIProvider } from '../components/ui/provider';
-import { Box } from '../components/ui/box';
-import { Text } from '../components/ui/text';
+import { Provider as AntProvider } from '@ant-design/react-native';
 import { AuthProvider, useAuth } from '../components/auth/AuthContext';
 import { queryClient } from '../lib/api';
-import { colors, platform_name } from '../lib/design';
+import { colors, platform_name, antTheme } from '../lib/design';
+
+SplashScreen.preventAutoHideAsync();
 
 function AuthNavigationGate() {
   const { phase } = useAuth();
@@ -45,12 +47,12 @@ function AuthNavigationGate() {
 
   if (phase === 'initializing') {
     return (
-      <Box className="flex-1 bg-[#FFFFFF] items-center justify-center px-4">
+      <View className="flex-1 bg-[#FFFFFF] items-center justify-center px-4">
         <ActivityIndicator size="large" color={colors.brand[700]} />
         <Text className="text-[14px] text-[#6B7280] mt-3 font-medium">
           Loading {platform_name}...
         </Text>
-      </Box>
+      </View>
     );
   }
 
@@ -65,17 +67,32 @@ function AuthNavigationGate() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    antoutline: require('@ant-design/icons-react-native/fonts/antoutline.ttf'),
+    antfill: require('@ant-design/icons-react-native/fonts/antfill.ttf'),
+  });
+
+  useEffect(() => {
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded, fontError]);
+
+  if (!fontsLoaded && !fontError) {
+    return null;
+  }
+
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <KeyboardProvider>
-        <GluestackUIProvider mode="light">
+        <AntProvider theme={antTheme}>
           <QueryClientProvider client={queryClient}>
             <AuthProvider>
               <StatusBar style="dark" />
               <AuthNavigationGate />
             </AuthProvider>
           </QueryClientProvider>
-        </GluestackUIProvider>
+        </AntProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>
   );

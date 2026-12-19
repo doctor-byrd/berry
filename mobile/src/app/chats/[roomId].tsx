@@ -1,23 +1,12 @@
+// app/chats/[roomId].tsx
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { GiftedChat, IMessage } from 'react-native-gifted-chat';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Flex, Icon, Modal } from '@ant-design/react-native';
 import { CallKind, StickerStanzaPayload } from '@project/platform-sdk';
-import { Box } from '../../components/ui/box';
-import { HStack } from '../../components/ui/hstack';
-import { VStack } from '../../components/ui/vstack';
-import { Text } from '../../components/ui/text';
-import { Pressable } from '../../components/ui/pressable';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '../../components/ui/actionsheet';
 import {
   AppGiftedMessage,
   renderAppBubble,
@@ -250,16 +239,19 @@ export default function ChatThreadScreen() {
     },
     [router],
   );
-
   return (
-    <Box className="flex-1 bg-[#F5F6F8]">
+    <View className="flex-1 bg-[#F5F6F8]">
       {/* Custom LINE-Style 56px Chat Header */}
-      <Box
+      <View
         style={{ paddingTop: insets.top }}
         className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
       >
-        <HStack className="h-14 px-3 items-center justify-between">
-          <HStack className="items-center flex-1 mr-2" space="sm">
+        <Flex
+          justify="between"
+          align="center"
+          className="h-14 px-3 w-full max-w-[760px] self-center"
+        >
+          <Flex align="center" className="flex-1 mr-2 gap-2">
             <Pressable
               onPress={() =>
                 router.canGoBack()
@@ -269,22 +261,18 @@ export default function ChatThreadScreen() {
               accessibilityLabel="Back to chats"
               className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
             >
-              <Ionicons
-                name="chevron-back"
-                size={24}
-                color={colors.text.primary}
-              />
+              <Icon name="left" size={20} color={colors.text.primary} />
             </Pressable>
 
-            <VStack className="flex-1">
+            <View className="flex-1">
               <Text
                 numberOfLines={1}
                 className="text-[16px] font-bold text-[#111827]"
               >
                 {display.title}
               </Text>
-              <HStack className="items-center gap-1">
-                <Box
+              <Flex align="center" className="gap-1">
+                <View
                   className={`w-1.5 h-1.5 rounded-full ${
                     connState === 'online'
                       ? 'bg-[#10B981]'
@@ -300,23 +288,19 @@ export default function ChatThreadScreen() {
                       ? 'Connecting...'
                       : 'Offline'}
                 </Text>
-              </HStack>
-            </VStack>
-          </HStack>
+              </Flex>
+            </View>
+          </Flex>
 
           {/* Audio & Video Call Triggers */}
-          <HStack className="items-center gap-1">
+          <Flex align="center" className="gap-1">
             <Pressable
               onPress={() => startCallMutation.mutate('audio')}
               disabled={startCallMutation.isPending || !room}
               accessibilityLabel="Start audio call"
               className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
             >
-              <Ionicons
-                name="call-outline"
-                size={21}
-                color={colors.text.primary}
-              />
+              <Icon name="phone" size={20} color={colors.text.primary} />
             </Pressable>
 
             <Pressable
@@ -325,67 +309,88 @@ export default function ChatThreadScreen() {
               accessibilityLabel="Start video call"
               className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
             >
-              <Ionicons
-                name="videocam-outline"
-                size={22}
+              <Icon
+                name="video-camera"
+                size={20}
                 color={colors.text.primary}
               />
             </Pressable>
-          </HStack>
-        </HStack>
-      </Box>
+          </Flex>
+        </Flex>
+      </View>
 
       {/* Chat Thread Body */}
-      {roomQuery.isLoading ? (
-        <Box className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={colors.brand[700]} />
-        </Box>
-      ) : (
-        <GiftedChat
-          messages={messages}
-          onSend={handleSend}
-          user={{
-            _id: currentUserId,
-            name: user?.displayName ?? 'Me',
-          }}
-          messagesContainerStyle={{ backgroundColor: colors.surface.secondary }}
-          textInputProps={{
-            placeholder: 'Message...',
-            placeholderTextColor: colors.text.muted,
-            style: {
-              backgroundColor: colors.surface.secondary,
-              borderRadius: 9999,
-              paddingHorizontal: 14,
-              paddingVertical: 8,
-              fontSize: 15,
-              color: colors.text.primary,
-            },
-          }}
-          renderBubble={(props) => renderAppBubble(props, handleDeepLink)}
-          renderInputToolbar={(props) =>
-            renderAppInputToolbar(props, () => setIsAttachOpen(true))
-          }
-          renderSend={renderAppSend}
-        />
-      )}
+      <View className="flex-1 w-full max-w-[760px] self-center">
+        {roomQuery.isLoading ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator size="large" color={colors.brand[700]} />
+          </View>
+        ) : (
+          <GiftedChat
+            messages={messages}
+            onSend={handleSend}
+            user={{
+              _id: currentUserId,
+              name: user?.displayName ?? 'Me',
+            }}
+            messagesContainerStyle={{ backgroundColor: colors.surface.secondary }}
+            textInputProps={{
+              placeholder: 'Message...',
+              placeholderTextColor: colors.text.muted,
+              style: {
+                backgroundColor: colors.surface.secondary,
+                borderRadius: 9999,
+                paddingHorizontal: 14,
+                paddingVertical: 8,
+                fontSize: 15,
+                color: colors.text.primary,
+              },
+            }}
+            renderBubble={(props) => renderAppBubble(props, handleDeepLink)}
+            renderInputToolbar={(props) =>
+              renderAppInputToolbar(props, () => setIsAttachOpen(true))
+            }
+            renderSend={renderAppSend}
+          />
+        )}
+      </View>
 
-      {/* "+" Attachment & Super-App Actions Sheet */}
-      <Actionsheet
-        isOpen={isAttachOpen}
+      {/* "+" Attachment & Super-App Actions Bottom Sheet Modal */}
+      <Modal
+        popup
+        visible={isAttachOpen}
+        animationType="slide-up"
+        maskClosable
         onClose={() => setIsAttachOpen(false)}
+        styles={{
+          popupSlideUp: {
+            backgroundColor: colors.surface.primary,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+          },
+        }}
       >
-        <ActionsheetBackdrop />
-        <ActionsheetContent className="bg-[#FFFFFF] px-4 pb-6 pt-2 rounded-t-3xl">
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator className="bg-[#E5E7EB]" />
-          </ActionsheetDragIndicatorWrapper>
+        <View className="bg-[#FFFFFF] px-4 pb-6 pt-3 rounded-t-3xl">
+          {/* Drag Handle */}
+          <View className="items-center mb-1">
+            <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
+          </View>
 
-          <VStack className="w-full mt-2 mb-4" space="md">
-            <Text className="text-[16px] font-bold text-[#111827]">
-              Chat Actions & Stickers
-            </Text>
+          <View className="w-full mt-2 mb-2 gap-3.5">
+            <Flex justify="between" align="center">
+              <Text className="text-[16px] font-bold text-[#111827]">
+                Chat Actions & Stickers
+              </Text>
+              <Pressable
+                onPress={() => setIsAttachOpen(false)}
+                accessibilityLabel="Close actions sheet"
+                className="w-8 h-8 rounded-full bg-[#F5F6F8] items-center justify-center"
+              >
+                <Icon name="close" size={16} color={colors.text.primary} />
+              </Pressable>
+            </Flex>
 
-            <HStack className="gap-3">
+            <Flex className="gap-3">
               {peerMember ? (
                 <Pressable
                   onPress={() => {
@@ -397,11 +402,7 @@ export default function ChatThreadScreen() {
                   }}
                   className="flex-1 bg-[#F6EBFE] rounded-2xl p-3.5 items-center active:opacity-80"
                 >
-                  <Ionicons
-                    name="paper-plane"
-                    size={22}
-                    color={colors.brand[700]}
-                  />
+                  <Icon name="send" size={22} color={colors.brand[700]} />
                   <Text className="text-[12px] font-semibold text-[#560591] mt-1.5">
                     Send Money
                   </Text>
@@ -415,22 +416,18 @@ export default function ChatThreadScreen() {
                 }}
                 className="flex-1 bg-[#F5F6F8] rounded-2xl p-3.5 items-center active:opacity-80"
               >
-                <Ionicons
-                  name="bag-handle-outline"
-                  size={22}
-                  color={colors.text.primary}
-                />
+                <Icon name="shopping" size={22} color={colors.text.primary} />
                 <Text className="text-[12px] font-semibold text-[#111827] mt-1.5">
                   Browse Shop
                 </Text>
               </Pressable>
-            </HStack>
+            </Flex>
 
-            <VStack space="xs">
+            <View className="gap-1.5">
               <Text className="text-[12px] font-semibold text-[#6B7280]">
                 Quick Stickers
               </Text>
-              <HStack className="gap-2">
+              <Flex className="gap-2">
                 {QUICK_STICKERS.map((stk) => (
                   <Pressable
                     key={stk.stickerId}
@@ -442,11 +439,11 @@ export default function ChatThreadScreen() {
                     </Text>
                   </Pressable>
                 ))}
-              </HStack>
-            </VStack>
-          </VStack>
-        </ActionsheetContent>
-      </Actionsheet>
-    </Box>
+              </Flex>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }

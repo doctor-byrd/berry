@@ -1,23 +1,20 @@
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
+  Pressable,
   RefreshControl,
   ScrollView,
+  Text,
+  View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Badge, Flex, Icon } from '@ant-design/react-native';
 import { Product } from '@project/platform-sdk';
-import { Box } from '../../../components/ui/box';
-import { VStack } from '../../../components/ui/vstack';
-import { HStack } from '../../../components/ui/hstack';
-import { Heading } from '../../../components/ui/heading';
-import { Text } from '../../../components/ui/text';
-import { Pressable } from '../../../components/ui/pressable';
-import { Image } from '../../../components/ui/image';
 import { platform, queryClient } from '../../../lib/api';
-import { colors } from '../../../lib/design';
+import { colors, spacing } from '../../../lib/design';
 
 function formatMinor(minorStr: string, decimals = 6): string {
   const clean = minorStr.replace(/[^\d]/g, '') || '0';
@@ -89,12 +86,17 @@ export default function SellerStorefrontScreen() {
   const cartCount = cartQuery.data?.totalItemCount ?? 0;
 
   return (
-    <Box className="flex-1 bg-[#F5F6F8]">
-      <Box
+    <View className="flex-1 bg-[#F5F6F8]">
+      <View
         style={{ paddingTop: insets.top }}
         className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
       >
-        <HStack className="h-14 px-3 items-center justify-between">
+        <Flex
+          justify="between"
+          align="center"
+          style={{ height: spacing.headerHeight }}
+          className="px-3 w-full max-w-[680px] self-center"
+        >
           <Pressable
             onPress={() =>
               router.canGoBack()
@@ -104,11 +106,7 @@ export default function SellerStorefrontScreen() {
             accessibilityLabel="Back"
             className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
           >
-            <Ionicons
-              name="chevron-back"
-              size={24}
-              color={colors.text.primary}
-            />
+            <Icon name="left" size={20} color={colors.text.primary} />
           </Pressable>
 
           <Text
@@ -123,25 +121,40 @@ export default function SellerStorefrontScreen() {
             accessibilityLabel="Cart"
             className="w-9 h-9 rounded-full items-center justify-center relative active:bg-[#F5F6F8]"
           >
-            <Ionicons
-              name="cart-outline"
-              size={23}
+            <Icon
+              name="shopping-cart"
+              size={22}
               color={colors.text.primary}
             />
             {cartCount > 0 ? (
-              <Box className="absolute -top-0.5 -right-0.5 bg-[#EF4444] rounded-full min-w-[18px] h-[18px] px-1 items-center justify-center">
-                <Text className="text-[10px] font-bold text-[#FFFFFF]">
-                  {cartCount > 99 ? '99+' : cartCount}
-                </Text>
-              </Box>
+              <View className="absolute -top-0.5 -right-0.5">
+                <Badge
+                  text={cartCount}
+                  overflowCount={99}
+                  styles={{
+                    textDom: {
+                      backgroundColor: colors.status.danger,
+                      minWidth: 16,
+                      height: 16,
+                      borderRadius: 8,
+                      paddingHorizontal: 3,
+                    },
+                    text: {
+                      color: colors.text.inverse,
+                      fontSize: 9,
+                      fontWeight: '700',
+                    },
+                  }}
+                />
+              </View>
             ) : null}
           </Pressable>
-        </HStack>
-      </Box>
+        </Flex>
+      </View>
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
             refreshing={sellerQuery.isRefetching || productsQuery.isRefetching}
@@ -150,149 +163,153 @@ export default function SellerStorefrontScreen() {
           />
         }
       >
-        {/* Seller Storefront Banner Card */}
-        <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-          <HStack className="items-center gap-3.5">
-            <Box className="w-16 h-16 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
-              {seller?.logoUrl ? (
-                <Image
-                  source={{ uri: seller.logoUrl }}
-                  alt={seller.storeName}
-                  className="w-16 h-16"
-                  resizeMode="cover"
-                />
-              ) : (
-                <Text className="text-[20px] font-bold text-[#7214B8]">
-                  {(seller?.storeName ?? 'SH').slice(0, 2).toUpperCase()}
+        <View className="w-full max-w-[680px] self-center p-4 gap-3">
+          {/* Seller Storefront Banner Card */}
+          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
+            <Flex align="center" className="gap-3.5">
+              <View className="w-16 h-16 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
+                {seller?.logoUrl ? (
+                  <Image
+                    source={{ uri: seller.logoUrl }}
+                    accessibilityLabel={seller.storeName}
+                    className="w-16 h-16"
+                    resizeMode="cover"
+                  />
+                ) : (
+                  <Text className="text-[20px] font-bold text-[#7214B8]">
+                    {(seller?.storeName ?? 'SH').slice(0, 2).toUpperCase()}
+                  </Text>
+                )}
+              </View>
+
+              <View className="flex-1">
+                <Text className="text-[18px] font-bold text-[#111827]">
+                  {seller?.storeName ?? 'Loading shop...'}
                 </Text>
-              )}
-            </Box>
+                <Text className="text-[12px] text-[#6B7280] mt-0.5">
+                  @{seller?.slug ?? 'store'} • {products.length} items
+                </Text>
+              </View>
 
-            <VStack className="flex-1">
-              <Heading className="text-[18px] font-bold text-[#111827]">
-                {seller?.storeName ?? 'Loading shop...'}
-              </Heading>
-              <Text className="text-[12px] text-[#6B7280] mt-0.5">
-                @{seller?.slug ?? 'store'} • {products.length} items
+              <Pressable
+                onPress={() => chatMutation.mutate()}
+                disabled={!seller || chatMutation.isPending}
+                className="bg-[#F6EBFE] px-3.5 py-2 rounded-full flex-row items-center gap-1.5 active:opacity-80"
+              >
+                <Icon
+                  name="message"
+                  size={15}
+                  color={colors.brand[700]}
+                />
+                <Text className="text-[12px] font-bold text-[#560591]">
+                  Chat
+                </Text>
+              </Pressable>
+            </Flex>
+
+            {seller?.description ? (
+              <Text className="text-[13px] text-[#6B7280] mt-3 leading-[19px]">
+                {seller.description}
               </Text>
-            </VStack>
+            ) : null}
+          </View>
 
-            <Pressable
-              onPress={() => chatMutation.mutate()}
-              disabled={!seller || chatMutation.isPending}
-              className="bg-[#F6EBFE] px-3.5 py-2 rounded-full flex-row items-center gap-1.5 active:opacity-80"
-            >
-              <Ionicons
-                name="chatbubble-ellipses-outline"
-                size={15}
-                color={colors.brand[700]}
-              />
-              <Text className="text-[12px] font-bold text-[#560591]">Chat</Text>
-            </Pressable>
-          </HStack>
+          {/* Storefront Product Grid */}
+          {productsQuery.isLoading ? (
+            <View className="py-12 items-center">
+              <ActivityIndicator size="large" color={colors.brand[700]} />
+            </View>
+          ) : products.length === 0 ? (
+            <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] py-12 px-4 items-center">
+              <Text className="text-[14px] font-semibold text-[#111827]">
+                No products listed yet
+              </Text>
+            </View>
+          ) : (
+            <Flex wrap="wrap" justify="between">
+              {products.map((product) => {
+                const primaryVariant = product.variants[0];
+                const inStock = product.variants.some((v) => v.inStock);
+                const isAdding = addingProductId === product.id;
 
-          {seller?.description ? (
-            <Text className="text-[13px] text-[#6B7280] mt-3 leading-[19px]">
-              {seller.description}
-            </Text>
-          ) : null}
-        </Box>
-
-        {/* Storefront Product Grid */}
-        {productsQuery.isLoading ? (
-          <Box className="py-12 items-center">
-            <ActivityIndicator size="large" color={colors.brand[700]} />
-          </Box>
-        ) : products.length === 0 ? (
-          <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] py-12 px-4 items-center">
-            <Text className="text-[14px] font-semibold text-[#111827]">
-              No products listed yet
-            </Text>
-          </Box>
-        ) : (
-          <HStack className="flex-wrap justify-between">
-            {products.map((product) => {
-              const primaryVariant = product.variants[0];
-              const inStock = product.variants.some((v) => v.inStock);
-              const isAdding = addingProductId === product.id;
-
-              return (
-                <Box
-                  key={product.id}
-                  style={{ width: '48.5%' }}
-                  className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden mb-3"
-                >
-                  <Pressable
-                    onPress={() =>
-                      router.push(
-                        `/commerce/products/${product.sellerId}/${product.id}` as never,
-                      )
-                    }
+                return (
+                  <View
+                    key={product.id}
+                    style={{ width: '48.5%' }}
+                    className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden mb-3"
                   >
-                    <Box className="w-full h-36 bg-[#F5F6F8] items-center justify-center">
-                      {product.featuredAssetUrl ? (
-                        <Image
-                          source={{ uri: product.featuredAssetUrl }}
-                          alt={product.name}
-                          className="w-full h-full"
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <Ionicons
-                          name="image-outline"
-                          size={32}
-                          color={colors.text.muted}
-                        />
-                      )}
-                    </Box>
-
-                    <VStack className="p-3 pb-2">
-                      <Text
-                        numberOfLines={1}
-                        className="text-[14px] font-semibold text-[#111827]"
-                      >
-                        {product.name}
-                      </Text>
-                      <Text className="text-[14px] font-bold text-[#7214B8] mt-1">
-                        {primaryVariant
-                          ? `${formatMinor(primaryVariant.priceMinor)} ${
-                              primaryVariant.currency
-                            }`
-                          : 'Unavailable'}
-                      </Text>
-                    </VStack>
-                  </Pressable>
-
-                  <Box className="px-3 pb-3">
                     <Pressable
-                      onPress={() => addCartMutation.mutate(product)}
-                      disabled={!inStock || isAdding}
-                      className={`h-8 rounded-xl items-center justify-center ${
-                        inStock ? 'bg-[#F6EBFE]' : 'bg-[#F5F6F8]'
-                      }`}
+                      onPress={() =>
+                        router.push(
+                          `/commerce/products/${product.sellerId}/${product.id}` as never,
+                        )
+                      }
                     >
-                      {isAdding ? (
-                        <ActivityIndicator
-                          size="small"
-                          color={colors.brand[700]}
-                        />
-                      ) : (
+                      <View className="w-full h-36 bg-[#F5F6F8] items-center justify-center">
+                        {product.featuredAssetUrl ? (
+                          <Image
+                            source={{ uri: product.featuredAssetUrl }}
+                            accessibilityLabel={product.name}
+                            className="w-full h-full"
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <Icon
+                            name="picture"
+                            size={32}
+                            color={colors.text.muted}
+                          />
+                        )}
+                      </View>
+
+                      <View className="p-3 pb-2">
                         <Text
-                          className={`text-[12px] font-bold ${
-                            inStock ? 'text-[#560591]' : 'text-[#9CA3AF]'
-                          }`}
+                          numberOfLines={1}
+                          className="text-[14px] font-semibold text-[#111827]"
                         >
-                          {inStock ? '+ Add to Cart' : 'Out of Stock'}
+                          {product.name}
                         </Text>
-                      )}
+                        <Text className="text-[14px] font-bold text-[#7214B8] mt-1">
+                          {primaryVariant
+                            ? `${formatMinor(primaryVariant.priceMinor)} ${
+                                primaryVariant.currency
+                              }`
+                            : 'Unavailable'}
+                        </Text>
+                      </View>
                     </Pressable>
-                  </Box>
-                </Box>
-              );
-            })}
-          </HStack>
-        )}
+
+                    <View className="px-3 pb-3">
+                      <Pressable
+                        onPress={() => addCartMutation.mutate(product)}
+                        disabled={!inStock || isAdding}
+                        className={`h-8 rounded-xl items-center justify-center ${
+                          inStock ? 'bg-[#F6EBFE]' : 'bg-[#F5F6F8]'
+                        }`}
+                      >
+                        {isAdding ? (
+                          <ActivityIndicator
+                            size="small"
+                            color={colors.brand[700]}
+                          />
+                        ) : (
+                          <Text
+                            className={`text-[12px] font-bold ${
+                              inStock ? 'text-[#560591]' : 'text-[#9CA3AF]'
+                            }`}
+                          >
+                            {inStock ? '+ Add to Cart' : 'Out of Stock'}
+                          </Text>
+                        )}
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              })}
+            </Flex>
+          )}
+        </View>
       </ScrollView>
-    </Box>
+    </View>
   );
 }

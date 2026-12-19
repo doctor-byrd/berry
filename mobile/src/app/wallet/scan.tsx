@@ -1,26 +1,22 @@
+// app/wallet/scan.tsx
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Ionicons } from '@expo/vector-icons';
+import { Button, Flex, Icon } from '@ant-design/react-native';
 import { ResolvedIntent, SdkError, Transfer } from '@project/platform-sdk';
-import { Box } from '../../components/ui/box';
-import { VStack } from '../../components/ui/vstack';
-import { HStack } from '../../components/ui/hstack';
-import { Heading } from '../../components/ui/heading';
-import { Text } from '../../components/ui/text';
-import { Pressable } from '../../components/ui/pressable';
-import { Input, InputField } from '../../components/ui/input';
-import { Button, ButtonText } from '../../components/ui/button';
 import { platform, queryClient } from '../../lib/api';
-import { colors, tw } from '../../lib/design';
+import { colors, spacing } from '../../lib/design';
 
 function parseDecimalToMinor(raw: string, decimals: number): string | null {
   const cleaned = raw.trim().replace(/,/g, '');
@@ -162,19 +158,23 @@ export default function ScanQrScreen() {
     setReceipt(null);
     setErrorMsg(null);
   };
-
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       className="flex-1 bg-[#F5F6F8]"
     >
       {/* Top 56px Header */}
-      <Box
+      <View
         style={{ paddingTop: insets.top }}
         className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
       >
-        <HStack className="h-14 px-3 items-center justify-between">
-          <HStack className="items-center gap-2">
+        <Flex
+          justify="between"
+          align="center"
+          style={{ height: spacing.headerHeight }}
+          className="px-3 w-full max-w-[680px] self-center"
+        >
+          <Flex align="center" className="gap-2">
             <Pressable
               onPress={() =>
                 router.canGoBack() ? router.back() : router.replace('/wallet')
@@ -182,16 +182,12 @@ export default function ScanQrScreen() {
               accessibilityLabel="Back"
               className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
             >
-              <Ionicons
-                name="chevron-back"
-                size={24}
-                color={colors.text.primary}
-              />
+              <Icon name="left" size={20} color={colors.text.primary} />
             </Pressable>
-            <Heading className="text-[20px] font-bold text-[#111827]">
+            <Text className="text-[20px] font-bold text-[#111827]">
               Scan & Pay
-            </Heading>
-          </HStack>
+            </Text>
+          </Flex>
 
           <Pressable
             onPress={() => router.push('/wallet/receive' as never)}
@@ -201,195 +197,234 @@ export default function ScanQrScreen() {
               My QR
             </Text>
           </Pressable>
-        </HStack>
-      </Box>
+        </Flex>
+      </View>
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 36 }}
+        contentContainerStyle={{ paddingBottom: 36 }}
         keyboardShouldPersistTaps="handled"
       >
-        {receipt ? (
-          <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-6 items-center">
-            <Box className="w-16 h-16 rounded-full bg-[#ECFDF5] items-center justify-center mb-3">
-              <Ionicons
-                name="checkmark-circle"
-                size={40}
-                color={colors.status.success}
-              />
-            </Box>
-
-            <Heading className="text-[20px] font-bold text-[#111827]">
-              QR Payment Complete
-            </Heading>
-            <Text className="text-[28px] font-bold text-[#7214B8] mt-2">
-              {formatMinor(receipt.amount, decimals)} {receipt.currency}
-            </Text>
-            <Text className="text-[12px] text-[#6B7280] mt-1">
-              Ref: {receipt.reference}
-            </Text>
-
-            <VStack className="w-full gap-2.5 mt-6">
-              <Button onPress={handleReset} className={tw.button.primary}>
-                <ButtonText className={tw.button.primaryText}>
-                  Pay Another Code
-                </ButtonText>
-              </Button>
-              <Button
-                onPress={() => router.replace('/wallet' as never)}
-                className={tw.button.ghost}
-              >
-                <ButtonText className={tw.button.ghostText}>
-                  Back to Wallet
-                </ButtonText>
-              </Button>
-            </VStack>
-          </Box>
-        ) : resolved ? (
-          /* Step 2: Confirm Resolved Payment Intent */
-          <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-5">
-            <VStack className="items-center mb-4">
-              <Box className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-2">
-                <Ionicons
-                  name="qr-code"
-                  size={28}
-                  color={colors.brand[700]}
+        <View className="w-full max-w-[680px] self-center p-4 gap-3">
+          {receipt ? (
+            <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-6 items-center">
+              <View className="w-16 h-16 rounded-full bg-[#ECFDF5] items-center justify-center mb-3">
+                <Icon
+                  name="check-circle"
+                  size={40}
+                  color={colors.status.success}
                 />
-              </Box>
-              <Text className="text-[12px] font-medium text-[#6B7280]">
-                Paying
-              </Text>
-              <Heading className="text-[20px] font-bold text-[#111827] mt-0.5">
-                {resolved.payeeDisplayName ?? 'Merchant / User'}
-              </Heading>
-            </VStack>
+              </View>
 
-            {resolved.isOpenAmount ? (
-              <VStack className="mb-4">
-                <Text className="text-[13px] font-semibold text-[#111827] mb-1.5">
-                  Enter Amount ({resolved.currency})
-                </Text>
-                <Input className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-12 px-3">
-                  <InputField
-                    value={openAmountInput}
-                    onChangeText={(val) => {
-                      setOpenAmountInput(val);
-                      setErrorMsg(null);
-                    }}
-                    placeholder="0.00"
-                    placeholderTextColor={colors.text.muted}
-                    keyboardType="decimal-pad"
-                    autoFocus
-                  />
-                </Input>
-              </VStack>
-            ) : (
-              <Box className="bg-[#F5F6F8] rounded-2xl p-4 items-center mb-4">
-                <Text className="text-[12px] text-[#6B7280]">Total Due</Text>
-                <Heading className="text-[28px] font-bold text-[#111827] mt-0.5">
-                  {formatMinor(resolved.amount ?? '0', decimals)}{' '}
-                  <Text className="text-[15px] font-semibold text-[#7214B8]">
-                    {resolved.currency}
+              <Text className="text-[20px] font-bold text-[#111827]">
+                QR Payment Complete
+              </Text>
+              <Text className="text-[28px] font-bold text-[#7214B8] mt-2">
+                {formatMinor(receipt.amount, decimals)} {receipt.currency}
+              </Text>
+              <Text className="text-[12px] text-[#6B7280] mt-1">
+                Ref: {receipt.reference}
+              </Text>
+
+              <View className="w-full gap-2.5 mt-6">
+                <Button
+                  type="primary"
+                  onPress={handleReset}
+                  style={{
+                    height: 48,
+                    borderRadius: 12,
+                    backgroundColor: colors.brand[700],
+                    borderColor: colors.brand[700],
+                  }}
+                >
+                  <Text className="text-[15px] font-semibold text-[#FFFFFF]">
+                    Pay Another Code
                   </Text>
-                </Heading>
-              </Box>
-            )}
-
-            {resolved.memo ? (
-              <HStack className="justify-between py-2.5 border-t border-[#F3F4F6] mb-3">
-                <Text className="text-[13px] text-[#6B7280]">Memo</Text>
-                <Text className="text-[13px] font-medium text-[#111827]">
-                  {resolved.memo}
+                </Button>
+                <Button
+                  onPress={() => router.replace('/wallet' as never)}
+                  style={{
+                    height: 44,
+                    borderRadius: 12,
+                    backgroundColor: colors.surface.primary,
+                    borderColor: colors.border.hairline,
+                  }}
+                >
+                  <Text className="text-[14px] font-medium text-[#111827]">
+                    Back to Wallet
+                  </Text>
+                </Button>
+              </View>
+            </View>
+          ) : resolved ? (
+            /* Step 2: Confirm Resolved Payment Intent */
+            <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-5">
+              <View className="items-center mb-4">
+                <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-2">
+                  <Icon name="qrcode" size={28} color={colors.brand[700]} />
+                </View>
+                <Text className="text-[12px] font-medium text-[#6B7280]">
+                  Paying
                 </Text>
-              </HStack>
-            ) : null}
+                <Text className="text-[20px] font-bold text-[#111827] mt-0.5">
+                  {resolved.payeeDisplayName ?? 'Merchant / User'}
+                </Text>
+              </View>
 
-            {errorMsg ? (
-              <Box className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl p-3 mb-3">
-                <Text className="text-[12px] text-[#EF4444]">{errorMsg}</Text>
-              </Box>
-            ) : null}
-
-            <VStack className="gap-2.5">
-              <Button
-                onPress={() => captureMutation.mutate()}
-                isDisabled={captureMutation.isPending}
-                className={tw.button.primary}
-              >
-                {captureMutation.isPending ? (
-                  <ActivityIndicator color={colors.text.inverse} />
-                ) : (
-                  <ButtonText className={tw.button.primaryText}>
-                    Confirm & Pay
-                  </ButtonText>
-                )}
-              </Button>
-
-              <Button
-                onPress={handleReset}
-                isDisabled={captureMutation.isPending}
-                className={tw.button.ghost}
-              >
-                <ButtonText className={tw.button.ghostText}>
-                  Scan Different Code
-                </ButtonText>
-              </Button>
-            </VStack>
-          </Box>
-        ) : (
-          /* Step 1: Enter / Paste QR Payload or Deep Link */
-          <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-            <VStack className="items-center py-4 mb-3">
-              <Box className="w-16 h-16 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-2.5">
-                <Ionicons
-                  name="scan-outline"
-                  size={32}
-                  color={colors.brand[700]}
-                />
-              </Box>
-              <Heading className="text-[17px] font-bold text-[#111827]">
-                Enter or Paste Payment Code
-              </Heading>
-              <Text className="text-[12px] text-[#6B7280] text-center mt-1 px-2">
-                Paste a scanned QR string, payment URL, or intent reference ID.
-              </Text>
-            </VStack>
-
-            <Input className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 mb-3">
-              <InputField
-                value={rawPayload}
-                onChangeText={(val) => {
-                  setRawPayload(val);
-                  setErrorMsg(null);
-                }}
-                placeholder="https://.../pay/... or intent ID"
-                placeholderTextColor={colors.text.muted}
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-            </Input>
-
-            {errorMsg ? (
-              <Text className="text-[12px] text-[#EF4444] mb-3">
-                {errorMsg}
-              </Text>
-            ) : null}
-
-            <Button
-              onPress={() => resolveMutation.mutate(rawPayload)}
-              isDisabled={resolveMutation.isPending || !rawPayload.trim()}
-              className={tw.button.primary}
-            >
-              {resolveMutation.isPending ? (
-                <ActivityIndicator color={colors.text.inverse} />
+              {resolved.isOpenAmount ? (
+                <View className="mb-4">
+                  <Text className="text-[13px] font-semibold text-[#111827] mb-1.5">
+                    Enter Amount ({resolved.currency})
+                  </Text>
+                  <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-12 px-3 justify-center">
+                    <TextInput
+                      value={openAmountInput}
+                      onChangeText={(val) => {
+                        setOpenAmountInput(val);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="0.00"
+                      placeholderTextColor={colors.text.muted}
+                      keyboardType="decimal-pad"
+                      autoFocus
+                      className="text-[15px] text-[#111827] py-0"
+                    />
+                  </View>
+                </View>
               ) : (
-                <ButtonText className={tw.button.primaryText}>
-                  Look Up Payment
-                </ButtonText>
+                <View className="bg-[#F5F6F8] rounded-2xl p-4 items-center mb-4">
+                  <Text className="text-[12px] text-[#6B7280]">Total Due</Text>
+                  <Text className="text-[28px] font-bold text-[#111827] mt-0.5">
+                    {formatMinor(resolved.amount ?? '0', decimals)}{' '}
+                    <Text className="text-[15px] font-semibold text-[#7214B8]">
+                      {resolved.currency}
+                    </Text>
+                  </Text>
+                </View>
               )}
-            </Button>
-          </Box>
-        )}
+
+              {resolved.memo ? (
+                <Flex
+                  justify="between"
+                  align="center"
+                  className="py-2.5 border-t border-[#F3F4F6] mb-3"
+                >
+                  <Text className="text-[13px] text-[#6B7280]">Memo</Text>
+                  <Text className="text-[13px] font-medium text-[#111827]">
+                    {resolved.memo}
+                  </Text>
+                </Flex>
+              ) : null}
+
+              {errorMsg ? (
+                <Flex
+                  align="center"
+                  className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3 py-2.5 mb-3 gap-2"
+                >
+                  <Icon
+                    name="exclamation-circle"
+                    size={16}
+                    color={colors.status.danger}
+                  />
+                  <Text className="text-[12px] text-[#EF4444] flex-1">
+                    {errorMsg}
+                  </Text>
+                </Flex>
+              ) : null}
+
+              <View className="gap-2.5">
+                <Button
+                  type="primary"
+                  disabled={captureMutation.isPending}
+                  loading={captureMutation.isPending}
+                  onPress={() => captureMutation.mutate()}
+                  style={{
+                    height: 48,
+                    borderRadius: 12,
+                    backgroundColor: colors.brand[700],
+                    borderColor: colors.brand[700],
+                  }}
+                >
+                  <Text className="text-[15px] font-semibold text-[#FFFFFF]">
+                    {captureMutation.isPending
+                      ? 'Confirming...'
+                      : 'Confirm & Pay'}
+                  </Text>
+                </Button>
+
+                <Button
+                  disabled={captureMutation.isPending}
+                  onPress={handleReset}
+                  style={{
+                    height: 44,
+                    borderRadius: 12,
+                    backgroundColor: colors.surface.primary,
+                    borderColor: colors.border.hairline,
+                  }}
+                >
+                  <Text className="text-[14px] font-medium text-[#111827]">
+                    Scan Different Code
+                  </Text>
+                </Button>
+              </View>
+            </View>
+          ) : (
+            /* Step 1: Enter / Paste QR Payload or Deep Link */
+            <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
+              <View className="items-center py-4 mb-3">
+                <View className="w-16 h-16 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-2.5">
+                  <Icon name="scan" size={32} color={colors.brand[700]} />
+                </View>
+                <Text className="text-[17px] font-bold text-[#111827]">
+                  Enter or Paste Payment Code
+                </Text>
+                <Text className="text-[12px] text-[#6B7280] text-center mt-1 px-2">
+                  Paste a scanned QR string, payment URL, or intent reference ID.
+                </Text>
+              </View>
+
+              <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center mb-3">
+                <TextInput
+                  value={rawPayload}
+                  onChangeText={(val) => {
+                    setRawPayload(val);
+                    setErrorMsg(null);
+                  }}
+                  placeholder="https://.../pay/... or intent ID"
+                  placeholderTextColor={colors.text.muted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  className="text-[14px] text-[#111827] py-0"
+                />
+              </View>
+
+              {errorMsg ? (
+                <Text className="text-[12px] text-[#EF4444] mb-3">
+                  {errorMsg}
+                </Text>
+              ) : null}
+
+              <Button
+                type="primary"
+                disabled={resolveMutation.isPending || !rawPayload.trim()}
+                loading={resolveMutation.isPending}
+                onPress={() => resolveMutation.mutate(rawPayload)}
+                style={{
+                  height: 48,
+                  borderRadius: 12,
+                  backgroundColor: colors.brand[700],
+                  borderColor: colors.brand[700],
+                }}
+              >
+                <Text className="text-[15px] font-semibold text-[#FFFFFF]">
+                  {resolveMutation.isPending
+                    ? 'Looking Up...'
+                    : 'Look Up Payment'}
+                </Text>
+              </Button>
+            </View>
+          )}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

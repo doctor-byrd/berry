@@ -1,29 +1,19 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, RefreshControl } from 'react-native';
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
-import { Ionicons } from '@expo/vector-icons';
+import { Flex, Icon, Modal } from '@ant-design/react-native';
 import { Room, SocialProfile } from '@project/platform-sdk';
-import { Box } from '../../components/ui/box';
-import { VStack } from '../../components/ui/vstack';
-import { HStack } from '../../components/ui/hstack';
-import { Heading } from '../../components/ui/heading';
-import { Text } from '../../components/ui/text';
-import { Pressable } from '../../components/ui/pressable';
-import { Input, InputField } from '../../components/ui/input';
-import {
-  Avatar,
-  AvatarFallbackText,
-  AvatarImage,
-} from '../../components/ui/avatar';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '../../components/ui/actionsheet';
 import { TopHeader } from '../../components/navigation/TopHeader';
 import { ChatListRow } from '../../components/chat/ChatListRow';
 import { useAuth } from '../../components/auth/AuthContext';
@@ -34,6 +24,13 @@ import {
 } from '../../lib/xmpp-client';
 import { platform } from '../../lib/api';
 import { colors } from '../../lib/design';
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 0 || !parts[0]) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export default function ChatsScreen() {
   const router = useRouter();
@@ -148,7 +145,7 @@ export default function ChatsScreen() {
     ) ?? [];
 
   return (
-    <Box className="flex-1 bg-[#FFFFFF]">
+    <View className="flex-1 bg-[#FFFFFF]">
       <TopHeader
         title="Chats"
         searchValue={searchText}
@@ -156,115 +153,144 @@ export default function ChatsScreen() {
         onSearchChange={setSearchText}
         actions={[
           {
-            icon: 'create-outline',
+            icon: 'form',
             accessibilityLabel: 'New Chat',
             onPress: () => setIsNewChatOpen(true),
           },
         ]}
       />
 
-      {roomsQuery.isLoading ? (
-        <Box className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={colors.brand[700]} />
-        </Box>
-      ) : filteredRooms.length === 0 ? (
-        <VStack className="flex-1 items-center justify-center px-6" space="sm">
-          <Box className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-1">
-            <Ionicons
-              name="chatbubbles-outline"
-              size={28}
-              color={colors.brand[700]}
-            />
-          </Box>
-          <Heading className="text-[17px] font-bold text-[#111827] text-center">
-            {searchText.trim() ? 'No matching chats' : 'No conversations yet'}
-          </Heading>
-          <Text className="text-[13px] text-[#6B7280] text-center">
-            {searchText.trim()
-              ? 'Try searching for a different contact or room name.'
-              : 'Tap the compose icon in the top right to message a friend.'}
-          </Text>
-          {!searchText.trim() ? (
-            <Pressable
-              onPress={() => setIsNewChatOpen(true)}
-              className="mt-3 bg-[#7214B8] active:bg-[#560591] px-5 py-2.5 rounded-full"
-            >
-              <Text className="text-[14px] font-semibold text-[#FFFFFF]">
-                Start a Chat
-              </Text>
-            </Pressable>
-          ) : null}
-        </VStack>
-      ) : (
-        <FlashList
-          data={filteredRooms}
-          keyExtractor={(item) => item.id}
-          refreshControl={
-            <RefreshControl
-              refreshing={roomsQuery.isRefetching}
-              onRefresh={() => void roomsQuery.refetch()}
-              tintColor={colors.brand[700]}
-            />
-          }
-          renderItem={({ item }) => (
-            <ChatListRow
-              room={item}
-              currentUserId={currentUserId}
-              lastMessagePreview={livePreviews[item.roomJid]}
-              unreadCount={unreadCounts[item.roomJid] ?? 0}
-              onPress={handleOpenRoom}
-            />
-          )}
-        />
-      )}
-
-      {/* New Chat User Search Actionsheet */}
-      <Actionsheet
-        isOpen={isNewChatOpen}
+      <View className="flex-1 w-full max-w-[680px] self-center">
+        {roomsQuery.isLoading ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator size="large" color={colors.brand[700]} />
+          </View>
+        ) : filteredRooms.length === 0 ? (
+          <View className="flex-1 items-center justify-center px-6 gap-2">
+            <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-1">
+              <Icon name="message" size={28} color={colors.brand[700]} />
+            </View>
+            <Text className="text-[17px] font-bold text-[#111827] text-center">
+              {searchText.trim() ? 'No matching chats' : 'No conversations yet'}
+            </Text>
+            <Text className="text-[13px] text-[#6B7280] text-center">
+              {searchText.trim()
+                ? 'Try searching for a different contact or room name.'
+                : 'Tap the compose icon in the top right to message a friend.'}
+            </Text>
+            {!searchText.trim() ? (
+              <Pressable
+                onPress={() => setIsNewChatOpen(true)}
+                className="mt-3 bg-[#7214B8] active:bg-[#560591] px-5 py-2.5 rounded-full"
+              >
+                <Text className="text-[14px] font-semibold text-[#FFFFFF]">
+                  Start a Chat
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : (
+          <FlashList
+            data={filteredRooms}
+            keyExtractor={(item) => item.id}
+            refreshControl={
+              <RefreshControl
+                refreshing={roomsQuery.isRefetching}
+                onRefresh={() => void roomsQuery.refetch()}
+                tintColor={colors.brand[700]}
+              />
+            }
+            renderItem={({ item }) => (
+              <ChatListRow
+                room={item}
+                currentUserId={currentUserId}
+                lastMessagePreview={livePreviews[item.roomJid]}
+                unreadCount={unreadCounts[item.roomJid] ?? 0}
+                onPress={handleOpenRoom}
+              />
+            )}
+          />
+        )}
+      </View>
+      {/* New Chat User Search Bottom Sheet Modal */}
+      <Modal
+        popup
+        visible={isNewChatOpen}
+        animationType="slide-up"
+        maskClosable
         onClose={() => {
           setIsNewChatOpen(false);
           setUserSearchQuery('');
         }}
+        styles={{
+          popupSlideUp: {
+            backgroundColor: colors.surface.primary,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+          },
+        }}
       >
-        <ActionsheetBackdrop />
-        <ActionsheetContent className="bg-[#FFFFFF] px-4 pb-6 pt-2 rounded-t-3xl max-h-[80%]">
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator className="bg-[#E5E7EB]" />
-          </ActionsheetDragIndicatorWrapper>
+        <View className="bg-[#FFFFFF] px-4 pb-6 pt-3 rounded-t-3xl max-h-[80%]">
+          {/* Drag Handle */}
+          <View className="items-center mb-1">
+            <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
+          </View>
 
-          <VStack className="w-full mt-2 mb-3" space="sm">
-            <Heading className="text-[18px] font-bold text-[#111827]">
-              New Message
-            </Heading>
+          <View className="w-full mt-2 mb-3 gap-2.5">
+            <Flex justify="between" align="center">
+              <Text className="text-[18px] font-bold text-[#111827]">
+                New Message
+              </Text>
+              <Pressable
+                onPress={() => {
+                  setIsNewChatOpen(false);
+                  setUserSearchQuery('');
+                }}
+                accessibilityLabel="Close new message sheet"
+                className="w-8 h-8 rounded-full bg-[#F5F6F8] items-center justify-center"
+              >
+                <Icon name="close" size={16} color={colors.text.primary} />
+              </Pressable>
+            </Flex>
 
-            <Input className="bg-[#F5F6F8] border-0 rounded-full h-10 px-3.5">
-              <InputField
+            <Flex
+              align="center"
+              className="bg-[#F5F6F8] rounded-full h-10 px-3.5"
+            >
+              <Icon
+                name="search"
+                size={16}
+                color={colors.text.muted}
+                style={{ marginRight: 8 }}
+              />
+              <TextInput
                 value={userSearchQuery}
                 onChangeText={setUserSearchQuery}
                 placeholder="Search by name or @handle..."
                 placeholderTextColor={colors.text.muted}
                 autoFocus
+                className="flex-1 text-[14px] text-[#111827] py-0"
               />
-            </Input>
-          </VStack>
+            </Flex>
+          </View>
 
-          <Box className="w-full min-h-[220px]">
+          <ScrollView className="w-full min-h-[220px] max-h-[340px]">
             {userSearchQuery.trim().length < 2 ? (
-              <Box className="py-10 items-center">
+              <View className="py-10 items-center">
                 <Text className="text-[13px] text-[#6B7280]">
                   Type at least 2 characters to find people
                 </Text>
-              </Box>
+              </View>
             ) : userSearchQueryResult.isLoading ? (
-              <Box className="py-10 items-center">
+              <View className="py-10 items-center">
                 <ActivityIndicator color={colors.brand[700]} />
-              </Box>
+              </View>
             ) : candidateUsers.length === 0 ? (
-              <Box className="py-10 items-center">
+              <View className="py-10 items-center">
                 <Text className="text-[13px] text-[#6B7280]">
                   No users found matching "{userSearchQuery.trim()}"
                 </Text>
-              </Box>
+              </View>
             ) : (
               candidateUsers.map((person) => (
                 <Pressable
@@ -273,17 +299,23 @@ export default function ChatsScreen() {
                   disabled={createDmMutation.isPending}
                   className="py-3 flex-row items-center justify-between border-b border-[#F3F4F6] active:bg-[#F5F6F8]"
                 >
-                  <HStack className="items-center gap-3 flex-1">
-                    <Avatar size="md">
+                  <Flex align="center" className="gap-3 flex-1">
+                    <View className="w-11 h-11 rounded-full bg-[#F6EBFE] items-center justify-center overflow-hidden">
                       {person.avatarUrl ? (
-                        <AvatarImage source={{ uri: person.avatarUrl }} />
-                      ) : null}
-                      <AvatarFallbackText>
-                        {person.displayName}
-                      </AvatarFallbackText>
-                    </Avatar>
+                        <Image
+                          source={{ uri: person.avatarUrl }}
+                          accessibilityLabel={person.displayName}
+                          className="w-full h-full"
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <Text className="text-[15px] font-bold text-[#7214B8]">
+                          {getInitials(person.displayName)}
+                        </Text>
+                      )}
+                    </View>
 
-                    <VStack className="flex-1">
+                    <View className="flex-1">
                       <Text
                         numberOfLines={1}
                         className="text-[15px] font-semibold text-[#111827]"
@@ -293,20 +325,20 @@ export default function ChatsScreen() {
                       <Text className="text-[12px] text-[#6B7280]">
                         @{person.handle}
                       </Text>
-                    </VStack>
-                  </HStack>
+                    </View>
+                  </Flex>
 
-                  <Ionicons
-                    name="chatbubble-ellipses-outline"
+                  <Icon
+                    name="message"
                     size={20}
                     color={colors.brand[700]}
                   />
                 </Pressable>
               ))
             )}
-          </Box>
-        </ActionsheetContent>
-      </Actionsheet>
-    </Box>
+          </ScrollView>
+        </View>
+      </Modal>
+    </View>
   );
 }

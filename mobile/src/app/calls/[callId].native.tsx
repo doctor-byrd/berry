@@ -1,8 +1,9 @@
+// app/calls/[callId].native.tsx
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Button, Flex, Icon } from '@ant-design/react-native';
 import {
   LiveKitRoom,
   registerGlobals,
@@ -14,15 +15,8 @@ import {
 } from '@livekit/react-native';
 import { Track } from 'livekit-client';
 import { CallKind } from '@project/platform-sdk';
-import { Box } from '../../components/ui/box';
-import { HStack } from '../../components/ui/hstack';
-import { VStack } from '../../components/ui/vstack';
-import { Heading } from '../../components/ui/heading';
-import { Text } from '../../components/ui/text';
-import { Pressable } from '../../components/ui/pressable';
-import { Button, ButtonText } from '../../components/ui/button';
 import { platform } from '../../lib/api';
-import { colors, tw } from '../../lib/design';
+import { colors } from '../../lib/design';
 
 // Required once by @livekit/react-native to polyfill WebRTC globals
 registerGlobals();
@@ -100,43 +94,43 @@ function ActiveCallStage({
   return (
     <SafeAreaView className="flex-1 bg-[#111827]">
       {/* Top Status Bar */}
-      <HStack className="px-4 py-3 items-center justify-between">
-        <VStack>
-          <Heading className="text-[18px] font-bold text-[#FFFFFF]">
+      <Flex justify="between" align="center" className="px-4 py-3">
+        <View>
+          <Text className="text-[18px] font-bold text-[#FFFFFF]">
             {primaryRemote?.name ||
               primaryRemote?.identity ||
               (initialKind === 'video' ? 'Video Call' : 'Voice Call')}
-          </Heading>
+          </Text>
           <Text className="text-[12px] text-[#9CA3AF] mt-0.5">
             {remoteParticipants.length > 0
               ? `Connected • ${formatCallDuration(elapsedSeconds)}`
               : 'Waiting for participant to join...'}
           </Text>
-        </VStack>
+        </View>
 
-        <Box className="bg-[#FFFFFF]/10 px-3 py-1 rounded-full">
+        <View className="bg-[#FFFFFF]/10 px-3 py-1 rounded-full">
           <Text className="text-[11px] font-semibold text-[#FFFFFF]">
             {participants.length} in call
           </Text>
-        </Box>
-      </HStack>
+        </View>
+      </Flex>
 
       {/* Main Media Stage */}
-      <Box className="flex-1 mx-4 my-2 rounded-3xl bg-[#1F2937] overflow-hidden items-center justify-center relative">
+      <View className="flex-1 mx-4 my-2 rounded-3xl bg-[#1F2937] overflow-hidden items-center justify-center relative">
         {remoteVideoTrack ? (
           <VideoTrack
             trackRef={remoteVideoTrack}
             style={{ width: '100%', height: '100%' }}
           />
         ) : (
-          <VStack className="items-center px-6" space="md">
-            <Box className="w-24 h-24 rounded-full bg-[#7214B8] items-center justify-center">
-              <Ionicons
-                name={initialKind === 'video' ? 'videocam' : 'person'}
+          <View className="items-center px-6 gap-3">
+            <View className="w-24 h-24 rounded-full bg-[#7214B8] items-center justify-center">
+              <Icon
+                name={initialKind === 'video' ? 'video-camera' : 'user'}
                 size={42}
                 color={colors.text.inverse}
               />
-            </Box>
+            </View>
             <Text className="text-[16px] font-semibold text-[#FFFFFF] text-center">
               {primaryRemote?.name || 'Ringing...'}
             </Text>
@@ -145,23 +139,23 @@ function ActiveCallStage({
                 ? 'Audio connected'
                 : 'Encrypted real-time call'}
             </Text>
-          </VStack>
+          </View>
         )}
 
         {/* Picture-in-Picture Local Camera Preview */}
         {localVideoTrack && isCameraEnabled ? (
-          <Box className="absolute top-4 right-4 w-28 h-40 rounded-2xl overflow-hidden border-2 border-[#FFFFFF]/30 bg-[#111827]">
+          <View className="absolute top-4 right-4 w-28 h-40 rounded-2xl overflow-hidden border-2 border-[#FFFFFF]/30 bg-[#111827]">
             <VideoTrack
               trackRef={localVideoTrack}
               style={{ width: '100%', height: '100%' }}
               mirror={true}
             />
-          </Box>
+          </View>
         ) : null}
-      </Box>
+      </View>
 
       {/* Bottom Call Controls */}
-      <HStack className="px-6 py-6 items-center justify-around">
+      <Flex justify="around" align="center" className="px-6 py-6">
         <Pressable
           onPress={() => void toggleMic()}
           accessibilityLabel={
@@ -171,8 +165,8 @@ function ActiveCallStage({
             isMicrophoneEnabled ? 'bg-[#FFFFFF]/15' : 'bg-[#FFFFFF]'
           }`}
         >
-          <Ionicons
-            name={isMicrophoneEnabled ? 'mic' : 'mic-off'}
+          <Icon
+            name={isMicrophoneEnabled ? 'audio' : 'audio-muted'}
             size={24}
             color={
               isMicrophoneEnabled ? colors.text.inverse : colors.text.primary
@@ -189,10 +183,10 @@ function ActiveCallStage({
             isCameraEnabled ? 'bg-[#FFFFFF]/15' : 'bg-[#FFFFFF]'
           }`}
         >
-          <Ionicons
-            name={isCameraEnabled ? 'videocam' : 'videocam-off'}
+          <Icon
+            name="video-camera"
             size={24}
-            color={isCameraEnabled ? colors.text.inverse : colors.text.primary}
+            color={isCameraEnabled ? colors.text.inverse : colors.text.muted}
           />
         </Pressable>
 
@@ -202,9 +196,9 @@ function ActiveCallStage({
           accessibilityLabel="End call"
           className="w-16 h-16 rounded-full bg-[#EF4444] items-center justify-center active:opacity-80"
         >
-          <Ionicons name="call" size={28} color={colors.text.inverse} />
+          <Icon name="phone" size={28} color={colors.text.inverse} />
         </Pressable>
-      </HStack>
+      </Flex>
     </SafeAreaView>
   );
 }
@@ -266,22 +260,35 @@ export default function CallScreen() {
   if (error) {
     return (
       <SafeAreaView className="flex-1 bg-[#111827] items-center justify-center px-6">
-        <VStack className="items-center w-full" space="md">
-          <Ionicons
-            name="alert-circle-outline"
+        <View className="items-center w-full max-w-[384px] gap-3">
+          <Icon
+            name="exclamation-circle"
             size={42}
             color={colors.status.danger}
           />
-          <Heading className="text-[18px] font-bold text-[#FFFFFF] text-center">
+          <Text className="text-[18px] font-bold text-[#FFFFFF] text-center">
             Call Unavailable
-          </Heading>
+          </Text>
           <Text className="text-[13px] text-[#9CA3AF] text-center">
             {error}
           </Text>
-          <Button onPress={handleExit} className={`${tw.button.primary} w-full`}>
-            <ButtonText className={tw.button.primaryText}>Back to Chats</ButtonText>
-          </Button>
-        </VStack>
+          <View className="w-full mt-1">
+            <Button
+              type="primary"
+              onPress={handleExit}
+              style={{
+                height: 48,
+                borderRadius: 12,
+                backgroundColor: colors.brand[700],
+                borderColor: colors.brand[700],
+              }}
+            >
+              <Text className="text-[15px] font-semibold text-[#FFFFFF]">
+                Back to Chats
+              </Text>
+            </Button>
+          </View>
+        </View>
       </SafeAreaView>
     );
   }
@@ -314,3 +321,4 @@ export default function CallScreen() {
     </LiveKitRoom>
   );
 }
+

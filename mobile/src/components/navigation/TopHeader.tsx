@@ -1,15 +1,12 @@
 import React from 'react';
-import { TextInput } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { Flex, Icon } from '@ant-design/react-native';
+import type { IconNames } from '@ant-design/react-native/lib/icon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Box } from '../ui/box';
-import { HStack } from '../ui/hstack';
-import { Heading } from '../ui/heading';
-import { Pressable } from '../ui/pressable';
 import { colors, spacing, tw } from '../../lib/design';
 
 export interface HeaderAction {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: IconNames;
   accessibilityLabel: string;
   onPress: () => void;
 }
@@ -36,20 +33,22 @@ export function TopHeader({
     onSearchChange !== undefined || onSearchPress !== undefined;
 
   return (
-    <Box
+    <View
       style={{ paddingTop: insets.top }}
       className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
     >
-      <HStack
+      <Flex
+        justify="between"
+        align="center"
         style={{ height: spacing.headerHeight }}
-        className="px-4 items-center justify-between"
+        className="px-4"
       >
-        <Heading className="text-[22px] font-bold text-[#111827] tracking-[-0.4px]">
+        <Text className="text-[22px] font-bold text-[#111827] tracking-[-0.4px]">
           {title}
-        </Heading>
+        </Text>
 
         {actions.length > 0 ? (
-          <HStack className="items-center gap-4">
+          <Flex align="center" className="gap-4">
             {actions.map((action) => (
               <Pressable
                 key={action.accessibilityLabel}
@@ -58,39 +57,39 @@ export function TopHeader({
                 onPress={action.onPress}
                 className="p-1 active:opacity-60"
               >
-                <Ionicons
+                <Icon
                   name={action.icon}
-                  size={23}
+                  size={22}
                   color={colors.text.primary}
                 />
               </Pressable>
             ))}
-          </HStack>
+          </Flex>
         ) : null}
-      </HStack>
+      </Flex>
 
       {showSearch ? (
-        <Box className="px-4 pb-3">
+        <View className="px-4 pb-3">
           {onSearchPress && !onSearchChange ? (
             <Pressable
               onPress={onSearchPress}
               className={tw.input.searchPill}
             >
-              <Ionicons
+              <Icon
                 name="search"
                 size={16}
                 color={colors.text.muted}
                 style={{ marginRight: 8 }}
               />
-              <Box className="flex-1">
-                <Heading className="text-[14px] font-normal text-[#9CA3AF]">
+              <View className="flex-1">
+                <Text className="text-[14px] font-normal text-[#9CA3AF]">
                   {searchPlaceholder}
-                </Heading>
-              </Box>
+                </Text>
+              </View>
             </Pressable>
           ) : (
-            <HStack className={tw.input.searchPill}>
-              <Ionicons
+            <Flex align="center" className={tw.input.searchPill}>
+              <Icon
                 name="search"
                 size={16}
                 color={colors.text.muted}
@@ -103,10 +102,10 @@ export function TopHeader({
                 placeholderTextColor={colors.text.muted}
                 className="flex-1 text-[14px] text-[#111827] py-0"
               />
-            </HStack>
+            </Flex>
           )}
-        </Box>
+        </View>
       ) : null}
-    </Box>
+    </View>
   );
 }

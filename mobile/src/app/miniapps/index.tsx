@@ -1,32 +1,21 @@
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
+  Pressable,
   RefreshControl,
   ScrollView,
+  Text,
   TextInput,
+  View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Button, Flex, Icon, Modal } from '@ant-design/react-native';
 import { MiniAppScope, MiniAppSummary } from '@project/miniapp-sdk';
-import { Box } from '../../components/ui/box';
-import { VStack } from '../../components/ui/vstack';
-import { HStack } from '../../components/ui/hstack';
-import { Heading } from '../../components/ui/heading';
-import { Text } from '../../components/ui/text';
-import { Pressable } from '../../components/ui/pressable';
-import { Image } from '../../components/ui/image';
-import { Button, ButtonText } from '../../components/ui/button';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '../../components/ui/actionsheet';
 import { platform, queryClient } from '../../lib/api';
-import { colors, tw } from '../../lib/design';
+import { colors, spacing, tw } from '../../lib/design';
 
 const STORE_CATEGORIES = [
   { id: 'all', label: 'All' },
@@ -90,71 +79,70 @@ export default function MiniAppStoreScreen() {
   const activeGrant = grantQuery.data;
 
   return (
-    <Box className="flex-1 bg-[#F5F6F8]">
+    <View className="flex-1 bg-[#F5F6F8]">
       {/* Top 56px Header + Search Pill */}
-      <Box
+      <View
         style={{ paddingTop: insets.top }}
         className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
       >
-        <HStack className="h-14 px-3 items-center justify-between">
-          <HStack className="items-center gap-2">
-            <Pressable
-              onPress={() =>
-                router.canGoBack()
-                  ? router.back()
-                  : router.replace('/(tabs)/services')
-              }
-              accessibilityLabel="Back"
-              className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-            >
-              <Ionicons
-                name="chevron-back"
-                size={24}
-                color={colors.text.primary}
-              />
-            </Pressable>
-            <Heading className="text-[20px] font-bold text-[#111827]">
-              Mini App Store
-            </Heading>
-          </HStack>
-
-          <Pressable
-            onPress={() => router.push('/miniapps/developer' as never)}
-            className="bg-[#F6EBFE] px-3 py-1.5 rounded-full flex-row items-center gap-1"
+        <View className="w-full max-w-[680px] self-center">
+          <Flex
+            justify="between"
+            align="center"
+            style={{ height: spacing.headerHeight }}
+            className="px-3"
           >
-            <Ionicons
-              name="code-slash-outline"
-              size={14}
-              color={colors.brand[700]}
-            />
-            <Text className="text-[12px] font-semibold text-[#560591]">
-              Developers
-            </Text>
-          </Pressable>
-        </HStack>
+            <Flex align="center" className="gap-2">
+              <Pressable
+                onPress={() =>
+                  router.canGoBack()
+                    ? router.back()
+                    : router.replace('/(tabs)/services')
+                }
+                accessibilityLabel="Back"
+                className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
+              >
+                <Icon name="left" size={20} color={colors.text.primary} />
+              </Pressable>
+              <Text className="text-[20px] font-bold text-[#111827]">
+                Mini App Store
+              </Text>
+            </Flex>
 
-        <Box className="px-4 pb-3">
-          <HStack className={tw.input.searchPill}>
-            <Ionicons
-              name="search"
-              size={16}
-              color={colors.text.muted}
-              style={{ marginRight: 8 }}
-            />
-            <TextInput
-              value={searchText}
-              onChangeText={setSearchText}
-              placeholder="Search Mini Apps by name or keyword..."
-              placeholderTextColor={colors.text.muted}
-              className="flex-1 text-[14px] text-[#111827] py-0"
-            />
-          </HStack>
-        </Box>
-      </Box>
+            <Pressable
+              onPress={() => router.push('/miniapps/developer' as never)}
+              className="bg-[#F6EBFE] px-3 py-1.5 rounded-full flex-row items-center gap-1"
+            >
+              <Icon name="code" size={14} color={colors.brand[700]} />
+              <Text className="text-[12px] font-semibold text-[#560591]">
+                Developers
+              </Text>
+            </Pressable>
+          </Flex>
+
+          <View className="px-4 pb-3">
+            <Flex align="center" className={tw.input.searchPill}>
+              <Icon
+                name="search"
+                size={16}
+                color={colors.text.muted}
+                style={{ marginRight: 8 }}
+              />
+              <TextInput
+                value={searchText}
+                onChangeText={setSearchText}
+                placeholder="Search Mini Apps by name or keyword..."
+                placeholderTextColor={colors.text.muted}
+                className="flex-1 text-[14px] text-[#111827] py-0"
+              />
+            </Flex>
+          </View>
+        </View>
+      </View>
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
             refreshing={appsQuery.isRefetching}
@@ -163,241 +151,261 @@ export default function MiniAppStoreScreen() {
           />
         }
       >
-        {/* Category Filter Pills */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
-        >
-          {STORE_CATEGORIES.map((cat) => {
-            const isActive = selectedCategory === cat.id;
-            return (
-              <Pressable
-                key={cat.id}
-                onPress={() => setSelectedCategory(cat.id)}
-                className={`rounded-full px-3.5 py-1.5 border ${
-                  isActive
-                    ? 'bg-[#7214B8] border-[#7214B8]'
-                    : 'bg-[#FFFFFF] border-[#E5E7EB]'
-                }`}
-              >
-                <Text
-                  className={`text-[12px] ${
-                    isActive
-                      ? 'text-[#FFFFFF] font-semibold'
-                      : 'text-[#6B7280] font-medium'
-                  }`}
-                >
-                  {cat.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-
-        {/* Featured Spotlight Cards */}
-        {selectedCategory === 'all' &&
-        !trimmedSearch &&
-        featuredApps.length > 0 ? (
-          <VStack className="gap-2">
-            <Heading className="text-[15px] font-bold text-[#111827] px-0.5">
-              Featured
-            </Heading>
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 10 }}
-            >
-              {featuredApps.map((app) => (
-                <Pressable
-                  key={app.id}
-                  onPress={() => router.push(`/miniapps/${app.id}` as never)}
-                  className="w-60 bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4 justify-between active:bg-[#F5F6F8]"
-                >
-                  <HStack className="items-center gap-3 mb-2.5">
-                    <Box className="w-12 h-12 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
-                      {app.iconUrl ? (
-                        <Image
-                          source={{ uri: app.iconUrl }}
-                          alt={app.name}
-                          className="w-12 h-12"
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <Text className="text-[16px] font-bold text-[#7214B8]">
-                          {app.name.slice(0, 2).toUpperCase()}
-                        </Text>
-                      )}
-                    </Box>
-
-                    <VStack className="flex-1">
-                      <Text
-                        numberOfLines={1}
-                        className="text-[15px] font-bold text-[#111827]"
-                      >
-                        {app.name}
-                      </Text>
-                      <Text className="text-[11px] font-medium text-[#7214B8] capitalize">
-                        {app.category}
-                      </Text>
-                    </VStack>
-                  </HStack>
-
-                  <Text
-                    numberOfLines={2}
-                    className="text-[12px] text-[#6B7280] leading-[17px] mb-3"
-                  >
-                    {app.tagline ??
-                      app.description ??
-                      'Verified sandboxed Mini App'}
-                  </Text>
-
-                  <Box className="bg-[#7214B8] py-2 rounded-xl items-center">
-                    <Text className="text-[12px] font-bold text-[#FFFFFF]">
-                      Open Mini App
-                    </Text>
-                  </Box>
-                </Pressable>
-              ))}
-            </ScrollView>
-          </VStack>
-        ) : null}
-
-        {/* Full Storefront Directory */}
-        <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden">
-          <HStack className="px-4 py-3.5 items-center justify-between border-b border-[#E5E7EB]">
-            <Heading className="text-[16px] font-bold text-[#111827]">
-              All Mini Apps
-            </Heading>
-            <Text className="text-[12px] text-[#6B7280]">
-              {apps.length} {apps.length === 1 ? 'app' : 'apps'}
-            </Text>
-          </HStack>
-
-          {appsQuery.isLoading ? (
-            <Box className="py-12 items-center">
-              <ActivityIndicator size="large" color={colors.brand[700]} />
-            </Box>
-          ) : apps.length === 0 ? (
-            <Box className="py-12 px-4 items-center">
-              <Ionicons
-                name="apps-outline"
-                size={34}
-                color={colors.text.muted}
-              />
-              <Text className="text-[15px] font-semibold text-[#111827] mt-2">
-                No Mini Apps available
-              </Text>
-              <Text className="text-[12px] text-[#6B7280] text-center mt-1">
-                {trimmedSearch
-                  ? `No Mini Apps matched "${trimmedSearch}".`
-                  : 'Check back soon for new Mini Apps.'}
-              </Text>
-            </Box>
-          ) : (
-            apps.map((app, idx) => {
-              const isLast = idx === apps.length - 1;
+        <View className="w-full max-w-[680px] self-center p-4 gap-3">
+          {/* Category Filter Pills */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {STORE_CATEGORIES.map((cat) => {
+              const isActive = selectedCategory === cat.id;
               return (
                 <Pressable
-                  key={app.id}
-                  onPress={() => setInspectApp(app)}
-                  className={`px-4 py-3.5 flex-row items-center justify-between active:bg-[#F5F6F8] ${
-                    isLast ? '' : 'border-b border-[#E5E7EB]'
+                  key={cat.id}
+                  onPress={() => setSelectedCategory(cat.id)}
+                  className={`rounded-full px-3.5 py-1.5 border ${
+                    isActive
+                      ? 'bg-[#7214B8] border-[#7214B8]'
+                      : 'bg-[#FFFFFF] border-[#E5E7EB]'
                   }`}
                 >
-                  <HStack className="items-center gap-3 flex-1 mr-3">
-                    <Box className="w-12 h-12 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
-                      {app.iconUrl ? (
-                        <Image
-                          source={{ uri: app.iconUrl }}
-                          alt={app.name}
-                          className="w-12 h-12"
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <Text className="text-[16px] font-bold text-[#7214B8]">
-                          {app.name.slice(0, 2).toUpperCase()}
-                        </Text>
-                      )}
-                    </Box>
-
-                    <VStack className="flex-1">
-                      <Text
-                        numberOfLines={1}
-                        className="text-[15px] font-semibold text-[#111827]"
-                      >
-                        {app.name}
-                      </Text>
-                      <Text
-                        numberOfLines={1}
-                        className="text-[12px] text-[#6B7280] mt-0.5"
-                      >
-                        {app.tagline ?? app.description ?? 'Mini App'}
-                      </Text>
-                      <Text className="text-[11px] font-medium text-[#7214B8] capitalize mt-0.5">
-                        {app.category}
-                        {app.latestVersion ? ` • v${app.latestVersion}` : ''}
-                      </Text>
-                    </VStack>
-                  </HStack>
-
-                  <Pressable
-                    onPress={() => router.push(`/miniapps/${app.id}` as never)}
-                    className="bg-[#F6EBFE] active:bg-[#D49EFC]/40 px-4 py-1.5 rounded-full"
+                  <Text
+                    className={`text-[12px] ${
+                      isActive
+                        ? 'text-[#FFFFFF] font-semibold'
+                        : 'text-[#6B7280] font-medium'
+                    }`}
                   >
-                    <Text className="text-[12px] font-bold text-[#7214B8]">
-                      Open
-                    </Text>
-                  </Pressable>
+                    {cat.label}
+                  </Text>
                 </Pressable>
               );
-            })
-          )}
-        </Box>
+            })}
+          </ScrollView>
+
+          {/* Featured Spotlight Cards */}
+          {selectedCategory === 'all' &&
+          !trimmedSearch &&
+          featuredApps.length > 0 ? (
+            <View className="gap-2">
+              <Text className="text-[15px] font-bold text-[#111827] px-0.5">
+                Featured
+              </Text>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 10 }}
+              >
+                {featuredApps.map((app) => (
+                  <Pressable
+                    key={app.id}
+                    onPress={() => router.push(`/miniapps/${app.id}` as never)}
+                    className="w-60 bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4 justify-between active:bg-[#F5F6F8]"
+                  >
+                    <Flex align="center" className="gap-3 mb-2.5">
+                      <View className="w-12 h-12 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
+                        {app.iconUrl ? (
+                          <Image
+                            source={{ uri: app.iconUrl }}
+                            accessibilityLabel={app.name}
+                            className="w-12 h-12"
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <Text className="text-[16px] font-bold text-[#7214B8]">
+                            {app.name.slice(0, 2).toUpperCase()}
+                          </Text>
+                        )}
+                      </View>
+
+                      <View className="flex-1">
+                        <Text
+                          numberOfLines={1}
+                          className="text-[15px] font-bold text-[#111827]"
+                        >
+                          {app.name}
+                        </Text>
+                        <Text className="text-[11px] font-medium text-[#7214B8] capitalize">
+                          {app.category}
+                        </Text>
+                      </View>
+                    </Flex>
+
+                    <Text
+                      numberOfLines={2}
+                      className="text-[12px] text-[#6B7280] leading-[17px] mb-3"
+                    >
+                      {app.tagline ??
+                        app.description ??
+                        'Verified sandboxed Mini App'}
+                    </Text>
+
+                    <View className="bg-[#7214B8] py-2 rounded-xl items-center">
+                      <Text className="text-[12px] font-bold text-[#FFFFFF]">
+                        Open Mini App
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+
+          {/* Full Storefront Directory */}
+          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden">
+            <Flex
+              justify="between"
+              align="center"
+              className="px-4 py-3.5 border-b border-[#E5E7EB]"
+            >
+              <Text className="text-[16px] font-bold text-[#111827]">
+                All Mini Apps
+              </Text>
+              <Text className="text-[12px] text-[#6B7280]">
+                {apps.length} {apps.length === 1 ? 'app' : 'apps'}
+              </Text>
+            </Flex>
+
+            {appsQuery.isLoading ? (
+              <View className="py-12 items-center">
+                <ActivityIndicator size="large" color={colors.brand[700]} />
+              </View>
+            ) : apps.length === 0 ? (
+              <View className="py-12 px-4 items-center">
+                <Icon name="appstore" size={34} color={colors.text.muted} />
+                <Text className="text-[15px] font-semibold text-[#111827] mt-2">
+                  No Mini Apps available
+                </Text>
+                <Text className="text-[12px] text-[#6B7280] text-center mt-1">
+                  {trimmedSearch
+                    ? `No Mini Apps matched "${trimmedSearch}".`
+                    : 'Check back soon for new Mini Apps.'}
+                </Text>
+              </View>
+            ) : (
+              apps.map((app, idx) => {
+                const isLast = idx === apps.length - 1;
+                return (
+                  <Pressable
+                    key={app.id}
+                    onPress={() => setInspectApp(app)}
+                    className={`px-4 py-3.5 flex-row items-center justify-between active:bg-[#F5F6F8] ${
+                      isLast ? '' : 'border-b border-[#E5E7EB]'
+                    }`}
+                  >
+                    <Flex align="center" className="gap-3 flex-1 mr-3">
+                      <View className="w-12 h-12 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
+                        {app.iconUrl ? (
+                          <Image
+                            source={{ uri: app.iconUrl }}
+                            accessibilityLabel={app.name}
+                            className="w-12 h-12"
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <Text className="text-[16px] font-bold text-[#7214B8]">
+                            {app.name.slice(0, 2).toUpperCase()}
+                          </Text>
+                        )}
+                      </View>
+
+                      <View className="flex-1">
+                        <Text
+                          numberOfLines={1}
+                          className="text-[15px] font-semibold text-[#111827]"
+                        >
+                          {app.name}
+                        </Text>
+                        <Text
+                          numberOfLines={1}
+                          className="text-[12px] text-[#6B7280] mt-0.5"
+                        >
+                          {app.tagline ?? app.description ?? 'Mini App'}
+                        </Text>
+                        <Text className="text-[11px] font-medium text-[#7214B8] capitalize mt-0.5">
+                          {app.category}
+                          {app.latestVersion ? ` • v${app.latestVersion}` : ''}
+                        </Text>
+                      </View>
+                    </Flex>
+
+                    <Pressable
+                      onPress={() => router.push(`/miniapps/${app.id}` as never)}
+                      className="bg-[#F6EBFE] active:bg-[#D49EFC]/40 px-4 py-1.5 rounded-full"
+                    >
+                      <Text className="text-[12px] font-bold text-[#7214B8]">
+                        Open
+                      </Text>
+                    </Pressable>
+                  </Pressable>
+                );
+              })
+            )}
+          </View>
+        </View>
       </ScrollView>
 
-      {/* Mini App Details & Permission Management Sheet */}
-      <Actionsheet
-        isOpen={inspectApp !== null}
+      {/* Mini App Details & Permission Management Bottom Sheet Modal */}
+      <Modal
+        popup
+        visible={inspectApp !== null}
+        animationType="slide-up"
+        maskClosable
         onClose={() => setInspectApp(null)}
+        styles={{
+          popupSlideUp: {
+            backgroundColor: colors.surface.primary,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+          },
+        }}
       >
-        <ActionsheetBackdrop />
-        <ActionsheetContent className="bg-[#FFFFFF] px-4 pb-6 pt-2 rounded-t-3xl">
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator className="bg-[#E5E7EB]" />
-          </ActionsheetDragIndicatorWrapper>
+        <View className="bg-[#FFFFFF] px-4 pb-6 pt-3 rounded-t-3xl">
+          <View className="items-center mb-1">
+            <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
+          </View>
 
           {inspectApp ? (
-            <VStack className="w-full mt-3 mb-4" space="md">
-              <HStack className="items-center gap-3">
-                <Box className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
-                  {inspectApp.iconUrl ? (
-                    <Image
-                      source={{ uri: inspectApp.iconUrl }}
-                      alt={inspectApp.name}
-                      className="w-14 h-14"
-                      resizeMode="cover"
-                    />
-                  ) : (
-                    <Text className="text-[18px] font-bold text-[#7214B8]">
-                      {inspectApp.name.slice(0, 2).toUpperCase()}
-                    </Text>
-                  )}
-                </Box>
+            <View className="w-full mt-2 mb-2 gap-3.5">
+              <Flex justify="between" align="center">
+                <Flex align="center" className="gap-3 flex-1 mr-2">
+                  <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
+                    {inspectApp.iconUrl ? (
+                      <Image
+                        source={{ uri: inspectApp.iconUrl }}
+                        accessibilityLabel={inspectApp.name}
+                        className="w-14 h-14"
+                        resizeMode="cover"
+                      />
+                    ) : (
+                      <Text className="text-[18px] font-bold text-[#7214B8]">
+                        {inspectApp.name.slice(0, 2).toUpperCase()}
+                      </Text>
+                    )}
+                  </View>
 
-                <VStack className="flex-1">
-                  <Heading className="text-[18px] font-bold text-[#111827]">
-                    {inspectApp.name}
-                  </Heading>
-                  <Text className="text-[12px] text-[#6B7280] capitalize">
-                    {inspectApp.category}
-                    {inspectApp.latestVersion
-                      ? ` • v${inspectApp.latestVersion}`
-                      : ''}
-                  </Text>
-                </VStack>
-              </HStack>
+                  <View className="flex-1">
+                    <Text className="text-[18px] font-bold text-[#111827]">
+                      {inspectApp.name}
+                    </Text>
+                    <Text className="text-[12px] text-[#6B7280] capitalize">
+                      {inspectApp.category}
+                      {inspectApp.latestVersion
+                        ? ` • v${inspectApp.latestVersion}`
+                        : ''}
+                    </Text>
+                  </View>
+                </Flex>
+
+                <Pressable
+                  onPress={() => setInspectApp(null)}
+                  className="w-8 h-8 rounded-full bg-[#F5F6F8] items-center justify-center"
+                >
+                  <Icon name="close" size={16} color={colors.text.primary} />
+                </Pressable>
+              </Flex>
 
               {inspectApp.description || inspectApp.tagline ? (
                 <Text className="text-[13px] text-[#6B7280] leading-[19px]">
@@ -406,57 +414,69 @@ export default function MiniAppStoreScreen() {
               ) : null}
 
               {inspectApp.requestedScopes.length > 0 ? (
-                <VStack className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-2xl p-3.5 gap-1.5">
+                <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-2xl p-3.5 gap-1.5">
                   <Text className="text-[12px] font-bold text-[#111827]">
                     Permissions Requested
                   </Text>
                   {inspectApp.requestedScopes.map((scope) => (
-                    <HStack key={scope} className="items-center gap-2">
-                      <Ionicons
-                        name="shield-checkmark-outline"
+                    <Flex key={scope} align="center" className="gap-2">
+                      <Icon
+                        name="safety-certificate"
                         size={14}
                         color={colors.brand[700]}
                       />
                       <Text className="text-[12px] text-[#6B7280]">
                         {SCOPE_LABELS[scope]}
                       </Text>
-                    </HStack>
+                    </Flex>
                   ))}
-                </VStack>
+                </View>
               ) : null}
 
-              <VStack className="gap-2 pt-1">
+              <View className="gap-2 pt-1">
                 <Button
+                  type="primary"
                   onPress={() => {
                     const targetId = inspectApp.id;
                     setInspectApp(null);
                     router.push(`/miniapps/${targetId}` as never);
                   }}
-                  className={tw.button.primary}
+                  style={{
+                    height: 48,
+                    borderRadius: 12,
+                    backgroundColor: colors.brand[700],
+                    borderColor: colors.brand[700],
+                  }}
                 >
-                  <ButtonText className={tw.button.primaryText}>
+                  <Text className="text-[15px] font-semibold text-[#FFFFFF]">
                     Launch Mini App
-                  </ButtonText>
+                  </Text>
                 </Button>
 
                 {activeGrant ? (
                   <Button
+                    disabled={revokeMutation.isPending}
+                    loading={revokeMutation.isPending}
                     onPress={() => revokeMutation.mutate(inspectApp.id)}
-                    isDisabled={revokeMutation.isPending}
-                    className={tw.button.ghost}
+                    style={{
+                      height: 44,
+                      borderRadius: 12,
+                      backgroundColor: colors.surface.primary,
+                      borderColor: colors.border.hairline,
+                    }}
                   >
-                    <ButtonText className="text-[#EF4444] font-semibold">
+                    <Text className="text-[14px] font-semibold text-[#EF4444]">
                       {revokeMutation.isPending
                         ? 'Revoking Access...'
                         : 'Revoke Granted Permissions'}
-                    </ButtonText>
+                    </Text>
                   </Button>
                 ) : null}
-              </VStack>
-            </VStack>
+              </View>
+            </View>
           ) : null}
-        </ActionsheetContent>
-      </Actionsheet>
-    </Box>
+        </View>
+      </Modal>
+    </View>
   );
 }

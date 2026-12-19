@@ -1,15 +1,10 @@
 import React from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, Flex, Icon } from '@ant-design/react-native';
 import { FeatureProvisionState } from '@project/platform-sdk';
-import { Box } from '../components/ui/box';
-import { VStack } from '../components/ui/vstack';
-import { HStack } from '../components/ui/hstack';
-import { Heading } from '../components/ui/heading';
-import { Text } from '../components/ui/text';
-import { Button, ButtonText } from '../components/ui/button';
 import { useAuth } from '../components/auth/AuthContext';
-import { colors, platform_name, tw } from '../lib/design';
+import { colors, platform_name } from '../lib/design';
 
 const FEATURE_LABELS: Array<{
   key: 'finance' | 'commerce' | 'social' | 'communications';
@@ -24,23 +19,36 @@ const FEATURE_LABELS: Array<{
 function StatusPill({ state }: { state: FeatureProvisionState }) {
   if (state === 'ready') {
     return (
-      <Box className="bg-[#ECFDF5] px-2.5 py-1 rounded-full">
+      <Flex
+        align="center"
+        className="gap-1 bg-[#ECFDF5] px-2.5 py-1 rounded-full"
+      >
+        <Icon name="check-circle" size={13} color={colors.status.success} />
         <Text className="text-[11px] font-bold text-[#10B981]">Ready</Text>
-      </Box>
+      </Flex>
     );
   }
   if (state === 'failed') {
     return (
-      <Box className="bg-[#FEF2F2] px-2.5 py-1 rounded-full">
+      <Flex
+        align="center"
+        className="gap-1 bg-[#FEF2F2] px-2.5 py-1 rounded-full"
+      >
+        <Icon name="reload" size={13} color={colors.status.danger} />
         <Text className="text-[11px] font-bold text-[#EF4444]">Retrying</Text>
-      </Box>
+      </Flex>
     );
   }
   return (
-    <HStack className="items-center gap-1.5 bg-[#F6EBFE] px-2.5 py-1 rounded-full">
+    <Flex
+      align="center"
+      className="gap-1.5 bg-[#F6EBFE] px-2.5 py-1 rounded-full"
+    >
       <ActivityIndicator size="small" color={colors.brand[700]} />
-      <Text className="text-[11px] font-semibold text-[#7214B8]">Setting up</Text>
-    </HStack>
+      <Text className="text-[11px] font-semibold text-[#7214B8]">
+        Setting up
+      </Text>
+    </Flex>
   );
 }
 
@@ -49,26 +57,28 @@ export default function ProvisioningScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#F5F6F8]">
-      <VStack className="flex-1 justify-between px-4 py-8">
-        <VStack className="mt-4">
-          <Heading className="text-[22px] font-bold text-[#111827]">
+      <View className="flex-1 w-full max-w-[480px] self-center justify-between px-4 py-8">
+        <View className="mt-4">
+          <Text className="text-[22px] font-bold text-[#111827] tracking-[-0.4px]">
             Setting up your {platform_name}
-          </Heading>
-          <Text className="text-[14px] text-[#6B7280] mt-1.5">
+          </Text>
+          <Text className="text-[14px] text-[#6B7280] mt-1.5 leading-[20px]">
             {user?.email
               ? `Preparing services for ${user.email}. This usually takes a few seconds.`
               : 'Preparing your account across all platform services.'}
           </Text>
 
-          <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] mt-6 overflow-hidden">
+          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] mt-6 overflow-hidden">
             {FEATURE_LABELS.map((item, idx) => {
               const state: FeatureProvisionState =
                 provisioning?.features[item.key] ?? 'pending';
               const isLast = idx === FEATURE_LABELS.length - 1;
               return (
-                <HStack
+                <Flex
                   key={item.key}
-                  className={`px-4 py-3.5 items-center justify-between ${
+                  justify="between"
+                  align="center"
+                  className={`px-4 py-3.5 ${
                     isLast ? '' : 'border-b border-[#E5E7EB]'
                   }`}
                 >
@@ -76,27 +86,42 @@ export default function ProvisioningScreen() {
                     {item.label}
                   </Text>
                   <StatusPill state={state} />
-                </HStack>
+                </Flex>
               );
             })}
-          </Box>
-        </VStack>
+          </View>
+        </View>
 
-        <VStack className="gap-3">
+        <View className="gap-3">
           <Button
             onPress={() => void refreshProvisioning()}
-            className={tw.button.secondary}
+            style={{
+              height: 48,
+              borderRadius: 12,
+              backgroundColor: colors.brand[50],
+              borderColor: colors.brand[50],
+            }}
           >
-            <ButtonText className={tw.button.secondaryText}>
+            <Text className="text-[15px] font-semibold text-[#560591]">
               Check Status Now
-            </ButtonText>
+            </Text>
           </Button>
 
-          <Button onPress={() => void signOut()} className={tw.button.ghost}>
-            <ButtonText className={tw.button.ghostText}>Sign Out</ButtonText>
+          <Button
+            onPress={() => void signOut()}
+            style={{
+              height: 44,
+              borderRadius: 12,
+              backgroundColor: colors.surface.primary,
+              borderColor: colors.border.hairline,
+            }}
+          >
+            <Text className="text-[14px] font-medium text-[#111827]">
+              Sign Out
+            </Text>
           </Button>
-        </VStack>
-      </VStack>
+        </View>
+      </View>
     </SafeAreaView>
   );
 }

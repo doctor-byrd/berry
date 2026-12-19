@@ -1,57 +1,43 @@
 import React, { useEffect, useState } from 'react';
-import { Ionicons } from '@expo/vector-icons';
+import { Image, Text, View } from 'react-native';
+import { Button, Flex, Icon, Modal, Switch } from '@ant-design/react-native';
+import type { IconNames } from '@ant-design/react-native/lib/icon';
 import { MiniAppScope, MiniAppSummary } from '@project/miniapp-sdk';
-
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '../ui/actionsheet';
-import { Box } from '../ui/box';
-import { VStack } from '../ui/vstack';
-import { HStack } from '../ui/hstack';
-import { Heading } from '../ui/heading';
-import { Text } from '../ui/text';
-import { Button, ButtonText } from '../ui/button';
-import { Switch } from '../ui/switch';
-import { Image } from '../ui/image';
 import { colors, tw } from '../../lib/design';
 
 const SCOPE_META: Record<
   MiniAppScope,
-  { label: string; description: string; icon: keyof typeof Ionicons.glyphMap }
+  { label: string; description: string; icon: IconNames }
 > = {
   'profile:read': {
     label: 'Basic Profile',
     description: 'View your display name, user ID, and avatar',
-    icon: 'person-outline',
+    icon: 'user',
   },
   'wallet:read': {
     label: 'Wallet Balances',
     description: 'View your available balances and recent activity',
-    icon: 'wallet-outline',
+    icon: 'wallet',
   },
   'finance:pay': {
     label: 'Payment Requests',
     description: 'Prompt you to confirm payments with biometrics or PIN',
-    icon: 'card-outline',
+    icon: 'credit-card',
   },
   'commerce:read': {
     label: 'Store & Orders',
     description: 'View marketplace items and your order summaries',
-    icon: 'bag-handle-outline',
+    icon: 'shopping',
   },
   'social:share': {
     label: 'Share to Feed',
     description: 'Post cards and links to your social feed when you tap share',
-    icon: 'share-social-outline',
+    icon: 'share-alt',
   },
   'comm:notify': {
     label: 'Notifications',
     description: 'Send service updates and receipt cards to your inbox',
-    icon: 'notifications-outline',
+    icon: 'bell',
   },
 };
 
@@ -98,37 +84,50 @@ export function MiniAppConsentSheet({
   };
 
   return (
-    <Actionsheet isOpen={isOpen} onClose={onCancel}>
-      <ActionsheetBackdrop />
-      <ActionsheetContent className="bg-white px-4 pb-6 pt-2 rounded-t-3xl">
-        <ActionsheetDragIndicatorWrapper>
-          <ActionsheetDragIndicator className="bg-[#E5E7EB]" />
-        </ActionsheetDragIndicatorWrapper>
+    <Modal
+      popup
+      visible={isOpen}
+      animationType="slide-up"
+      maskClosable={!isSubmitting}
+      onClose={onCancel}
+      styles={{
+        popupSlideUp: {
+          backgroundColor: colors.surface.primary,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+        },
+      }}
+    >
+      <View className="bg-white px-4 pb-6 pt-3 rounded-t-3xl">
+        {/* Drag Indicator */}
+        <View className="items-center mb-1">
+          <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
+        </View>
 
         {/* Mini App Header */}
-        <VStack className="w-full items-center mt-3 mb-4" space="xs">
-          <Box className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden mb-1">
+        <View className="w-full items-center mt-3 mb-4 gap-1">
+          <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden mb-1">
             {app.iconUrl ? (
               <Image
                 source={{ uri: app.iconUrl }}
-                alt={app.name}
+                accessibilityLabel={app.name}
                 className="w-14 h-14"
               />
             ) : (
-              <Ionicons name="apps" size={28} color={colors.brand[700]} />
+              <Icon name="appstore" size={28} color={colors.brand[700]} />
             )}
-          </Box>
-          <Heading className="text-[18px] font-bold text-[#111827] text-center">
+          </View>
+          <Text className="text-[18px] font-bold text-[#111827] text-center">
             Allow {app.name} access?
-          </Heading>
+          </Text>
           <Text className="text-[13px] text-[#6B7280] text-center px-4">
             Choose which platform permissions this Mini App can use. You can
             revoke access anytime.
           </Text>
-        </VStack>
+        </View>
 
         {/* Requested Scopes List */}
-        <VStack
+        <View
           className={`w-full rounded-2xl ${tw.surface.secondary} ${tw.border.hairline} divide-y divide-[#E5E7EB] mb-5`}
         >
           {app.requestedScopes.map((scope) => {
@@ -136,63 +135,71 @@ export function MiniAppConsentSheet({
             const isChecked = selected.has(scope);
 
             return (
-              <HStack
+              <Flex
                 key={scope}
-                className="px-3.5 py-3 items-center justify-between"
-                space="md"
+                justify="between"
+                align="center"
+                className="px-3.5 py-3 gap-3"
               >
-                <HStack className="items-center flex-1" space="sm">
-                  <Box className="w-9 h-9 rounded-xl bg-[#F6EBFE] items-center justify-center">
-                    <Ionicons
+                <Flex align="center" className="flex-1 gap-2.5">
+                  <View className="w-9 h-9 rounded-xl bg-[#F6EBFE] items-center justify-center">
+                    <Icon
                       name={meta.icon}
                       size={18}
                       color={colors.brand[700]}
                     />
-                  </Box>
-                  <VStack className="flex-1">
+                  </View>
+                  <View className="flex-1">
                     <Text className="text-[14px] font-semibold text-[#111827]">
                       {meta.label}
                     </Text>
                     <Text className="text-[12px] text-[#6B7280]">
                       {meta.description}
                     </Text>
-                  </VStack>
-                </HStack>
+                  </View>
+                </Flex>
 
                 <Switch
-                  value={isChecked}
-                  onValueChange={(val: boolean) => toggleScope(scope, val)}
-                  trackColor={{
-                    false: colors.surface.tertiary,
-                    true: colors.brand[700],
-                  }}
+                  checked={isChecked}
+                  color={colors.brand[700]}
+                  onChange={(val: boolean) => toggleScope(scope, val)}
                 />
-              </HStack>
+              </Flex>
             );
           })}
-        </VStack>
+        </View>
 
         {/* Actions */}
-        <VStack className="w-full" space="sm">
+        <View className="w-full gap-2">
           <Button
+            type="primary"
+            disabled={isSubmitting}
+            loading={isSubmitting}
             onPress={() => onConfirm(Array.from(selected))}
-            isDisabled={isSubmitting}
-            className={tw.button.primary}
+            style={{
+              height: 48,
+              borderRadius: 12,
+              backgroundColor: colors.brand[700],
+              borderColor: colors.brand[700],
+            }}
           >
-            <ButtonText className={tw.button.primaryText}>
-              {isSubmitting ? 'Saving Permissions...' : 'Continue to Mini App'}
-            </ButtonText>
+            {isSubmitting ? 'Saving Permissions...' : 'Continue to Mini App'}
           </Button>
 
           <Button
+            disabled={isSubmitting}
             onPress={onCancel}
-            isDisabled={isSubmitting}
-            className={tw.button.ghost}
+            style={{
+              height: 44,
+              borderRadius: 12,
+              backgroundColor: colors.surface.primary,
+              borderColor: colors.border.hairline,
+            }}
           >
-            <ButtonText className={tw.button.ghostText}>Cancel</ButtonText>
+            Cancel
           </Button>
-        </VStack>
-      </ActionsheetContent>
-    </Actionsheet>
+        </View>
+      </View>
+    </Modal>
   );
 }

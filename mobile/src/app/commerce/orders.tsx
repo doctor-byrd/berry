@@ -1,32 +1,21 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
+  Pressable,
   RefreshControl,
   ScrollView,
+  Text,
+  TextInput,
+  View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Button, Flex, Icon, Modal } from '@ant-design/react-native';
 import { Order, OrderStatus, SdkError } from '@project/platform-sdk';
-import { Box } from '../../components/ui/box';
-import { VStack } from '../../components/ui/vstack';
-import { HStack } from '../../components/ui/hstack';
-import { Heading } from '../../components/ui/heading';
-import { Text } from '../../components/ui/text';
-import { Pressable } from '../../components/ui/pressable';
-import { Image } from '../../components/ui/image';
-import { Input, InputField } from '../../components/ui/input';
-import { Button, ButtonText } from '../../components/ui/button';
-import {
-  Actionsheet,
-  ActionsheetBackdrop,
-  ActionsheetContent,
-  ActionsheetDragIndicator,
-  ActionsheetDragIndicatorWrapper,
-} from '../../components/ui/actionsheet';
 import { platform, queryClient } from '../../lib/api';
-import { colors, tw } from '../../lib/design';
+import { colors, spacing } from '../../lib/design';
 
 function formatMinor(minorStr: string, decimals = 6): string {
   const clean = minorStr.replace(/[^\d]/g, '') || '0';
@@ -106,14 +95,19 @@ export default function BuyerOrdersScreen() {
   const orders: Order[] = ordersQuery.data?.items ?? [];
 
   return (
-    <Box className="flex-1 bg-[#F5F6F8]">
+    <View className="flex-1 bg-[#F5F6F8]">
       {/* Top 56px Header */}
-      <Box
+      <View
         style={{ paddingTop: insets.top }}
         className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
       >
-        <HStack className="h-14 px-3 items-center justify-between">
-          <HStack className="items-center gap-2">
+        <Flex
+          justify="between"
+          align="center"
+          style={{ height: spacing.headerHeight }}
+          className="px-3 w-full max-w-[680px] self-center"
+        >
+          <Flex align="center" className="gap-2">
             <Pressable
               onPress={() =>
                 router.canGoBack()
@@ -123,16 +117,12 @@ export default function BuyerOrdersScreen() {
               accessibilityLabel="Back"
               className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
             >
-              <Ionicons
-                name="chevron-back"
-                size={24}
-                color={colors.text.primary}
-              />
+              <Icon name="left" size={20} color={colors.text.primary} />
             </Pressable>
-            <Heading className="text-[20px] font-bold text-[#111827]">
+            <Text className="text-[20px] font-bold text-[#111827]">
               My Orders
-            </Heading>
-          </HStack>
+            </Text>
+          </Flex>
 
           <Pressable
             onPress={() => router.push('/commerce' as never)}
@@ -142,12 +132,12 @@ export default function BuyerOrdersScreen() {
               Shop
             </Text>
           </Pressable>
-        </HStack>
-      </Box>
+        </Flex>
+      </View>
 
       <ScrollView
         className="flex-1"
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 32 }}
         refreshControl={
           <RefreshControl
             refreshing={ordersQuery.isRefetching}
@@ -156,205 +146,236 @@ export default function BuyerOrdersScreen() {
           />
         }
       >
-        {ordersQuery.isLoading ? (
-          <Box className="py-12 items-center">
-            <ActivityIndicator size="large" color={colors.brand[700]} />
-          </Box>
-        ) : orders.length === 0 ? (
-          <Box className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] py-12 px-4 items-center">
-            <Ionicons
-              name="receipt-outline"
-              size={34}
-              color={colors.text.muted}
-            />
-            <Text className="text-[15px] font-semibold text-[#111827] mt-2">
-              No orders yet
-            </Text>
-            <Text className="text-[12px] text-[#6B7280] text-center mt-1">
-              Your marketplace purchases and tracking updates will appear here.
-            </Text>
-            <Button
-              onPress={() => router.replace('/commerce' as never)}
-              className={`${tw.button.primary} mt-4 px-6`}
-            >
-              <ButtonText className={tw.button.primaryText}>
-                Browse Marketplace
-              </ButtonText>
-            </Button>
-          </Box>
-        ) : (
-          orders.map((order) => {
-            const badge = STATUS_META[order.status] ?? STATUS_META.paid;
-            const canRequestReturn = RETURNABLE_STATUSES.has(order.status);
+        <View className="w-full max-w-[680px] self-center p-4 gap-3">
+          {ordersQuery.isLoading ? (
+            <View className="py-12 items-center">
+              <ActivityIndicator size="large" color={colors.brand[700]} />
+            </View>
+          ) : orders.length === 0 ? (
+            <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] py-12 px-4 items-center">
+              <Icon name="file-text" size={34} color={colors.text.muted} />
+              <Text className="text-[15px] font-semibold text-[#111827] mt-2">
+                No orders yet
+              </Text>
+              <Text className="text-[12px] text-[#6B7280] text-center mt-1">
+                Your marketplace purchases and tracking updates will appear
+                here.
+              </Text>
+              <View className="mt-4">
+                <Button
+                  type="primary"
+                  onPress={() => router.replace('/commerce' as never)}
+                  style={{
+                    height: 46,
+                    borderRadius: 12,
+                    paddingHorizontal: 24,
+                    backgroundColor: colors.brand[700],
+                    borderColor: colors.brand[700],
+                  }}
+                >
+                  <Text className="text-[14px] font-semibold text-[#FFFFFF]">
+                    Browse Marketplace
+                  </Text>
+                </Button>
+              </View>
+            </View>
+          ) : (
+            orders.map((order) => {
+              const badge = STATUS_META[order.status] ?? STATUS_META.paid;
+              const canRequestReturn = RETURNABLE_STATUSES.has(order.status);
 
-            return (
-              <Box
-                key={order.id}
-                className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden"
-              >
-                {/* Order Header */}
-                <HStack className="px-4 py-3 border-b border-[#E5E7EB] items-center justify-between">
-                  <VStack className="flex-1 mr-2">
-                    <Text
-                      numberOfLines={1}
-                      className="text-[14px] font-bold text-[#111827]"
-                    >
-                      {order.sellerName}
-                    </Text>
-                    <Text className="text-[11px] text-[#9CA3AF]">
-                      Order #{order.code} •{' '}
-                      {new Date(order.createdAt).toLocaleDateString()}
-                    </Text>
-                  </VStack>
-
-                  <Box
-                    style={{ backgroundColor: badge.bg }}
-                    className="px-2.5 py-1 rounded-full"
+              return (
+                <View
+                  key={order.id}
+                  className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden"
+                >
+                  {/* Order Header */}
+                  <Flex
+                    justify="between"
+                    align="center"
+                    className="px-4 py-3 border-b border-[#E5E7EB]"
                   >
-                    <Text
-                      style={{ color: badge.text }}
-                      className="text-[11px] font-bold"
-                    >
-                      {badge.label}
-                    </Text>
-                  </Box>
-                </HStack>
-
-                {/* Order Line Items */}
-                {order.lines.map((line) => (
-                  <HStack
-                    key={line.lineId}
-                    className="px-4 py-3 border-b border-[#F3F4F6] items-center gap-3"
-                  >
-                    <Box className="w-12 h-12 rounded-xl bg-[#F5F6F8] items-center justify-center overflow-hidden">
-                      {line.thumbnailUrl ? (
-                        <Image
-                          source={{ uri: line.thumbnailUrl }}
-                          alt={line.productName}
-                          className="w-12 h-12"
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <Ionicons
-                          name="cube-outline"
-                          size={20}
-                          color={colors.text.muted}
-                        />
-                      )}
-                    </Box>
-
-                    <VStack className="flex-1">
+                    <View className="flex-1 mr-2">
                       <Text
                         numberOfLines={1}
-                        className="text-[14px] font-semibold text-[#111827]"
+                        className="text-[14px] font-bold text-[#111827]"
                       >
-                        {line.productName}
+                        {order.sellerName}
                       </Text>
-                      <Text className="text-[12px] text-[#6B7280]">
-                        {line.variantName} × {line.quantity}
+                      <Text className="text-[11px] text-[#9CA3AF]">
+                        Order #{order.code} •{' '}
+                        {new Date(order.createdAt).toLocaleDateString()}
                       </Text>
-                    </VStack>
+                    </View>
 
-                    <Text className="text-[13px] font-bold text-[#111827]">
-                      {formatMinor(line.lineTotalMinor)} {order.currency}
-                    </Text>
-                  </HStack>
-                ))}
+                    <View
+                      style={{ backgroundColor: badge.bg }}
+                      className="px-2.5 py-1 rounded-full"
+                    >
+                      <Text
+                        style={{ color: badge.text }}
+                        className="text-[11px] font-bold"
+                      >
+                        {badge.label}
+                      </Text>
+                    </View>
+                  </Flex>
 
-                {/* Tracking Banner (if shipped) */}
-                {order.trackingCode ? (
-                  <HStack className="px-4 py-2.5 bg-[#EFF6FF] border-b border-[#E5E7EB] items-center justify-between">
-                    <HStack className="items-center gap-1.5">
-                      <Ionicons
-                        name="navigate-outline"
-                        size={15}
-                        color="#2563EB"
-                      />
+                  {/* Order Line Items */}
+                  {order.lines.map((line) => (
+                    <Flex
+                      key={line.lineId}
+                      align="center"
+                      className="px-4 py-3 border-b border-[#F3F4F6] gap-3"
+                    >
+                      <View className="w-12 h-12 rounded-xl bg-[#F5F6F8] items-center justify-center overflow-hidden">
+                        {line.thumbnailUrl ? (
+                          <Image
+                            source={{ uri: line.thumbnailUrl }}
+                            accessibilityLabel={line.productName}
+                            className="w-12 h-12"
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <Icon
+                            name="inbox"
+                            size={20}
+                            color={colors.text.muted}
+                          />
+                        )}
+                      </View>
+
+                      <View className="flex-1">
+                        <Text
+                          numberOfLines={1}
+                          className="text-[14px] font-semibold text-[#111827]"
+                        >
+                          {line.productName}
+                        </Text>
+                        <Text className="text-[12px] text-[#6B7280]">
+                          {line.variantName} × {line.quantity}
+                        </Text>
+                      </View>
+
+                      <Text className="text-[13px] font-bold text-[#111827]">
+                        {formatMinor(line.lineTotalMinor)} {order.currency}
+                      </Text>
+                    </Flex>
+                  ))}
+
+                  {/* Tracking Banner (if shipped) */}
+                  {order.trackingCode ? (
+                    <Flex
+                      align="center"
+                      className="px-4 py-2.5 bg-[#EFF6FF] border-b border-[#E5E7EB] gap-1.5"
+                    >
+                      <Icon name="compass" size={15} color="#2563EB" />
                       <Text className="text-[12px] font-medium text-[#1E40AF]">
                         Tracking: {order.trackingCode}
                       </Text>
-                    </HStack>
-                  </HStack>
-                ) : null}
+                    </Flex>
+                  ) : null}
 
-                {/* Order Total & Action Buttons */}
-                <VStack className="px-4 py-3 gap-2.5">
-                  <HStack className="items-center justify-between">
-                    <Text className="text-[12px] text-[#6B7280]">
-                      Order Total
-                    </Text>
-                    <Text className="text-[15px] font-bold text-[#7214B8]">
-                      {formatMinor(order.totalMinor)} {order.currency}
-                    </Text>
-                  </HStack>
+                  {/* Order Total & Action Buttons */}
+                  <View className="px-4 py-3 gap-2.5">
+                    <Flex justify="between" align="center">
+                      <Text className="text-[12px] text-[#6B7280]">
+                        Order Total
+                      </Text>
+                      <Text className="text-[15px] font-bold text-[#7214B8]">
+                        {formatMinor(order.totalMinor)} {order.currency}
+                      </Text>
+                    </Flex>
 
-                  <HStack className="gap-2">
-                    {order.commRoomId ? (
-                      <Pressable
-                        onPress={() =>
-                          router.push(`/chats/${order.commRoomId}` as never)
-                        }
-                        className="flex-1 h-9 rounded-xl bg-[#F6EBFE] flex-row items-center justify-center gap-1.5 active:opacity-80"
-                      >
-                        <Ionicons
-                          name="chatbubble-ellipses-outline"
-                          size={15}
-                          color={colors.brand[700]}
-                        />
-                        <Text className="text-[12px] font-bold text-[#560591]">
-                          Message Seller
-                        </Text>
-                      </Pressable>
-                    ) : null}
+                    <Flex align="center" className="gap-2">
+                      {order.commRoomId ? (
+                        <Pressable
+                          onPress={() =>
+                            router.push(`/chats/${order.commRoomId}` as never)
+                          }
+                          className="flex-1 h-9 rounded-xl bg-[#F6EBFE] flex-row items-center justify-center gap-1.5 active:opacity-80"
+                        >
+                          <Icon
+                            name="message"
+                            size={15}
+                            color={colors.brand[700]}
+                          />
+                          <Text className="text-[12px] font-bold text-[#560591]">
+                            Message Seller
+                          </Text>
+                        </Pressable>
+                      ) : null}
 
-                    {canRequestReturn ? (
-                      <Pressable
-                        onPress={() => {
-                          setReturnTargetOrder(order);
-                          setReturnReason('');
-                          setReturnError(null);
-                        }}
-                        className="flex-1 h-9 rounded-xl border border-[#E5E7EB] items-center justify-center active:bg-[#F5F6F8]"
-                      >
-                        <Text className="text-[12px] font-semibold text-[#111827]">
-                          Request Return
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                  </HStack>
-                </VStack>
-              </Box>
-            );
-          })
-        )}
+                      {canRequestReturn ? (
+                        <Pressable
+                          onPress={() => {
+                            setReturnTargetOrder(order);
+                            setReturnReason('');
+                            setReturnError(null);
+                          }}
+                          className="flex-1 h-9 rounded-xl border border-[#E5E7EB] items-center justify-center active:bg-[#F5F6F8]"
+                        >
+                          <Text className="text-[12px] font-semibold text-[#111827]">
+                            Request Return
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </Flex>
+                  </View>
+                </View>
+              );
+            })
+          )}
+        </View>
       </ScrollView>
 
-      {/* Return / Dispute Request Actionsheet */}
-      <Actionsheet
-        isOpen={returnTargetOrder !== null}
+      {/* Return / Dispute Request Bottom Sheet Modal */}
+      <Modal
+        popup
+        visible={returnTargetOrder !== null}
+        animationType="slide-up"
+        maskClosable={!returnMutation.isPending}
         onClose={() => {
           setReturnTargetOrder(null);
           setReturnError(null);
         }}
+        styles={{
+          popupSlideUp: {
+            backgroundColor: colors.surface.primary,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
+          },
+        }}
       >
-        <ActionsheetBackdrop />
-        <ActionsheetContent className="bg-[#FFFFFF] px-4 pb-6 pt-2 rounded-t-3xl">
-          <ActionsheetDragIndicatorWrapper>
-            <ActionsheetDragIndicator className="bg-[#E5E7EB]" />
-          </ActionsheetDragIndicatorWrapper>
+        <View className="bg-[#FFFFFF] px-4 pb-6 pt-3 rounded-t-3xl">
+          <View className="items-center mb-1">
+            <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
+          </View>
 
-          <VStack className="w-full mt-2 mb-4" space="sm">
-            <Heading className="text-[18px] font-bold text-[#111827]">
-              Request Return or Dispute
-            </Heading>
-            <Text className="text-[13px] text-[#6B7280]">
+          <View className="w-full mt-2 mb-2 gap-3">
+            <Flex justify="between" align="center">
+              <Text className="text-[18px] font-bold text-[#111827]">
+                Request Return or Dispute
+              </Text>
+              <Pressable
+                onPress={() => {
+                  setReturnTargetOrder(null);
+                  setReturnError(null);
+                }}
+                className="w-8 h-8 rounded-full bg-[#F5F6F8] items-center justify-center"
+              >
+                <Icon name="close" size={16} color={colors.text.primary} />
+              </Pressable>
+            </Flex>
+
+            <Text className="text-[13px] text-[#6B7280] leading-[19px]">
               {returnTargetOrder
                 ? `Order #${returnTargetOrder.code} from ${returnTargetOrder.sellerName}. Explain the issue to notify the seller and support.`
                 : ''}
             </Text>
 
-            <Input className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-12 px-3 mt-1">
-              <InputField
+            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl min-h-[72px] px-3 py-2">
+              <TextInput
                 value={returnReason}
                 onChangeText={(val) => {
                   setReturnReason(val);
@@ -362,43 +383,57 @@ export default function BuyerOrdersScreen() {
                 }}
                 placeholder="Describe what went wrong (min 5 chars)..."
                 placeholderTextColor={colors.text.muted}
+                multiline
+                textAlignVertical="top"
                 maxLength={500}
+                className="text-[14px] text-[#111827] py-0 flex-1"
               />
-            </Input>
+            </View>
 
             {returnError ? (
               <Text className="text-[12px] text-[#EF4444]">{returnError}</Text>
             ) : null}
 
-            <VStack className="w-full gap-2 mt-2">
+            <View className="w-full gap-2 mt-1">
               <Button
-                onPress={() => returnMutation.mutate()}
-                isDisabled={
+                type="primary"
+                disabled={
                   returnMutation.isPending || returnReason.trim().length < 5
                 }
-                className={tw.button.primary}
+                loading={returnMutation.isPending}
+                onPress={() => returnMutation.mutate()}
+                style={{
+                  height: 48,
+                  borderRadius: 12,
+                  backgroundColor: colors.brand[700],
+                  borderColor: colors.brand[700],
+                }}
               >
-                {returnMutation.isPending ? (
-                  <ActivityIndicator color={colors.text.inverse} />
-                ) : (
-                  <ButtonText className={tw.button.primaryText}>
-                    Submit Request
-                  </ButtonText>
-                )}
+                <Text className="text-[15px] font-semibold text-[#FFFFFF]">
+                  {returnMutation.isPending
+                    ? 'Submitting...'
+                    : 'Submit Request'}
+                </Text>
               </Button>
 
               <Button
+                disabled={returnMutation.isPending}
                 onPress={() => setReturnTargetOrder(null)}
-                isDisabled={returnMutation.isPending}
-                className={tw.button.ghost}
+                style={{
+                  height: 44,
+                  borderRadius: 12,
+                  backgroundColor: colors.surface.primary,
+                  borderColor: colors.border.hairline,
+                }}
               >
-                <ButtonText className={tw.button.ghostText}>Cancel</ButtonText>
+                <Text className="text-[14px] font-medium text-[#111827]">
+                  Cancel
+                </Text>
               </Button>
-            </VStack>
-          </VStack>
-        </ActionsheetContent>
-      </Actionsheet>
-    </Box>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </View>
   );
 }
-

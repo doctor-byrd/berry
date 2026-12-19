@@ -1,24 +1,20 @@
 import React, { useCallback } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   RefreshControl,
   ScrollView,
+  Text,
+  View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { Button, Flex, Icon } from '@ant-design/react-native';
 import { Post } from '@project/platform-sdk';
-import { Box } from '../../components/ui/box';
-import { VStack } from '../../components/ui/vstack';
-import { HStack } from '../../components/ui/hstack';
-import { Heading } from '../../components/ui/heading';
-import { Text } from '../../components/ui/text';
-import { Pressable } from '../../components/ui/pressable';
-import { Button, ButtonText } from '../../components/ui/button';
 import { PostCard } from '../../components/social/PostCard';
 import { platform, queryClient } from '../../lib/api';
-import { colors, tw } from '../../lib/design';
+import { colors, spacing } from '../../lib/design';
 
 export default function BookmarksScreen() {
   const router = useRouter();
@@ -39,13 +35,17 @@ export default function BookmarksScreen() {
   const posts: Post[] = bookmarksQuery.data?.items ?? [];
 
   return (
-    <Box className="flex-1 bg-[#F5F6F8]">
+    <View className="flex-1 bg-[#F5F6F8]">
       {/* Top 56px Header */}
-      <Box
+      <View
         style={{ paddingTop: insets.top }}
         className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
       >
-        <HStack className="h-14 px-3 items-center gap-2">
+        <Flex
+          align="center"
+          style={{ height: spacing.headerHeight }}
+          className="px-3 gap-2 w-full max-w-[680px] self-center"
+        >
           <Pressable
             onPress={() =>
               router.canGoBack()
@@ -55,17 +55,13 @@ export default function BookmarksScreen() {
             accessibilityLabel="Back"
             className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
           >
-            <Ionicons
-              name="chevron-back"
-              size={24}
-              color={colors.text.primary}
-            />
+            <Icon name="left" size={20} color={colors.text.primary} />
           </Pressable>
-          <Heading className="text-[20px] font-bold text-[#111827]">
+          <Text className="text-[20px] font-bold text-[#111827]">
             Saved Posts
-          </Heading>
-        </HStack>
-      </Box>
+          </Text>
+        </Flex>
+      </View>
 
       <ScrollView
         className="flex-1"
@@ -78,54 +74,61 @@ export default function BookmarksScreen() {
           />
         }
       >
-        {bookmarksQuery.isLoading ? (
-          <Box className="py-12 items-center">
-            <ActivityIndicator size="large" color={colors.brand[700]} />
-          </Box>
-        ) : posts.length === 0 ? (
-          <VStack className="py-16 px-6 items-center" space="sm">
-            <Box className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-1">
-              <Ionicons
-                name="bookmark-outline"
-                size={28}
-                color={colors.brand[700]}
+        <View className="w-full max-w-[680px] self-center">
+          {bookmarksQuery.isLoading ? (
+            <View className="py-12 items-center">
+              <ActivityIndicator size="large" color={colors.brand[700]} />
+            </View>
+          ) : posts.length === 0 ? (
+            <View className="py-16 px-6 items-center gap-2">
+              <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-1">
+                <Icon name="book" size={28} color={colors.brand[700]} />
+              </View>
+              <Text className="text-[17px] font-bold text-[#111827] text-center">
+                No saved posts yet
+              </Text>
+              <Text className="text-[13px] text-[#6B7280] text-center">
+                Tap the bookmark icon on any post or shoppable item to save it
+                here.
+              </Text>
+              <View className="mt-3">
+                <Button
+                  type="primary"
+                  onPress={() => router.replace('/social' as never)}
+                  style={{
+                    height: 46,
+                    borderRadius: 12,
+                    paddingHorizontal: 24,
+                    backgroundColor: colors.brand[700],
+                    borderColor: colors.brand[700],
+                  }}
+                >
+                  <Text className="text-[14px] font-semibold text-[#FFFFFF]">
+                    Explore Feed
+                  </Text>
+                </Button>
+              </View>
+            </View>
+          ) : (
+            posts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                onPressPost={(p) =>
+                  router.push(`/social/posts/${p.id}` as never)
+                }
+                onPressAuthor={(handleOrId) =>
+                  router.push(`/social/${handleOrId}` as never)
+                }
+                onPressProduct={(sId, pId) =>
+                  router.push(`/commerce/products/${sId}/${pId}` as never)
+                }
+                onPostUpdated={handlePostUpdated}
               />
-            </Box>
-            <Heading className="text-[17px] font-bold text-[#111827] text-center">
-              No saved posts yet
-            </Heading>
-            <Text className="text-[13px] text-[#6B7280] text-center">
-              Tap the bookmark icon on any post or shoppable item to save it
-              here.
-            </Text>
-            <Button
-              onPress={() => router.replace('/social' as never)}
-              className={`${tw.button.primary} mt-3 px-6`}
-            >
-              <ButtonText className={tw.button.primaryText}>
-                Explore Feed
-              </ButtonText>
-            </Button>
-          </VStack>
-        ) : (
-          posts.map((post) => (
-            <PostCard
-              key={post.id}
-              post={post}
-              onPressPost={(p) =>
-                router.push(`/social/posts/${p.id}` as never)
-              }
-              onPressAuthor={(handleOrId) =>
-                router.push(`/social/${handleOrId}` as never)
-              }
-              onPressProduct={(sId, pId) =>
-                router.push(`/commerce/products/${sId}/${pId}` as never)
-              }
-              onPostUpdated={handlePostUpdated}
-            />
-          ))
-        )}
+            ))
+          )}
+        </View>
       </ScrollView>
-    </Box>
+    </View>
   );
 }
