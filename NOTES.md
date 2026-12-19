@@ -142,6 +142,8 @@ npx nx run-android mobile
 npx nx run-many -t build
 # View project graph
 npx nx graph
+# Run integration test suite
+npx nx e2e server-e2e
 ```
 
 To build the mobile app I will need to prebuild instead of using Expo Go:

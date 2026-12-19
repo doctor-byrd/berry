@@ -5,12 +5,14 @@
   "implicitDependencies": ["server"],
   "targets": {
     "e2e": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/{e2eProjectRoot}"],
-      "dependsOn": ["server:build", "server:serve"],
+      "outputs": [
+        "{workspaceRoot}/coverage/{e2eProjectRoot}",
+        "{workspaceRoot}/coverage/server-e2e"
+      ],
+      "dependsOn": ["server:build"],
       "options": {
-        "jestConfig": "server-e2e/jest.config.cts",
-        "passWithNoTests": true
+        "passWithNoTests": true,
+        "args": ["--config=jest.config.cjs"]
       }
     }
   }

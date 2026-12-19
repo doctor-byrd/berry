@@ -1,16 +1,22 @@
+import * as dotenv from 'dotenv';
+import * as path from 'path';
+import { spawn } from 'child_process';
 import { waitForPortOpen } from '@nx/node/utils';
 
-/* eslint-disable */
-var __TEARDOWN_MESSAGE__: string;
-
 module.exports = async function () {
-  // Start services that that the app needs to run (e.g. database, docker-compose, etc.).
-  console.log('\nSetting up...\n');
+  dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+  process.env.ENVIRONMENT = process.env.ENVIRONMENT || 'development';
 
-  const host = process.env.HOST ?? 'localhost';
   const port = process.env.PORT ? Number(process.env.PORT) : 3000;
-  await waitForPortOpen(port, { host });
+  // Adjust 'dist/server/main.js' if your webpack outputPath is 'dist/apps/server/main.js'
+  const mainPath = path.resolve(__dirname, '../../../dist/server/main.js');
 
-  // Hint: Use `globalThis` to pass variables to global teardown.
-  globalThis.__TEARDOWN_MESSAGE__ = '\nTearing down...\n';
+  const serverProcess = spawn('node', [mainPath], {
+    stdio: 'inherit',
+    env: { ...process.env, PORT: String(port) },
+  });
+
+  (globalThis as any).__SERVER_PROCESS__ = serverProcess;
+
+  await waitForPortOpen(port, { host: '127.0.0.1' });
 };
