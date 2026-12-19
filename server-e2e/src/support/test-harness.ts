@@ -1,3 +1,8 @@
+// server-e2e/src/support/test-harness.ts
+import * as dotenv from 'dotenv';
+import * as path from 'path';
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
 import { DataSource } from 'typeorm';
 import axios, { AxiosInstance } from 'axios';
 import * as jwt from 'jsonwebtoken';
@@ -189,36 +194,6 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
     const blnkAccountId = balanceRes.data?.balance_id;
     if (!blnkAccountId) {
       throw new Error(`Failed to provision Blnk balance for E2E user ${id}`);
-    }
-
-    if (opts?.initialBalanceMinor && opts.initialBalanceMinor > BigInt(0)) {
-      const txRes = await blnkSdk.Transactions.create({
-        amount: Number(opts.initialBalanceMinor),
-        precision: DefaultSettlementAsset.precision,
-        currency: DefaultSettlementAsset.currency,
-        reference: `e2e_seed_${id}_${Date.now()}`,
-        source: '@World',
-        destination: blnkAccountId,
-        description: 'E2E initial wallet funding',
-        allow_overdraft: true,
-      });
-
-      if (txRes.status && txRes.status >= 400) {
-        throw new Error(
-          `Blnk seed transaction failed (${txRes.status}): ${JSON.stringify(txRes)}`,
-        );
-      }
-
-      // Poll Blnk balance (returned in minor units) until committed
-      const deadline = Date.now() + 5_000;
-      while (Date.now() < deadline) {
-        const snap = await blnkSdk.LedgerBalances.get(blnkAccountId);
-        const bal = BigInt(String(snap.data?.balance ?? '0').split('.')[0]);
-        if (bal >= opts.initialBalanceMinor) {
-          break;
-        }
-        await new Promise((r) => setTimeout(r, 50));
-      }
     }
 
     const wallet = await walletRepo.save(
