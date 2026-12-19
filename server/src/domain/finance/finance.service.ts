@@ -235,6 +235,7 @@ export class FinanceService {
     const saved = await this.dataSource.transaction(async (manager) => {
       const transfer = manager.create(FinanceTransfer, {
         reference,
+        referenceId: input.referenceId ?? null,
         payerId: actor.userId,
         payeeId: recipientUser.id,
         currency,
@@ -268,6 +269,7 @@ export class FinanceService {
         payload: {
           transferId: persisted.id,
           reference: persisted.reference,
+          referenceId: persisted.referenceId ?? null,
           payerId: persisted.payerId,
           payeeId: persisted.payeeId,
           currency: persisted.currency,
@@ -1015,6 +1017,7 @@ export class FinanceService {
     return {
       id: t.id,
       reference: t.reference,
+      referenceId: t.referenceId ?? null,
       payerId: t.payerId,
       payeeId: t.payeeId,
       currency: t.currency,
