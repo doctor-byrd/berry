@@ -75,14 +75,17 @@ export interface PlatformClient {
 - **`WalletSummary`:** `{ ownerId: string; status: WalletStatus; balances: CurrencyBalance[] }`
 - **`StatementQuery`:** `PageOpts & { currency?: string; direction?: 'credit' | 'debit' }`
 - **`Transaction`:** `{ id: string; reference: string; direction: 'credit' | 'debit'; kind: 'p2p_transfer' | 'qr_payment' | 'commerce_checkout' | 'commerce_payout' | 'deposit' | 'withdrawal' | 'refund' | 'fee'; currency: string; amount: string; fee: string; status: TransferStatus; counterpartyId: string | null; counterpartyLabel: string | null; memo: string | null; createdAt: string }`
-- **`P2PInput`:** `{ recipient: string; currency?: string; amount: string; memo?: string }`
-- **`Transfer`:** `{ id: string; reference: string; payerId: string; payeeId: string; currency: string; amount: string; fee: string; netAmount: string; status: TransferStatus; memo: string | null; createdAt: string }`
+- **`P2PInput`:** `{ recipient: string; currency?: string; amount: string; memo?: string; referenceId?: string }`
+- **`Transfer`:** `{ id: string; reference: string; referenceId?: string | null; payerId: string; payeeId: string; currency: string; amount: string; fee: string; netAmount: string; status: TransferStatus; memo: string | null; createdAt: string }`
 - **`CreateIntentInput`:** `{ kind?: IntentKind; currency?: string; amount?: string; orderId?: string; memo?: string; expiresInSeconds?: number }`
 - **`PaymentIntent`:** `{ id: string; payeeId: string; kind: IntentKind; currency: string; amount: string | null; status: IntentStatus; qrPayload: string; memo: string | null; expiresAt: string | null; createdAt: string }`
 - **`ResolvedIntent`:** `{ id: string; payeeId: string; payeeDisplayName: string | null; kind: IntentKind; currency: string; amount: string | null; isOpenAmount: boolean; status: IntentStatus; memo: string | null; expiresAt: string | null }`
 - **`DepositStatus`:** `{ address: string; currency: string; pendingDeposits: Array<{ id: string; amount: string; txHash: string; confirmations: number; requiredConfirmations: number; status: OnChainStatus; detectedAt: string }> }`
 - **`WithdrawalInput`:** `{ currency?: string; amount: string; destinationAddress: string }`
 - **`Withdrawal`:** `{ id: string; currency: string; amount: string; fee: string; destinationAddress: string; status: OnChainStatus; txHash: string | null; createdAt: string }`
+- **`RampSettlementDirection`:** `'credit_user' | 'refund_user'`
+- **`RampSettlementRequest`:** `{ rampOrderId: string; userId: string; direction: RampSettlementDirection; netAmountMinor: string; feeMinor?: string; currency?: string; providerRef: string }` *(internal service-authenticated endpoint `POST /v1/finance/internal/ramp-settlement` only)*
+- **`RampSettlementResult`:** `{ rampOrderId: string; userId: string; direction: RampSettlementDirection; netAmountMinor: string; feeMinor: string; currency: string; ledgerRef: string; settledAt: string }`
 - **`SettlementAssetConfig`:** `{ currency: string; name: string; decimals: number; precision: number; ledgerName: string; chain: string; chainId?: number; tokenContractAddress: string | null; fireflyNamespace: string; fireflyTokenPool: string; requiredConfirmations: number }`
 - **`DefaultSettlementAsset`:** Default settlement asset configuration constant (`currency: 'USDC'`, `decimals: 6`, `precision: 1_000_000`, `chain: 'besu'`, `chainId: 1337`), exported directly from `@project/domain-finance` and `@project/platform-sdk` so client bundles never import server-only `@project/shared-types`.
 
@@ -220,9 +223,11 @@ export interface PlatformClient {
 
 ### Key DTOs (`@project/miniapp-sdk`)
 - **`MiniAppScope`:** `'profile:read' | 'wallet:read' | 'finance:pay' | 'commerce:read' | 'social:share' | 'comm:notify'`
-- **`MiniAppSummary`:** `{ id: string; slug: string; developerUserId: string; name: string; tagline: string | null; description: string | null; iconUrl: string | null; category: string; status: 'draft' | 'active' | 'suspended' | 'archived'; latestVersion: string | null; requestedScopes: MiniAppScope[]; createdAt: string }`
+- **`MiniAppSummary`:** `{ id: string; slug: string; developerUserId: string; name: string; tagline: string | null; description: string | null; iconUrl: string | null; category: string; status: 'draft' | 'active' | 'suspended' | 'archived'; isOfficial: boolean; latestVersion: string | null; requestedScopes: MiniAppScope[]; createdAt: string }`
 - **`MiniAppQuery`:** `PageOpts & { category?: string; search?: string }`
 - **`MiniAppGrant`:** `{ appId: string; grantedScopes: MiniAppScope[]; grantedAt: string }`
 - **`GrantConsentInput`:** `{ scopes: MiniAppScope[] }`
 - **`MiniAppLaunchBundle`:** `{ app: MiniAppSummary; version: string; bundleDownloadUrl: string; bundleSha256: string; manifestSignature: string; signingPublicKey: string; grantedScopes: MiniAppScope[]; scopedAccessToken: string; expiresAt: string }`
-- **`BridgeTopic`:** `'superapp:getContext' | 'superapp:requestPayment' | 'superapp:shareToFeed' | 'superapp:close'`
+- **`BridgeTopic`:** `'superapp:getContext' | 'superapp:getWallet' | 'superapp:requestPayment' | 'superapp:shareToFeed' | 'superapp:close'`
+- **`GetWalletResponse`:** `{ ownerId: string; availableMinor: string; reservedMinor: string; currency: string; decimals: number; status: 'active' | 'frozen' | 'provisioning' }`
+- **`RequestPaymentPayload`:** `{ amountMinor: string; currency?: string; memo?: string; orderId?: string; referenceId?: string; payeeUserId?: string }` *(note: `payeeUserId` override is permitted only when `app.isOfficial === true`)*

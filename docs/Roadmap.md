@@ -18,12 +18,12 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 1. Core Infrastructure	CoreModule, StorageModule, @project/shared-types	100% Done	Postgres (25+ entities), Outbox poller, 9 NATS JetStream streams, FalkorDB graph, Valkey cache, BullMQ, MinIO storage, multi-pod Socket.IO.
 2. Shared SDK Suite	@project/sdk-core, @project/domain-identity, @project/domain-finance, @project/domain-commerce, @project/domain-social, @project/domain-communications, @project/miniapp-sdk, @project/platform-sdk	100% Done	Framework-free Zod DTOs, typed contracts, single-flight 401 refresh HttpClient, unified createPlatformClient(config) entrypoint.
 3. Identity Domain	DomainIdentityModule (/v1/identity/*)	100% Done	Authentik PKCE + auto-provisioned HMAC webhooks, JWT + refresh token rotation, ProvisioningCoordinatorService, FalkorDB user node projector.
-4. Finance Domain	DomainFinanceModule (/v1/finance/*)	100% Done	Blnk double-entry ledger + FireFly III custody, auto wallet/address provisioning, P2P transfers, QR payment intents, KYC velocity limits, FireFly webhooks, hourly reconciliation & expiry workers.
+4. Finance Domain	DomainFinanceModule (/v1/finance/*)	100% Done	Blnk double-entry ledger + FireFly III custody, auto wallet/address provisioning, P2P transfers (with `referenceId` correlation), QR payment intents, KYC velocity limits, FireFly webhooks, internal Ramp treasury float settlement (`POST /v1/finance/internal/ramp-settlement` via `InternalServiceGuard`), hourly reconciliation & expiry workers.
 5. Commerce Domain	DomainCommerceModule (/v1/commerce/*)	100% Done	@urql/core Vendure Admin/Shop clients, seller channel provisioning, multi-vendor seller-grouped cart, Finance escrow checkout (checkoutGroupId), D+1 payout release worker.
 6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	Pleroma Mastodon client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
 7. Communications Domain	DomainCommunicationsModule (/v1/comm/*)	100% Done	ejabberd HTTP API + LiveKit token minter, auto XMPP/LiveKit provisioning, DMs & group rooms, NATS receipt projectors (payment_receipt, order_placed, order_shipped, dispute_opened).
-8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	100% Done	BFF: MinIO `.zip` bundle hosting, `fflate` static validator worker, Ed25519 manifest signing, consent grants, `MiniappScopesGuard` + `@RequireScopes(...)` wired across all 5 domains. Mobile: `bundle-manager.ts`, `bridge-script.ts`, `bridge-handler.ts`, `MiniAppWebViewHost`, `MiniAppConsentSheet`, `MiniAppPaymentSheet`, Mini App Store (`miniapps/index.tsx`), Runtime (`miniapps/[appId].tsx`), and Developer Portal (`miniapps/developer.tsx`).
-9. Mobile App (apps/mobile/)	Expo SDK 56 + expo-router + NativeWind v4 + Ant Design + `@tanstack/react-query`	99% Done (Live & Bundling)	All 22 routes across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + platform-split LiveKit Calls (`[callId].native.tsx` + `[callId].tsx`), Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps complete and rendering live with NativeWind v4 + environment-derived CORS. Remaining: Signed-in E2E smoke testing.
+8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	100% Done	BFF: MinIO `.zip` bundle hosting, `fflate` static validator worker, Ed25519 manifest signing, `isOfficial` first-party app support, consent grants, `MiniappScopesGuard` + `@RequireScopes(...)` wired across all 5 domains. Mobile: `bundle-manager.ts`, `bridge-script.ts`, `bridge-handler.ts` (`getContext`, `getWallet`, `requestPayment`, `shareToFeed`, `close`), `MiniAppWebViewHost`, `MiniAppConsentSheet`, `MiniAppPaymentSheet`, Mini App Store (`miniapps/index.tsx`), Runtime (`miniapps/[appId].tsx`), and Developer Portal (`miniapps/developer.tsx`).
+9. Mobile App (mobile/)	Expo SDK 56 + expo-router + NativeWind v4 + `@ant-design/react-native` + `@tanstack/react-query`	99% Done (Live & Bundling)	All 22 routes across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + platform-split LiveKit Calls (`[callId].native.tsx` + `[callId].tsx`), Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Deposit`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps implemented with `@ant-design/react-native` verified live with user signup + full-stack provisioning. Remaining: Signed-in E2E feature smoke testing.
 
 ---
 
@@ -132,16 +132,17 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 
 ## Phase 6: Mini App Platform
 
-**Goal:** Enable third-party web Mini Apps inside a hardened `react-native-webview` + `expo-file-system` sandbox with SHA-256/Ed25519 bundle verification, scoped JWTs, and mandatory native payment confirmation sheets.
+**Goal:** Enable third-party and official first-party web Mini Apps inside a hardened `react-native-webview` + `expo-file-system` sandbox with SHA-256/Ed25519 bundle verification, scoped JWTs, and mandatory native payment confirmation sheets.
 
 1. **Database Entities & Bundle Pipeline (`server/src/domain/miniapps/` — Complete):**
-   - Implemented `MiniApp`, `MiniAppVersion` (`bundleSha256`, `manifestSignature`), and `MiniAppGrant` entities wired in `DomainMiniappsModule`.
+   - Implemented `MiniApp` (`isOfficial` flag for first-party apps), `MiniAppVersion` (`bundleSha256`, `manifestSignature`), and `MiniAppGrant` entities wired in `DomainMiniappsModule`.
    - Implemented bundle upload (`MinIO` storage via `StorageService.generatePresignedDownloadUrlByKey`), static security validation (`BundleValidatorProcessor` with `fflate`), and platform Ed25519 manifest signing (`MiniappSignerService`).
-2. **Scoped JWT & BFF Scope Enforcement (`server/src/domain/miniapps/` + Domain Controllers — Complete):**
-   - Mint short-lived (`15m`, `aud: 'miniapp'`) scoped JWTs (`app_id`, `sid`, `role`, `kycTier`, `scopes[]`) on launch, revocable via `DELETE /v1/miniapps/:appId/grant` and Valkey session denylist checks (`JwtStrategy`).
-   - Wired `MiniappScopesGuard` + `@RequireScopes(...)` across `IdentityController`, `FinanceController`, `CommerceController`, `SocialController`, and `CommunicationsController` to enforce Mini App permission boundaries.
+2. **Scoped JWT, Scope Guards & Official Ramp Core Hooks (`server/src/domain/` — Complete):**
+   - Mint short-lived (`15m`, `aud: 'miniapp'`) scoped JWTs (`app_id`, `sid`, `role`, `kycTier`, `scopes[]`) on launch (auto-granting requested scopes for `isOfficial: true` apps), revocable via `DELETE /v1/miniapps/:appId/grant` and Valkey session denylist checks (`JwtStrategy`).
+   - Wired `MiniappScopesGuard` + `@RequireScopes(...)` across `IdentityController`, `FinanceController`, `CommerceController`, `SocialController`, and `CommunicationsController`.
+   - Implemented `InternalServiceGuard` (domain-separated HMAC-SHA256 derived from `JWT_SECRET` + `InternalServiceGuardDefaultOptions`) and `FinanceInternalController` (`POST /v1/finance/internal/ramp-settlement`) backed by Blnk `@ramp_treasury_float`, `@ramp_merchant`, and `@ramp_fee_revenue` accounts for the upcoming Official Fiat Ramp Mini App (`Ramp-Mini-App.md`).
 3. **SDK & Expo WebView Sandbox (`libs/miniapp-sdk` + `mobile/src/` — Complete):**
-   - Built `@project/miniapp-sdk` (`MiniAppScopeSchema`, `MiniAppManifestSchema`, `BridgeRequestMessage`, `BridgeResponseMessage`, and `MiniAppsClient`).
+   - Built `@project/miniapp-sdk` (`MiniAppScopeSchema`, `MiniAppManifestSchema`, `GetWalletResponseSchema`, `RequestPaymentPayloadSchema` with `referenceId` & `payeeUserId`, `BridgeRequestMessage`, `BridgeResponseMessage`, and `MiniAppsClient`).
    - Built client sandbox business logic (`lib/bundle-manager.ts` with SHA-256 + Ed25519 verification and `expo-file-system` extraction, `lib/bridge-script.ts` exposing `window.MiniAppBridge`, and `lib/bridge-handler.ts`) and Ant Design components (`MiniAppWebViewHost`, `MiniAppConsentSheet`, and `MiniAppPaymentSheet` with `expo-local-authentication`).
    - Wired the Services Hub (`(tabs)/services.tsx`), Mini App Store (`miniapps/index.tsx`), sandboxed runtime (`miniapps/[appId].tsx`), and Developer Portal (`miniapps/developer.tsx`).
 
@@ -151,9 +152,10 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 
 ### Architecture & Shared Foundations
 - [x] **Platform Contracts Reference (`docs/Platform-Contracts.md`):** Documented all 6 `@project/platform-sdk` contracts (`identity`, `finance`, `commerce`, `social`, `comm`, `miniapps`) and Zod DTO schemas.
-- [x] **Clean Expo Router Structure (`mobile/src/`):**
+- [x] **Clean Expo Router Structure & Ant Design UI (`mobile/src/`):**
+  - All components and screens implemented with **`@ant-design/react-native` + NativeWind v4**.
   - `mobile/src/app/` strictly houses Expo Router routes and `_layout.tsx` files.
-  - `mobile/src/components/` houses modular UI & domain components (`auth/`, `chat/`, `miniapps/`, `navigation/`, `social/`, `ui/`).
+  - `mobile/src/components/` houses modular UI & domain components (`auth/`, `chat/`, `miniapps/`, `navigation/`, `social/`).
   - `mobile/src/lib/` houses SDK clients, XMPP session manager, bundle verifier, bridge scripts, and design tokens.
   - `mobile/src/stories/` and `mobile/src/tests/` isolated outside `app/` so Storybook stories and Jest specs do not register as URL routes.
 
@@ -164,14 +166,14 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 
 ### 2. Communications & Real-Time Calls
 - [x] **Modular XMPP & GiftedChat Layer (`lib/xmpp-client.ts`, `components/chat/*`):** Implemented `AppXmppSession` (`@xmpp/client`), `ChatListRow`, `ReceiptBubbleCard`, `StickerBubble`, and `ChatMessageRenderers`.
-- [x] **Inbox & Thread (`app/(tabs)/chats.tsx`, `app/chats/[roomId].tsx`):** Real-time conversation list with unread counts, New DM user search `Actionsheet`, MUC/DM messaging, quick stickers, in-chat payment/shop shortcuts, and audio/video call triggers.
+- [x] **Inbox & Thread (`app/(tabs)/chats.tsx`, `app/chats/[roomId].tsx`):** Real-time conversation list with unread counts, New DM user search bottom-sheet `Modal`, MUC/DM messaging, quick stickers, in-chat payment/shop shortcuts, and audio/video call triggers.
 - [x] **LiveKit Calls (`app/calls/[callId].native.tsx`, `app/calls/[callId].tsx`):** Integrated `@livekit/react-native` encrypted voice & video call stage (`registerGlobals()`, remote/PiP camera tracks, mic/camera controls, and `endCall`) on iOS/Android with a Web-safe fallback screen.
 
 ### 3. Finance & Wallet
 - [x] **Wallet Overview (`app/wallet/index.tsx`):** Available & escrow-reserved balances, on-chain deposit address display, quick actions, and direction-filtered transaction statement.
 - [x] **P2P Transfers (`app/wallet/transfer.tsx`):** Recipient `@handle`/UUID search, `BigInt` decimal-to-minor-unit conversion, biometric/passcode confirmation (`expo-local-authentication`), and `Idempotency-Key` protection.
-- [x] **QR Receive & Scan/Pay (`app/wallet/receive.tsx`, `app/wallet/scan.tsx`):** Open-amount and fixed-amount payment intent generation (`createIntent` / `cancelIntent`), native payload sharing, and two-step QR resolution & capture (`resolveIntent` → `captureIntent`).
-- [x] **On-Chain Withdrawals (`app/wallet/withdraw.tsx`):** EVM `0x` address validation, `MAX` balance helper, biometric confirmation, and `requestWithdrawal`.
+- [x] **QR Receive & Scan/Pay (`app/wallet/receive.tsx`, `app/wallet/scan.tsx`):** Open-amount and fixed-amount payment intent generation (`createIntent` / `cancelIntent`) with scannable `QRCode`, native payload sharing, and two-step QR resolution & capture (`resolveIntent` → `captureIntent`).
+- [x] **On-Chain Deposits & Withdrawals (`app/wallet/deposit.tsx`, `app/wallet/withdraw.tsx`):** QR deposit address viewer with auto-refreshing confirmation status, EVM `0x` address validation, `MAX` balance helper, biometric confirmation, and `requestWithdrawal`.
 
 ### 4. Commerce (Buyer & Seller)
 - [x] **Marketplace Catalog & Product Detail (`app/commerce/index.tsx`, `app/commerce/products/[sellerId]/[productId].tsx`):** Search bar, Featured Storefronts carousel, seller filter pills, 2-column product grid, image gallery, variant selector, quantity stepper, direct seller chat trigger, and sticky `Add to Cart` / `Buy Now` bar.
@@ -191,8 +193,9 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 
 ## Remaining Verification & Polish
 - [x] Verify Metro Web & NativeWind v4 CSS compilation (`metro.config.js`, `tailwind.config.js`, `nativewind-env.d.ts`), environment-derived BFF CORS (`CorsOptions`), and `/login` startup rendering.
-- [ ] Build comprehensive backend integration test suite (`server/`) covering provisioning sagas, ledger idempotency, escrow splits, and Mini App scope guards.
-- [ ] Execute signed-in end-to-end smoke walkthrough across Kubernetes services (Auth, XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
+- [x] Verify live end-to-end user signup & multi-service provisioning saga across Postgres, NATS JetStream, FalkorDB, Blnk, FireFly, Vendure, ejabberd, LiveKit, and Pleroma.
+- [ ] Build comprehensive backend integration test suite (`server/`) covering provisioning sagas, ledger idempotency, escrow splits, and Mini App scope/internal service guards.
+- [ ] Execute signed-in end-to-end feature smoke walkthrough across Kubernetes services (XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
 
 ---
 

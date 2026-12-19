@@ -75,7 +75,7 @@ distinct tables, consistent with Identity's approach):
 | `finance_wallets` | 1:1 with internal user (or merchant/org) id. Columns: `id`, `owner_type` (user/merchant/treasury/escrow), `owner_id`, `currency` (stablecoin code), `blnk_account_id`, `status`. Unique on `(owner_id, currency)`. |
 | `finance_ledger_refs` | Maps Blnk ledger/transaction ids ↔ our internal `transaction_id`. Every money movement gets one row here first. |
 | `finance_payment_intents` | QR/invoice objects: `id`, `kind` (p2p/merchant/marketplace), `payer_id?`, `payee_id`, `amount`, `currency`, `memo`, `status` (pending/reserved/captured/settled/expired/cancelled), `expires_at`, `qr_nonce`. |
-| `finance_transfers` | Internal Blnk debits/credits with `intent_id`, `idempotency_key`, direction, and link to `finance_ledger_refs`. |
+| `finance_transfers` | Internal Blnk debits/credits with `intent_id`, optional external `reference_id` (e.g. `rampOrderId`), `idempotency_key`, direction, and link to `finance_ledger_refs`. |
 | `finance_chain_accounts` | Deposit addresses / Firefly token accounts per wallet or treasury, with `firefly_account_id`, derivation info, chain id. |
 | `finance_deposits` / `finance_withdrawals` | On-chain in/out requests: tx hash, confirmations, status, linked credit/debit ledger entry. |
 | `finance_reconciliation_runs` | Last-checked block height, diffs found, resolutions. |
@@ -219,6 +219,7 @@ server/src/finance/
 | GET | `/v1/finance/transactions` | paginated statement (cursor) |
 | GET | `/v1/finance/deposits/:address/status` | on-chain deposit tracking |
 | POST | `/v1/finance/withdrawals` | request on-chain withdrawal |
+| POST | `/v1/finance/internal/ramp-settlement` | `InternalServiceGuard` (HMAC-SHA256 derived from `JWT_SECRET` + `Idempotency-Key`; rejects user/Mini App JWTs) | Atomic Blnk double-entry settlement for the Official Fiat Ramp Mini App (`credit_user` from `@ramp_treasury_float` on fiat deposit; `refund_user` from `@ramp_merchant` + `@ramp_fee_revenue` on failed fiat payout). |
 
 ---
 
@@ -306,10 +307,9 @@ The following decisions resolve the initial open questions for the Finance domai
    - **Rationale:** Supporting multiple stablecoins or volatile crypto assets in v1 introduces cross-currency FX complexity during Commerce checkout, fragments treasury liquidity, and complicates on-chain reconciliation. Keeping the `currency` column schema-ready allows adding additional allowlisted stablecoins in P2/v2 via configuration rather than schema migrations.
    - **Revisit Trigger:** Regional expansion into non-USD markets or merchant demand to accept multiple stablecoins with automated FX routing.
 
-3. **Fiat Off-Ramp Integration**
-   - **Decision:** Defer direct fiat bank/card off-ramps from the core Finance domain in v1. Support **on-chain stablecoin withdrawals** (`POST /v1/finance/withdrawals`) natively, and enable regional fiat on/off-ramp partners to integrate as third-party **Mini Apps** via scoped Finance permissions (`finance:transfer:write`).
-   - **Rationale:** Direct banking rails (ACH, SEPA, local payment networks) require jurisdiction-specific banking partnerships and introduce fiat chargeback risk that conflicts with irreversible stablecoin settlement. Delegating local fiat ramps to sandboxed Mini Apps keeps the core Finance domain pure and globally portable.
-   - **Revisit Trigger:** High user concentration in a single target jurisdiction justifying direct banking rail integration.
+3. **Fiat On/Off-Ramp Integration (Official First-Party Mini App)**
+   - **Decision:** Keep PSP orchestration (Juspay Hyperswitch), PCI card/bank vaulting, and fiat webhook state machines out of the core Finance module, and integrate fiat on/off-ramps via an **official first-party Mini App** (`berry-ramp`, `isOfficial: true`) backed by a dedicated microservice (`apps/ramp-server`) and three Blnk system float accounts (`@ramp_treasury_float`, `@ramp_merchant`, `@ramp_fee_revenue`).
+   - **Rationale:** On-ramp fiat settlements credit user Blnk wallets exclusively from `@ramp_treasury_float` via `POST /v1/finance/internal/ramp-settlement` (`InternalServiceGuard`), while off-ramp debits execute through standard biometric-confirmed `superapp:requestPayment` P2P transfers to `@ramp_merchant` tagged with `referenceId` (`rampOrderId`). This preserves zero-PSP coupling in `DomainFinanceModule` while guaranteeing 1:1 treasury backing and atomic compensation.
 
 4. **Regulatory & KYC Tiering per Jurisdiction**
    - **Decision:** Enforce a **configuration-driven 3-tier KYC policy** (`Tier 0`: unverified/low-limit internal use, `Tier 1`: verified individual with standard P2P/Commerce/withdrawal limits, `Tier 2`: enhanced KYC/merchant KYB with elevated limits) at the BFF layer using **Authentik user attributes** (embedded in Nest-signed JWT claims) paired with **Valkey atomic velocity counters**.

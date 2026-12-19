@@ -130,7 +130,7 @@ Mini Apps use granular `resource:action` scopes defined in `MiniAppScopeSchema` 
    ```
 3. **BFF Scope Guard (`MiniappScopesGuard`):** Any BFF endpoint callable on behalf of a Mini App uses `@UseGuards(MiniappScopesGuard)` + `@RequireScopes(...)`. The guard verifies `aud === 'miniapp'`, validates signature and expiration against `JWT_SECRET`, checks that all required scopes are present in `claims.scopes`, and attaches `req.miniappClaims`.
 4. **Revocation:** Calling `DELETE /v1/miniapps/:appId/grant` removes the `MiniAppGrant` row so future `launchMiniApp` calls issue zero scopes; active 15-minute tokens can additionally be checked against a Valkey revocation key (`miniapp:revoked:{userId}:{appId}`) for immediate mid-session cutoff.
-
+5. **First-Party Official Mini Apps (`isOfficial: true`):** Verified platform-owned Mini Apps (such as the Official Fiat Ramp Mini App `berry-ramp`) carry `isOfficial: true` on `MiniApp`. Official Mini Apps pin to the top of `listMiniApps`, auto-grant their declared `requestedScopes` on `launchMiniApp` without displaying an interactive `MiniAppConsentSheet` prompt, and are permitted to specify an explicit `payeeUserId` on `superapp:requestPayment` (e.g., routing off-ramp debits to `ramp_merchant`).
 
 ## 4. Host ↔ Guest Bridge & SDK Architecture
 
@@ -166,23 +166,29 @@ Instead of relying on a third-party native container plugin, the Expo `<WebView>
 // Shared protocol types exported by @project/miniapp-sdk
 export const BridgeTopicSchema = z.enum([
   'superapp:getContext',
+  'superapp:getWallet',
   'superapp:requestPayment',
   'superapp:shareToFeed',
   'superapp:close',
 ]);
 export type BridgeTopic = z.infer<typeof BridgeTopicSchema>;
 
-export interface BridgeRequestMessage<TPayload = unknown> {
-  requestId: string;
-  topic: BridgeTopic;
-  payload?: TPayload;
+export interface GetWalletResponse {
+  ownerId: string;
+  availableMinor: string;
+  reservedMinor: string;
+  currency: string;
+  decimals: number;
+  status: 'active' | 'frozen' | 'provisioning';
 }
 
-export interface BridgeResponseMessage<TData = unknown> {
-  requestId: string;
-  ok: boolean;
-  data?: TData;
-  error?: { code: string; message: string };
+export interface RequestPaymentPayload {
+  amountMinor: string;
+  currency?: string;
+  memo?: string;
+  orderId?: string;
+  referenceId?: string;
+  payeeUserId?: string; // Allowed only when app.isOfficial === true
 }
 ```
 
@@ -194,9 +200,9 @@ Guest WebView (window.MiniAppBridge.invoke('superapp:requestPayment', payload))
   ↓ calls window.ReactNativeWebView.postMessage(JSON.stringify({ requestId, topic, payload }))
 Expo Host (<WebView onMessage={handleBridgeMessage}>)
   ↓ parses & validates message against BridgeTopicSchema
-  ↓ checks topic against launchBundle.grantedScopes (e.g. 'finance:pay')
+  ↓ checks topic against launchBundle.grantedScopes (e.g. 'wallet:read', 'finance:pay')
   ↓ if topic === 'superapp:requestPayment':
-      opens native @gorhom/bottom-sheet payment approval modal + biometric/PIN check
+      opens native @ant-design/react-native Modal payment approval sheet + biometric/PIN check
   ↓ executes BFF call using launchBundle.scopedAccessToken (never exposed to WebView JS)
   ↓ sends response into WebView via webViewRef.current.injectJavaScript(...)
 Guest WebView
@@ -213,10 +219,7 @@ Mini App entities in `@project/shared-types` (table prefix `miniapp_`):
 
 | Entity / Table | Key Columns & Purpose |
 |---|---|
-| `MiniApp` (`miniapps`) | `id` (UUID), `slug` (unique), `developerUserId`, `name`, `tagline`, `description`, `iconUrl`, `category`, `status` (`draft \| active \| suspended \| archived`), `latestVersion`, `requestedScopes` (`jsonb`), `commissionRate` (optional merchant fee split). |
-| `MiniAppVersion` (`miniapp_versions`) | `id` (UUID), `appId`, `version` (semver), `bundleObjectKey` (MinIO key), `bundleSha256`, `manifestSignature` (Ed25519 base64), `releaseNotes`, `status` (`validating \| published \| rejected \| deprecated`), `rejectionReason`. |
-| `MiniAppGrant` (`miniapp_grants`) | `id` (UUID), `userId`, `appId`, `grantedScopes` (`jsonb`), `createdAt`, `updatedAt`. Unique index on `(userId, appId)`. |
-| `AssetMetadata` (`asset_metadata`) | Shared `StorageModule` record tracking the uploaded `.zip` file (`id`, `assetKey`, `mimeType`, `fileSize`). |
+| `MiniApp` (`mini_apps`) | `id` (UUID), `slug` (unique), `developerUserId`, `name`, `tagline`, `description`, `iconUrl`, `category`, `status` (`draft \| active \| suspended \| archived`), `isOfficial` (`boolean`, default `false`), `latestVersion`, `requestedScopes` (`jsonb`). |
 
 *Note on `StorageService` download URLs:* `MiniappsService.launchMiniApp` resolves a presigned MinIO download URL from `version.bundleObjectKey` (via `StorageService.generatePresignedDownloadUrlByKey(bundleObjectKey)` or stored `bundleAssetId`).
 
@@ -270,16 +273,18 @@ libs/miniapp-sdk/src/
 ### Mobile Client (`apps/mobile/` — `react-native-webview` + `expo-file-system`)
 
 ```text
-apps/mobile/src/
-├── features/miniapps/
+mobile/src/
+├── components/miniapps/
+│   ├── MiniAppWebViewHost.tsx      # Hardened <WebView> wrapper with directory-locked file access & CSP
+│   ├── MiniAppConsentSheet.tsx     # @ant-design/react-native popup Modal scope approval prompt
+│   └── MiniAppPaymentSheet.tsx     # Mandatory native payment + biometric/PIN confirmation Modal
+├── lib/
 │   ├── bundle-manager.ts           # Downloads .zip via expo-file-system, verifies SHA-256 + Ed25519, unzips via fflate
 │   ├── bridge-script.ts            # Injected bootstrap script defining window.MiniAppBridge
-│   ├── bridge-handler.ts           # Routes BridgeRequestMessage topics, checks grantedScopes, calls BFF
-│   ├── MiniAppWebViewHost.tsx      # Hardened <WebView> wrapper with directory-locked file access & CSP
-│   ├── MiniAppConsentSheet.tsx     # @gorhom/bottom-sheet scope approval prompt
-│   └── MiniAppPaymentSheet.tsx     # Mandatory native payment + biometric/PIN confirmation modal
-└── app/(tabs)/miniapps/
+│   └── bridge-handler.ts           # Routes BridgeRequestMessage topics (getContext, getWallet, requestPayment, shareToFeed, close)
+└── app/miniapps/
     ├── index.tsx                   # Mini App marketplace directory (listMiniApps)
+    ├── developer.tsx               # Mini App Developer Portal (registration & version bundle submission)
     └── [appId].tsx                 # Launch screen orchestrating consent → bundle verification → WebView
 ```
 
@@ -313,11 +318,11 @@ apps/mobile/src/
 
 - **P0 (Backend & Shared SDK — Complete):**
   - `DomainMiniappsModule` (`MiniApp`, `MiniAppVersion`, `MiniAppGrant`), `BundleValidatorProcessor` (`fflate` unzip + static scan + Ed25519 signing), `MiniappSignerService` (`15m` `aud: 'miniapp'` scoped JWT), `MiniappScopesGuard`, and `@project/miniapp-sdk` (`MiniAppsContract`, `MiniAppsClient`, `BridgeRequestMessage` / `BridgeResponseMessage`).
-- **P1 (Expo Client Sandbox & Vertical Slice — Next):**
+- **P1 (Expo Client Sandbox & Vertical Slice — Complete):**
   - Install `react-native-webview`, `expo-file-system`, `expo-local-authentication`, and `@noble/ed25519` in `apps/mobile`.
   - Fix `StorageService.generatePresignedDownloadUrlByKey(assetKey)` so `launchMiniApp` resolves presigned MinIO URLs from `version.bundleObjectKey`.
   - Implement `bundle-manager.ts` (SHA-256 + Ed25519 verification + `fflate` extraction), `MiniAppConsentSheet`, and `<MiniAppWebViewHost>` supporting `superapp:getContext` and `superapp:close` with an end-to-end sample Mini App.
-- **P2 (Payments, Social Sharing & Scope Enforcement):**
+- **P2 (Payments, Social Sharing & Scope Enforcement - Complete):**
   - Attach `@RequireScopes(...)` / `MiniappScopesGuard` to target Finance (`wallet:read`, `finance:pay`), Commerce (`commerce:read`), Social (`social:share`), and Communications (`comm:notify`) endpoints.
   - Wire `superapp:requestPayment` (with mandatory `MiniAppPaymentSheet` biometric/PIN confirmation) and `superapp:shareToFeed` in `bridge-handler.ts`, plus Valkey immediate-revocation checks on `DELETE /v1/miniapps/:appId/grant`.
 

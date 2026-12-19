@@ -161,17 +161,17 @@ The Ramp Backend maintains its own isolated schema/tables (separate from Core BF
 
 ---
 
-## 6. Core Berry BFF & SDK Touchpoints
+## 6. Core Berry BFF & SDK Touchpoints (Implemented)
 
-Only three minimal additions are required in the core monorepo to support the Official Ramp Mini App:
+Three minimal additions in the core platform support the Official Ramp Mini App:
 
 ### 1. Mini App SDK & Host Bridge (`@project/miniapp-sdk` + `@project/domain-finance` + `mobile/`)
-* **`superapp:getWallet` Bridge Topic:** Add `'superapp:getWallet'` to `BridgeTopicSchema` (guarded by `wallet:read`). Calls `platform.finance.getWallet()` (`WalletSummary`) in `bridge-handler.ts` and maps the primary `CurrencyBalance` (`balances[0]`) to `{ ownerId: wallet.ownerId, availableMinor: primary.available, reservedMinor: primary.reserved, currency: primary.currency, decimals: primary.decimals, status: wallet.status }`.
-* **`referenceId` on `superapp:requestPayment` & `P2PInputSchema`:** Extend `RequestPaymentPayloadSchema` (`@project/miniapp-sdk`) and `P2PInputSchema` / `TransferSchema` (`@project/domain-finance`) with an optional `referenceId?: string` (`max(128)`) so `rampOrderId` is persisted on the Blnk transfer and emitted on `finance.transfer.completed`.
+* **`superapp:getWallet` Bridge Topic:** Added `'superapp:getWallet'` to `BridgeTopicSchema` (guarded by `wallet:read`). Calls `platform.finance.getWallet()` (`WalletSummary`) in `bridge-handler.ts` and maps the primary `CurrencyBalance` (`balances[0]`) to `{ ownerId, availableMinor, reservedMinor, currency, decimals, status }`.
+* **`referenceId` & `payeeUserId` on `superapp:requestPayment`:** Extended `RequestPaymentPayloadSchema` (`@project/miniapp-sdk`) with optional `referenceId?: string` (`max(128)`) and `payeeUserId?: string` (permitted only when `app.isOfficial === true`), and extended `P2PInputSchema` / `TransferSchema` (`@project/domain-finance`) with `referenceId` so `rampOrderId` is persisted on the Blnk transfer and emitted on `finance.transfer.completed`.
 
-### 2. Internal Treasury Settlement Endpoint (`DomainFinanceModule`)
-* **Route:** `POST /v1/finance/internal/ramp-settlement`
-* **Security:** Guarded by `InternalServiceGuard` (verifies `X-Service-Id: ramp-service` + HMAC-SHA256 signature using `RAMP_SERVICE_SECRET`, plus `Idempotency-Key` header). Explicitly rejects user and Mini App JWTs.
+### 2. Internal Treasury Settlement Endpoint (`FinanceInternalController`)
+* **Route:** `POST /v1/finance/internal/ramp-settlement` (mounted on `FinanceInternalController` to stay isolated from `FinanceController`'s class-level `MiniappScopesGuard` / `JwtAuthGuard`).
+* **Security:** Guarded by `InternalServiceGuard` (verifies `X-Service-Id: ramp-service`, `X-Service-Timestamp` within `InternalServiceGuardDefaultOptions.MAX_CLOCK_SKEW_SECONDS`, and `X-Service-Signature` HMAC-SHA256 derived from `environment.JWT_SECRET` via `internal-service:ramp-service`, plus `@Idempotent()` requiring `Idempotency-Key`). Explicitly rejects user and Mini App bearer JWTs.
 * **Payload:**
 ```ts
 export interface RampSettlementRequest {
@@ -179,18 +179,18 @@ export interface RampSettlementRequest {
   userId: string;
   direction: 'credit_user' | 'refund_user';
   netAmountMinor: string; // integer minor units (e.g., "50000000")
-  feeMinor: string;       // integer minor units (e.g., "500000")
-  currency: string;       // DefaultSettlementAsset.currency (e.g., "USDC")
+  feeMinor?: string;      // integer minor units (e.g., "500000")
+  currency?: string;      // DefaultSettlementAsset.currency (e.g., "USDC")
   providerRef: string;    // Hyperswitch payment_id or payout_id
 }
 ```
 
 ### 3. Official Mini App Manifest & Registry (`DomainMiniappsModule`)
-* Add `isOfficial: boolean` (default `false`) to `MiniApp` (`miniapps`) and `MiniAppSummarySchema` so the Services Hub (`(tabs)/services.tsx`) and Mini App Store (`miniapps/index.tsx`) display a verified first-party badge and pin the Ramp Mini App to the top utility section.
-* Configure the Ramp Mini App's `manifest.json` (aligned with `MiniAppManifestSchema` using `slug`) with `allowedDomains` scoped strictly to the Ramp Backend and Hyperswitch SDK origins:
+* Added `isOfficial: boolean` (default `false`) to `MiniApp` (`mini_apps`) and `MiniAppSummarySchema`. Official apps pin to the top of `listMiniApps`, auto-grant their declared `requestedScopes` on `launchMiniApp` (skipping `MiniAppConsentSheet`), and display a verified first-party badge in the Services Hub (`(tabs)/services.tsx`) and Mini App Store (`miniapps/index.tsx`).
+* Configure the Ramp Mini App's `manifest.json` (aligned with `MiniAppManifestSchema`) with `allowedDomains` scoped strictly to the Ramp Backend and Hyperswitch SDK origins:
 ```json
 {
-  "slug": "berry-ramp",
+  "appId": "berry-ramp",
   "name": "Deposit & Withdraw",
   "version": "1.0.0",
   "entryPoint": "index.html",
