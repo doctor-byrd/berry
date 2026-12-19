@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import axios, { AxiosInstance } from 'axios';
 import * as jwt from 'jsonwebtoken';
 import { createHmac, randomUUID } from 'crypto';
+import { BlnkInit } from '@blnkfinance/blnk-typescript';
 import {
   AccountStatus,
   AssetMetadata,
@@ -45,18 +46,10 @@ import {
 } from '@project/shared-types';
 import { DefaultSettlementAsset } from '@project/domain-finance';
 import { MiniAppScope } from '@project/miniapp-sdk';
-import { BlnkClient } from '../../../server/src/domain/finance/blnk.client';
-import { environment } from '../../../server/src/common/environment';
-import {
-  DatabaseOptions,
-  InternalServiceGuardDefaultOptions,
-  JWT_EXPIRY_OPTIONS,
-} from '../../../server/src/common/general';
 
 export interface E2ETestContext {
   http: AxiosInstance;
   dataSource: DataSource;
-  blnk: BlnkClient;
   createTestUser: (opts?: {
     email?: string;
     displayName?: string;
@@ -87,9 +80,17 @@ export interface E2ETestContext {
 }
 
 export async function createE2ETestContext(): Promise<E2ETestContext> {
+  const databaseUrl =
+    process.env.DATABASE_URL ??
+    'postgresql://postgres:dev_password@127.0.0.1:5432/dev_db';
+  const jwtSecret = process.env.JWT_SECRET ?? 'FOO_BAR';
+  const blnkUrl = process.env.BLNK_URL ?? 'http://localhost:5001';
+  const blnkApiKey =
+    process.env.BLNK_API_KEY ?? 'dev_ledger_secure_secret_change_me';
+
   const dataSource = new DataSource({
-    type: DatabaseOptions.DATABASE_TYPE,
-    url: environment.DATABASE_URL,
+    type: 'postgres',
+    url: databaseUrl,
     entities: [
       User,
       UserExternalAccount,
@@ -131,7 +132,23 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
 
   await dataSource.initialize();
 
-  const blnk = new BlnkClient();
+  const blnkSdk = BlnkInit(blnkApiKey, { baseUrl: blnkUrl });
+
+  // Ensure main ledger exists in Blnk
+  let ledgerId = '';
+  const existingLedgers = await blnkSdk.Ledgers.list();
+  const matched = existingLedgers.data?.find(
+    (l) => l.name === DefaultSettlementAsset.ledgerName,
+  );
+  if (matched?.ledger_id) {
+    ledgerId = matched.ledger_id;
+  } else {
+    const created = await blnkSdk.Ledgers.create({
+      name: DefaultSettlementAsset.ledgerName,
+    });
+    ledgerId = created.data?.ledger_id ?? '';
+  }
+
   const baseURL = axios.defaults.baseURL ?? 'http://localhost:3000';
   const http = axios.create({
     baseURL,
@@ -161,21 +178,47 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
       }),
     );
 
-    const blnkAccountId = await blnk.createWalletBalance({
-      ownerId: user.id,
-      ownerType: 'user',
+    const balanceRes = await blnkSdk.LedgerBalances.create({
+      ledger_id: ledgerId,
       currency: DefaultSettlementAsset.currency,
+      meta_data: {
+        owner_id: user.id,
+        owner_type: 'user',
+      },
     });
+    const blnkAccountId = balanceRes.data?.balance_id;
+    if (!blnkAccountId) {
+      throw new Error(`Failed to provision Blnk balance for E2E user ${id}`);
+    }
 
     if (opts?.initialBalanceMinor && opts.initialBalanceMinor > BigInt(0)) {
-      await blnk.recordTransaction({
-        source: '@World',
-        destination: blnkAccountId,
-        amountMinor: opts.initialBalanceMinor,
+      const txRes = await blnkSdk.Transactions.create({
+        amount: Number(opts.initialBalanceMinor),
+        precision: DefaultSettlementAsset.precision,
         currency: DefaultSettlementAsset.currency,
         reference: `e2e_seed_${id}_${Date.now()}`,
+        source: '@World',
+        destination: blnkAccountId,
         description: 'E2E initial wallet funding',
+        allow_overdraft: true,
       });
+
+      if (txRes.status && txRes.status >= 400) {
+        throw new Error(
+          `Blnk seed transaction failed (${txRes.status}): ${JSON.stringify(txRes)}`,
+        );
+      }
+
+      // Poll Blnk balance (returned in minor units) until committed
+      const deadline = Date.now() + 5_000;
+      while (Date.now() < deadline) {
+        const snap = await blnkSdk.LedgerBalances.get(blnkAccountId);
+        const bal = BigInt(String(snap.data?.balance ?? '0').split('.')[0]);
+        if (bal >= opts.initialBalanceMinor) {
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 50));
+      }
     }
 
     const wallet = await walletRepo.save(
@@ -188,6 +231,35 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
       }),
     );
 
+    if (opts?.initialBalanceMinor && opts.initialBalanceMinor > BigInt(0)) {
+      const seedPath = '/v1/finance/internal/ramp-settlement';
+      const seedOrderId = `e2e_seed_${randomUUID()}`;
+      const seedBody = {
+        rampOrderId: seedOrderId,
+        userId: user.id,
+        direction: 'credit_user',
+        netAmountMinor: opts.initialBalanceMinor.toString(),
+        feeMinor: '0',
+        currency: DefaultSettlementAsset.currency,
+        providerRef: `e2e_provider_${seedOrderId}`,
+      };
+      const seedRes = await http.post(seedPath, seedBody, {
+        headers: {
+          ...signInternalServiceHeaders({
+            method: 'POST',
+            path: seedPath,
+            body: seedBody,
+          }),
+          'Idempotency-Key': `e2e:seed:${seedOrderId}`,
+        },
+      });
+      if (seedRes.status !== 200) {
+        throw new Error(
+          `Failed to seed E2E balance (${seedRes.status}): ${JSON.stringify(seedRes.data)}`,
+        );
+      }
+    }
+
     const sessionId = randomUUID();
     const claims: NestJwtClaims = {
       sub: user.id,
@@ -197,8 +269,8 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
       scopes: ['*'],
     };
 
-    const accessToken = jwt.sign(claims, environment.JWT_SECRET, {
-      expiresIn: JWT_EXPIRY_OPTIONS.FIFTEEN_MINUTES,
+    const accessToken = jwt.sign(claims, jwtSecret, {
+      expiresIn: '15m',
     });
     return { user, wallet, accessToken, sessionId };
   }
@@ -218,7 +290,7 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
       kycTier: params.kycTier ?? 1,
       scopes: params.scopes,
     };
-    return jwt.sign(claims, environment.JWT_SECRET, {
+    return jwt.sign(claims, jwtSecret, {
       audience: 'miniapp',
       expiresIn: '15m',
     });
@@ -231,8 +303,7 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
     serviceId?: string;
     timestampSec?: number;
   }): Record<string, string> {
-    const serviceId =
-      params.serviceId ?? InternalServiceGuardDefaultOptions.DEFAULT_SERVICE_ID;
+    const serviceId = params.serviceId ?? 'ramp-service';
     const timestamp = String(
       params.timestampSec ?? Math.floor(Date.now() / 1000),
     );
@@ -242,7 +313,7 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
         : JSON.stringify(params.body ?? {});
     const canonical = `${serviceId}:${timestamp}:${params.method.toUpperCase()}:${params.path}:${bodyPayload}`;
 
-    const derivedKey = createHmac('sha256', environment.JWT_SECRET)
+    const derivedKey = createHmac('sha256', jwtSecret)
       .update(`internal-service:${serviceId}`)
       .digest();
 
@@ -260,7 +331,6 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
   return {
     http,
     dataSource,
-    blnk,
     createTestUser,
     mintMiniAppToken,
     signInternalServiceHeaders,
