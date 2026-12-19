@@ -926,6 +926,63 @@ export class CommerceService {
 
     const activeToken = addrRes.nextShopToken ?? params.shopToken;
 
+    // 1. Attach customer details required by Vendure before transitioning out of AddingItems
+    const SET_CUSTOMER = `
+      mutation SetCustomerForOrder($input: CreateCustomerInput!) {
+        setCustomerForOrder(input: $input) {
+          ... on Order { id code state }
+          ... on ErrorResult { errorCode message }
+        }
+      }
+    `;
+    await this.vendureShop.execute({
+      query: SET_CUSTOMER,
+      variables: {
+        input: {
+          firstName:
+            params.shippingAddress.fullName?.split(' ')[0] || 'SuperApp',
+          lastName:
+            params.shippingAddress.fullName?.split(' ').slice(1).join(' ') ||
+            'Buyer',
+          emailAddress: `buyer_${params.paymentReference.toLowerCase()}@berry.app`,
+        },
+      },
+      channelToken: params.channelToken,
+      shopToken: activeToken,
+    });
+
+    // 2. Select eligible shipping method required by Vendure before ArrangingPayment
+    const ELIGIBLE_SHIPPING = `
+      query EligibleShipping {
+        eligibleShippingMethods { id name priceWithTax }
+      }
+    `;
+    const shipMethodsRes = await this.vendureShop.execute<{
+      eligibleShippingMethods: Array<{ id: string }>;
+    }>({
+      query: ELIGIBLE_SHIPPING,
+      channelToken: params.channelToken,
+      shopToken: activeToken,
+    });
+
+    const firstShippingId = shipMethodsRes.data.eligibleShippingMethods?.[0]?.id;
+    if (firstShippingId) {
+      const SET_SHIPPING_METHOD = `
+        mutation SetOrderShippingMethod($id: [ID!]!) {
+          setOrderShippingMethod(shippingMethodId: $id) {
+            ... on Order { id code state }
+            ... on ErrorResult { errorCode message }
+          }
+        }
+      `;
+      await this.vendureShop.execute({
+        query: SET_SHIPPING_METHOD,
+        variables: { id: [firstShippingId] },
+        channelToken: params.channelToken,
+        shopToken: activeToken,
+      });
+    }
+
     const TRANSITION_ARRANGING = `
       mutation TransitionToArrangingPayment {
         transitionOrderToState(state: "ArrangingPayment") {

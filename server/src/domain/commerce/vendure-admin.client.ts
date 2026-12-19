@@ -173,6 +173,81 @@ export class VendureAdminClient {
       const taxZoneId =
         defaults.activeChannel?.defaultTaxZone?.id ?? fallbackZoneId;
 
+      // Ensure country 'US' exists and belongs to the fallback Zone so checkout addresses & taxes resolve
+      const COUNTRIES_QUERY = `
+        query {
+          countries(options: { filter: { code: { eq: "US" } } }) {
+            items { id code }
+          }
+        }
+      `;
+      const countriesRes = await this.execute<{
+        countries: { items: Array<{ id: string; code: string }> };
+      }>(COUNTRIES_QUERY);
+
+      let usCountryId = countriesRes.countries?.items?.[0]?.id;
+      if (!usCountryId) {
+        const createdCountry = await this.execute<{
+          createCountry: { id: string };
+        }>(
+          `mutation CreateUsCountry($input: CreateCountryInput!) {
+            createCountry(input: $input) { id }
+          }`,
+          {
+            input: {
+              code: 'US',
+              enabled: true,
+              translations: [{ languageCode: 'en', name: 'United States' }],
+            },
+          },
+        );
+        usCountryId = createdCountry.createCountry.id;
+      }
+
+      await this.execute(
+        `mutation AddCountryToZone($zoneId: ID!, $memberIds: [ID!]!) {
+          addMembersToZone(zoneId: $zoneId, memberIds: $memberIds) { id }
+        }`,
+        { zoneId: shippingZoneId, memberIds: [usCountryId] },
+      );
+
+      // Ensure a default TaxRate exists for taxZoneId so Vendure calculates order prices without error
+      const TAX_RATES_QUERY = `
+        query {
+          taxRates(options: { take: 1 }) { items { id } }
+        }
+      `;
+      const taxRatesRes = await this.execute<{
+        taxRates: { items: Array<{ id: string }> };
+      }>(TAX_RATES_QUERY);
+
+      if ((taxRatesRes.taxRates?.items?.length ?? 0) === 0) {
+        const createdTaxCat = await this.execute<{
+          createTaxCategory: { id: string };
+        }>(
+          `mutation CreateTaxCat($input: CreateTaxCategoryInput!) {
+            createTaxCategory(input: $input) { id }
+          }`,
+          { input: { name: 'Standard Tax', isDefault: true } },
+        );
+
+        await this.execute(
+          `mutation CreateTaxRate($input: CreateTaxRateInput!) {
+            createTaxRate(input: $input) { id }
+          }`,
+          {
+            input: {
+              name: 'Standard Rate',
+              enabled: true,
+              value: 0,
+              categoryId: createdTaxCat.createTaxCategory.id,
+              zoneId: taxZoneId,
+            },
+          },
+        );
+      }
+
+
       const CREATE_CHANNEL = `
         mutation CreateSellerChannel($input: CreateChannelInput!) {
           createChannel(input: $input) {
@@ -294,10 +369,7 @@ export class VendureAdminClient {
         {
           input: {
             code: 'standard-shipping',
-            fulfillmentHandler: {
-              code: 'manual-fulfillment',
-              arguments: [],
-            },
+            fulfillmentHandler: 'manual-fulfillment',
             checker: {
               code: 'default-shipping-eligibility-checker',
               arguments: [{ name: 'orderMinimum', value: '0' }],

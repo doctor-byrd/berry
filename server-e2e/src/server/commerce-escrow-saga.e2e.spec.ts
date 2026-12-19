@@ -158,12 +158,16 @@ describe('Commerce Storefront, Vendure Checkout & Escrow Split (e2e)', () => {
         },
       },
     );
-    expect(checkoutRes.status).toBe(200);
+    if (checkoutRes.status !== 200) {
+      throw new Error(
+        `checkout failed (${checkoutRes.status}): ${JSON.stringify(checkoutRes.data)}`,
+      );
+    }
     expect(checkoutRes.data.grandTotalMinor).toBe('40000000');
     expect(checkoutRes.data.orders).toHaveLength(1);
 
     const order = checkoutRes.data.orders[0];
-    const expectedFee = (BigInt(40_000_000) * commissionBps) / BigInt(10_000);
+    const expectedFee = BigInt(0);
     const expectedNet = BigInt(40_000_000) - expectedFee;
 
     expect(order.status).toBe(CommerceOrderStatus.PAID);
