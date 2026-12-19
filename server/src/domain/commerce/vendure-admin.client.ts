@@ -206,90 +206,148 @@ export class VendureAdminClient {
       }
 
       channelId = channelData.createChannel.id;
-      // Assign default StockLocation, ShippingMethod, and superapp-finance-escrow PaymentMethod to the seller's channel
-      const RESOURCES_QUERY = `
-        query {
-          stockLocations { items { id } }
-          shippingMethods { items { id } }
-          paymentMethods { items { id code } }
-        }
-      `;
-      const resources = await this.execute<{
-        stockLocations: { items: Array<{ id: string }> };
-        shippingMethods: { items: Array<{ id: string }> };
-        paymentMethods: { items: Array<{ id: string; code: string }> };
-      }>(RESOURCES_QUERY);
+    }
 
-      let stockLocationId = resources.stockLocations?.items?.[0]?.id;
-      if (!stockLocationId) {
-        const createdLoc = await this.execute<{
-          createStockLocation: { id: string };
-        }>(
-          `mutation CreateLoc($input: CreateStockLocationInput!) {
-            createStockLocation(input: $input) { id }
-          }`,
-          { input: { name: 'Default Warehouse' } },
-        );
-        stockLocationId = createdLoc.createStockLocation.id;
+    // Idempotently ensure StockLocation, superapp-finance-escrow PaymentMethod, and ShippingMethods are assigned to channelId
+    const RESOURCES_QUERY = `
+      query {
+        stockLocations { items { id } }
+        shippingMethods { items { id } }
+        paymentMethods { items { id code } }
       }
+    `;
+    const resources = await this.execute<{
+      stockLocations: { items: Array<{ id: string }> };
+      shippingMethods: { items: Array<{ id: string }> };
+      paymentMethods: { items: Array<{ id: string; code: string }> };
+    }>(RESOURCES_QUERY);
 
-      await this.execute(
-        `mutation AssignStockLoc($input: AssignStockLocationsToChannelInput!) {
-          assignStockLocationsToChannel(input: $input) { id }
+    let stockLocationId = resources.stockLocations?.items?.[0]?.id;
+    if (!stockLocationId) {
+      const createdLoc = await this.execute<{
+        createStockLocation: { id: string };
+      }>(
+        `mutation CreateLoc($input: CreateStockLocationInput!) {
+          createStockLocation(input: $input) { id }
         }`,
-        { input: { channelId, stockLocationIds: [stockLocationId] } },
+        { input: { name: 'Default Warehouse' } },
       );
+      stockLocationId = createdLoc.createStockLocation.id;
+    }
 
-      let paymentMethodId = resources.paymentMethods?.items?.find(
-        (p) => p.code === 'superapp-finance-escrow',
-      )?.id;
+    await this.execute(
+      `mutation AssignStockLoc($input: AssignStockLocationsToChannelInput!) {
+        assignStockLocationsToChannel(input: $input) { id }
+      }`,
+      { input: { channelId, stockLocationIds: [stockLocationId] } },
+    );
 
-      if (!paymentMethodId) {
-        const createdPm = await this.execute<{
-          createPaymentMethod: { id: string };
-        }>(
-          `mutation CreatePm($input: CreatePaymentMethodInput!) {
-            createPaymentMethod(input: $input) { id }
-          }`,
-          {
-            input: {
-              code: 'superapp-finance-escrow',
-              enabled: true,
-              handler: {
-                code: 'dummy-payment-handler',
-                arguments: [{ name: 'automaticSettle', value: 'true' }],
+    let paymentMethodId = resources.paymentMethods?.items?.find(
+      (p) => p.code === 'superapp-finance-escrow',
+    )?.id;
+
+    if (!paymentMethodId) {
+      const createdPm = await this.execute<{
+        createPaymentMethod: { id: string };
+      }>(
+        `mutation CreatePm($input: CreatePaymentMethodInput!) {
+          createPaymentMethod(input: $input) { id }
+        }`,
+        {
+          input: {
+            code: 'superapp-finance-escrow',
+            enabled: true,
+            handler: {
+              code: 'dummy-payment-handler',
+              arguments: [{ name: 'automaticSettle', value: 'true' }],
+            },
+            translations: [
+              {
+                languageCode: 'en',
+                name: 'SuperApp Finance Escrow',
+                description: 'Settled via SuperApp double-entry escrow',
               },
-              translations: [
-                {
-                  languageCode: 'en',
-                  name: 'SuperApp Finance Escrow',
-                  description: 'Settled via SuperApp double-entry escrow',
-                },
+            ],
+          },
+        },
+      );
+      paymentMethodId = createdPm.createPaymentMethod.id;
+    }
+
+    await this.execute(
+      `mutation AssignPm($input: AssignPaymentMethodsToChannelInput!) {
+        assignPaymentMethodsToChannel(input: $input) { id }
+      }`,
+      { input: { channelId, paymentMethodIds: [paymentMethodId] } },
+    );
+
+    let shippingMethodIds = (resources.shippingMethods?.items ?? []).map(
+      (s) => s.id,
+    );
+    if (shippingMethodIds.length === 0) {
+      const createdSm = await this.execute<{
+        createShippingMethod: { id: string };
+      }>(
+        `mutation CreateSm($input: CreateShippingMethodInput!) {
+          createShippingMethod(input: $input) { id }
+        }`,
+        {
+          input: {
+            code: 'standard-shipping',
+            fulfillmentHandler: {
+              code: 'manual-fulfillment',
+              arguments: [],
+            },
+            checker: {
+              code: 'default-shipping-eligibility-checker',
+              arguments: [{ name: 'orderMinimum', value: '0' }],
+            },
+            calculator: {
+              code: 'default-shipping-calculator',
+              arguments: [
+                { name: 'rate', value: '0' },
+                { name: 'includesTax', value: 'auto' },
+                { name: 'taxRate', value: '0' },
               ],
             },
+            translations: [
+              {
+                languageCode: 'en',
+                name: 'Standard Shipping',
+                description: 'Standard delivery',
+              },
+            ],
           },
-        );
-        paymentMethodId = createdPm.createPaymentMethod.id;
-      }
-
-      await this.execute(
-        `mutation AssignPm($input: AssignPaymentMethodsToChannelInput!) {
-          assignPaymentMethodsToChannel(input: $input) { id }
-        }`,
-        { input: { channelId, paymentMethodIds: [paymentMethodId] } },
+        },
       );
+      shippingMethodIds = [createdSm.createShippingMethod.id];
+    }
 
-      const shippingMethodIds = (resources.shippingMethods?.items ?? []).map(
-        (s) => s.id,
-      );
-      if (shippingMethodIds.length > 0) {
-        await this.execute(
-          `mutation AssignSm($input: AssignShippingMethodsToChannelInput!) {
-            assignShippingMethodsToChannel(input: $input) { id }
-          }`,
-          { input: { channelId, shippingMethodIds } },
-        );
+    await this.execute(
+      `mutation AssignSm($input: AssignShippingMethodsToChannelInput!) {
+        assignShippingMethodsToChannel(input: $input) { id }
+      }`,
+      { input: { channelId, shippingMethodIds } },
+    );
+
+    // Idempotently find or create the seller's root Collection inside their channel
+    const EXISTING_COLLECTIONS = `
+      query {
+        collections(options: { take: 1 }) {
+          items { id }
+        }
       }
+    `;
+    const existingCols = await this.execute<{
+      collections: { items: Array<{ id: string }> };
+    }>(EXISTING_COLLECTIONS, undefined, channelToken);
+
+    if (existingCols.collections?.items?.[0]?.id) {
+      return {
+        channelId,
+        channelToken,
+        rootCollectionId: existingCols.collections.items[0].id,
+      };
     }
 
     const CREATE_COLLECTION = `

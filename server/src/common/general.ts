@@ -43,7 +43,7 @@ export enum JWT_EXPIRY_OPTIONS {
 export enum RateLimitDefaultOptions {
     ONE_SECOND = 1000,
     ONE_MINUTE = 60000,
-    LIMIT = 100,
+    LIMIT = 1000,
 }
 
 // Default Redis TTL options

@@ -654,6 +654,7 @@ export class CommerceService {
             sku: input.sku,
             price: priceCents,
             stockOnHand: input.stockOnHand,
+            trackInventory: 'FALSE',
             translations: [{ languageCode: 'en', name: input.name }],
           },
         ],
