@@ -164,12 +164,15 @@ export const P2PInputSchema = z.object({
   currency: z.string().default(DefaultSettlementAsset.currency),
   amount: MinorAmountSchema,
   memo: z.string().max(240).optional(),
+  /** Optional external correlation ID (e.g. rampOrderId) persisted on the transfer */
+  referenceId: z.string().max(128).optional(),
 });
 export type P2PInput = z.infer<typeof P2PInputSchema>;
 
 export const TransferSchema = z.object({
   id: z.string().uuid(),
   reference: z.string(),
+  referenceId: z.string().nullable().optional(),
   payerId: z.string().uuid(),
   payeeId: z.string().uuid(),
   currency: z.string(),
@@ -262,3 +265,37 @@ export const WithdrawalSchema = z.object({
 });
 export type Withdrawal = z.infer<typeof WithdrawalSchema>;
 
+// ============================================================================
+// INTERNAL FIAT RAMP TREASURY FLOAT SETTLEMENT DTOs
+// ============================================================================
+
+export const RampSettlementDirectionSchema = z.enum([
+  'credit_user',
+  'refund_user',
+]);
+export type RampSettlementDirection = z.infer<
+  typeof RampSettlementDirectionSchema
+>;
+
+export const RampSettlementRequestSchema = z.object({
+  rampOrderId: z.string().min(1).max(128),
+  userId: z.string().uuid(),
+  direction: RampSettlementDirectionSchema,
+  netAmountMinor: MinorAmountSchema,
+  feeMinor: MinorAmountSchema.default('0'),
+  currency: z.string().default(DefaultSettlementAsset.currency),
+  providerRef: z.string().min(1).max(128),
+});
+export type RampSettlementRequest = z.infer<typeof RampSettlementRequestSchema>;
+
+export const RampSettlementResultSchema = z.object({
+  rampOrderId: z.string(),
+  userId: z.string().uuid(),
+  direction: RampSettlementDirectionSchema,
+  netAmountMinor: MinorAmountSchema,
+  feeMinor: MinorAmountSchema,
+  currency: z.string(),
+  ledgerRef: z.string(),
+  settledAt: z.string(),
+});
+export type RampSettlementResult = z.infer<typeof RampSettlementResultSchema>;

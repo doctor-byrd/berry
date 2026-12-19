@@ -56,6 +56,7 @@ export const MiniAppSummarySchema = z.object({
   iconUrl: z.string().nullable(),
   category: z.string(),
   status: MiniAppStatusSchema,
+  isOfficial: z.boolean().default(false),
   latestVersion: z.string().nullable(),
   requestedScopes: z.array(MiniAppScopeSchema),
   createdAt: z.string(),
@@ -138,16 +139,39 @@ export const MiniAppVersionDtoSchema = z.object({
 export type MiniAppVersionDto = z.infer<typeof MiniAppVersionDtoSchema>;
 
 // ============================================================================
-// HOST <-> GUEST WEBVIEW BRIDGE PROTOCOL (@ionic/portals-react-native)
+// HOST <-> GUEST WEBVIEW BRIDGE PROTOCOL
 // ============================================================================
 
 export const BridgeTopicSchema = z.enum([
   'superapp:getContext',
+  'superapp:getWallet',
   'superapp:requestPayment',
   'superapp:shareToFeed',
   'superapp:close',
 ]);
 export type BridgeTopic = z.infer<typeof BridgeTopicSchema>;
+
+export const GetWalletResponseSchema = z.object({
+  ownerId: z.string(),
+  availableMinor: z.string().regex(/^\d+$/),
+  reservedMinor: z.string().regex(/^\d+$/),
+  currency: z.string().min(2).max(12),
+  decimals: z.number().int().min(0).max(18),
+  status: z.enum(['active', 'frozen', 'provisioning']),
+});
+export type GetWalletResponse = z.infer<typeof GetWalletResponseSchema>;
+
+export const RequestPaymentPayloadSchema = z.object({
+  amountMinor: z.string().regex(/^\d+$/, 'Must be integer minor units'),
+  currency: z.string().min(2).max(12).optional(),
+  memo: z.string().max(240).optional(),
+  orderId: z.string().max(128).optional(),
+  /** Optional external correlation ID (e.g., rampOrderId) persisted on the Blnk transfer */
+  referenceId: z.string().max(128).optional(),
+  /** Optional explicit recipient user ID (used by official first-party Mini Apps such as Ramp) */
+  payeeUserId: z.string().uuid().optional(),
+});
+export type RequestPaymentPayload = z.infer<typeof RequestPaymentPayloadSchema>;
 
 export interface BridgeRequestMessage<TPayload = unknown> {
   requestId: string;
@@ -164,4 +188,3 @@ export interface BridgeResponseMessage<TData = unknown> {
     message: string;
   };
 }
-

@@ -440,9 +440,14 @@ export class FinancePaymentIntent extends BaseEntity {
 @Entity({ name: 'finance_transfers' })
 @Index('idx_finance_transfers_payer', ['payerId', 'createdAt'])
 @Index('idx_finance_transfers_payee', ['payeeId', 'createdAt'])
+@Index('idx_finance_transfers_reference_id', ['referenceId'])
 export class FinanceTransfer extends ImmutableBaseEntity {
   @Column({ name: 'reference', type: 'varchar', length: 80, unique: true })
   reference!: string;
+
+  /** Optional external correlation ID (e.g. rampOrderId) */
+  @Column({ name: 'reference_id', type: 'varchar', length: 128, nullable: true })
+  referenceId?: string | null;
 
   @Column({ name: 'intent_id', type: 'uuid', nullable: true })
   intentId?: string | null;
@@ -1078,6 +1083,9 @@ export class MiniApp extends BaseEntity {
 
   @Column({ name: 'latest_version', type: 'varchar', length: 40, nullable: true })
   latestVersion?: string | null;
+
+  @Column({ name: 'is_official', type: 'boolean', default: false })
+  isOfficial!: boolean;
 
   @Column({
     name: 'status',

@@ -4,23 +4,20 @@ import {
   BridgeResponseMessage,
   BridgeTopic,
   BridgeTopicSchema,
+  GetWalletResponse,
   MiniAppLaunchBundle,
   MiniAppScope,
+  RequestPaymentPayload,
+  RequestPaymentPayloadSchema,
 } from '@project/miniapp-sdk';
+
+export { RequestPaymentPayload, RequestPaymentPayloadSchema };
 
 const RawBridgeRequestSchema = z.object({
   requestId: z.string().min(1),
   topic: BridgeTopicSchema,
   payload: z.unknown().optional(),
 });
-
-export const RequestPaymentPayloadSchema = z.object({
-  amountMinor: z.string().regex(/^\d+$/, 'Amount must be positive integer minor units'),
-  currency: z.string().min(2).max(16).optional(),
-  memo: z.string().max(240).optional(),
-  orderId: z.string().uuid().optional(),
-});
-export type RequestPaymentPayload = z.infer<typeof RequestPaymentPayloadSchema>;
 
 export const ShareToFeedPayloadSchema = z.object({
   text: z.string().min(1).max(500),
@@ -32,6 +29,7 @@ export type ShareToFeedPayload = z.infer<typeof ShareToFeedPayloadSchema>;
 /** Required Mini App scope per bridge topic (null = no extra scope required) */
 const TOPIC_REQUIRED_SCOPE: Record<BridgeTopic, MiniAppScope | null> = {
   'superapp:getContext': null,
+  'superapp:getWallet': 'wallet:read',
   'superapp:requestPayment': 'finance:pay',
   'superapp:shareToFeed': 'social:share',
   'superapp:close': null,
@@ -44,6 +42,8 @@ export interface MiniAppHostCallbacks {
     displayName: string | null;
     avatarUrl?: string | null;
   }>;
+  /** Returns primary wallet summary when `wallet:read` is granted */
+  getWallet?: () => Promise<GetWalletResponse>;
   /**
    * Opens native payment + biometric/PIN sheet and executes the BFF payment
    * using `launchBundle.scopedAccessToken` (held only in native memory).
@@ -161,6 +161,26 @@ export async function handleMiniAppBridgeMessage(
         };
       }
 
+      case 'superapp:getWallet': {
+        if (!callbacks.getWallet) {
+          return {
+            requestId: req.requestId,
+            ok: false,
+            error: {
+              code: 'WALLET_HANDLER_UNAVAILABLE',
+              message: 'Wallet bridge handler is not configured on host',
+            },
+          };
+        }
+
+        const wallet = await callbacks.getWallet();
+        return {
+          requestId: req.requestId,
+          ok: true,
+          data: wallet,
+        };
+      }
+
       case 'superapp:requestPayment': {
         const paymentInput = RequestPaymentPayloadSchema.safeParse(req.payload);
         if (!paymentInput.success) {
@@ -170,6 +190,18 @@ export async function handleMiniAppBridgeMessage(
             error: {
               code: 'INVALID_PAYMENT_PAYLOAD',
               message: paymentInput.error.issues.map((i) => i.message).join('; '),
+            },
+          };
+        }
+
+        // Only official first-party Mini Apps may override payeeUserId
+        if (paymentInput.data.payeeUserId && !launch.app.isOfficial) {
+          return {
+            requestId: req.requestId,
+            ok: false,
+            error: {
+              code: 'UNAUTHORIZED_PAYEE_OVERRIDE',
+              message: 'Third-party Mini Apps cannot override payeeUserId',
             },
           };
         }

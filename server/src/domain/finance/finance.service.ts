@@ -20,7 +20,7 @@ import {
   FinanceWithdrawal,
   User,
 } from '@project/shared-types';
-import { DefaultSettlementAsset } from '@project/domain-finance';
+import { DefaultSettlementAsset, RampSettlementRequest, RampSettlementResult } from '@project/domain-finance';
 import { Paged } from '@project/sdk-core';
 import {
   CreateIntentInput,
@@ -48,6 +48,9 @@ const DAILY_LIMIT_BY_KYC_TIER: Record<number, bigint> = {
   1: 2_500_000_000n,   // $2,500.00/day for verified Tier 1
   2: 50_000_000_000n,  // $50,000.00/day for enhanced/merchant Tier 2
 };
+const RAMP_TREASURY_FLOAT_ACCOUNT = '@ramp_treasury_float';
+const RAMP_MERCHANT_ACCOUNT = '@ramp_merchant';
+const RAMP_FEE_REVENUE_ACCOUNT = '@ramp_fee_revenue';
 
 @Injectable()
 export class FinanceService {
@@ -724,6 +727,125 @@ export class FinanceService {
         status: d.status,
         detectedAt: d.createdAt.toISOString(),
       })),
+    };
+  }
+
+  async settleRampOrder(
+    input: RampSettlementRequest,
+    idempotencyKey: string,
+    traceId?: string,
+  ): Promise<RampSettlementResult> {
+    const netAmountMinor = this.parsePositiveMinorAmount(input.netAmountMinor);
+    const feeMinor = /^\d+$/.test(input.feeMinor ?? '0')
+      ? BigInt(input.feeMinor ?? '0')
+      : 0n;
+    const currency = input.currency || DefaultSettlementAsset.currency;
+
+    const userWallet = await this.getActiveWallet(input.userId, currency);
+    const reference =
+      input.direction === 'credit_user'
+        ? `ramp_dep_${input.rampOrderId}`
+        : `ramp_ref_${input.rampOrderId}`;
+
+    let blnkTxnId: string;
+
+    if (input.direction === 'credit_user') {
+      blnkTxnId = await this.blnkClient.recordTransaction({
+        source: RAMP_TREASURY_FLOAT_ACCOUNT,
+        destination: userWallet.blnkAccountId,
+        amountMinor: netAmountMinor,
+        currency,
+        reference,
+        description: `Fiat on-ramp credit (${input.rampOrderId})`,
+        metaData: {
+          ramp_order_id: input.rampOrderId,
+          provider_ref: input.providerRef,
+          idempotency_key: idempotencyKey,
+        },
+      });
+
+      if (feeMinor > 0n) {
+        await this.blnkClient.recordTransaction({
+          source: RAMP_TREASURY_FLOAT_ACCOUNT,
+          destination: RAMP_FEE_REVENUE_ACCOUNT,
+          amountMinor: feeMinor,
+          currency,
+          reference: `${reference}_fee`,
+          description: `Fiat on-ramp fee (${input.rampOrderId})`,
+        });
+      }
+    } else {
+      blnkTxnId = await this.blnkClient.recordTransaction({
+        source: RAMP_MERCHANT_ACCOUNT,
+        destination: userWallet.blnkAccountId,
+        amountMinor: netAmountMinor,
+        currency,
+        reference,
+        description: `Fiat off-ramp payout refund (${input.rampOrderId})`,
+        metaData: {
+          ramp_order_id: input.rampOrderId,
+          provider_ref: input.providerRef,
+          idempotency_key: idempotencyKey,
+        },
+      });
+
+      if (feeMinor > 0n) {
+        await this.blnkClient.recordTransaction({
+          source: RAMP_FEE_REVENUE_ACCOUNT,
+          destination: userWallet.blnkAccountId,
+          amountMinor: feeMinor,
+          currency,
+          reference: `${reference}_fee`,
+          description: `Fiat off-ramp fee refund (${input.rampOrderId})`,
+        });
+      }
+    }
+
+    const settledAt = new Date();
+
+    await this.dataSource.transaction(async (manager) => {
+      await manager.save(
+        FinanceLedgerRef,
+        manager.create(FinanceLedgerRef, {
+          blnkTxnId,
+          domainRefType: `ramp_${input.direction}`,
+          domainRefId: input.rampOrderId,
+          amountMinor: (netAmountMinor + feeMinor).toString(),
+          currency,
+        }),
+      );
+
+      await this.eventBus.enqueue(manager, {
+        type:
+          input.direction === 'credit_user'
+            ? 'finance.deposit.credited'
+            : 'finance.transfer.completed',
+        domain: 'finance',
+        aggregateId: input.rampOrderId,
+        actorId: input.userId,
+        traceId,
+        payload: {
+          rampOrderId: input.rampOrderId,
+          userId: input.userId,
+          direction: input.direction,
+          netAmountMinor: netAmountMinor.toString(),
+          feeMinor: feeMinor.toString(),
+          currency,
+          providerRef: input.providerRef,
+          ledgerRef: blnkTxnId,
+        },
+      });
+    });
+
+    return {
+      rampOrderId: input.rampOrderId,
+      userId: input.userId,
+      direction: input.direction,
+      netAmountMinor: netAmountMinor.toString(),
+      feeMinor: feeMinor.toString(),
+      currency,
+      ledgerRef: blnkTxnId,
+      settledAt: settledAt.toISOString(),
     };
   }
 

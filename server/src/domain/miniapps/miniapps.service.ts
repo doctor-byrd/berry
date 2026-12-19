@@ -54,24 +54,25 @@ export class MiniappsService {
     async listMiniApps(q?: MiniAppQuery): Promise<Paged<MiniAppSummary>> {
         const limit = Math.min(q?.limit ?? 20, 100);
         const qb = this.appRepo
-            .createQueryBuilder('a')
-            .where('a.status = :status', { status: MiniAppStatus.ACTIVE })
-            .orderBy('a.createdAt', 'DESC')
-            .limit(limit + 1);
+        .createQueryBuilder('a')
+        .where('a.status = :status', { status: MiniAppStatus.ACTIVE })
+        .orderBy('a.isOfficial', 'DESC')
+        .addOrderBy('a.createdAt', 'DESC')
+        .limit(limit + 1);
 
         if (q?.category) {
-            qb.andWhere('a.category = :category', { category: q.category });
+        qb.andWhere('a.category = :category', { category: q.category });
         }
         if (q?.search) {
-            qb.andWhere(
-                '(LOWER(a.name) LIKE :term OR LOWER(COALESCE(a.tagline, \'\')) LIKE :term)',
-                { term: `%${q.search.toLowerCase()}%` },
-            );
+        qb.andWhere(
+            '(LOWER(a.name) LIKE :term OR LOWER(COALESCE(a.tagline, \'\')) LIKE :term)',
+            { term: `%${q.search.toLowerCase()}%` },
+        );
         }
         if (q?.cursor) {
-            qb.andWhere('a.createdAt < :cursorDate', {
-                cursorDate: new Date(q.cursor),
-            });
+        qb.andWhere('a.createdAt < :cursorDate', {
+            cursorDate: new Date(q.cursor),
+        });
         }
 
         const rows = await qb.getMany();
@@ -79,11 +80,11 @@ export class MiniappsService {
         const pageRows = hasMore ? rows.slice(0, limit) : rows;
 
         return {
-            items: pageRows.map((a) => this.toSummaryDto(a)),
-            nextCursor: hasMore
-                ? pageRows[pageRows.length - 1].createdAt.toISOString()
-                : null,
-            hasMore,
+        items: pageRows.map((a) => this.toSummaryDto(a)),
+        nextCursor: hasMore
+            ? pageRows[pageRows.length - 1].createdAt.toISOString()
+            : null,
+        hasMore,
         };
     }
 
@@ -167,58 +168,63 @@ export class MiniappsService {
         appId: string,
     ): Promise<MiniAppLaunchBundle> {
         const app = await this.appRepo.findOne({
-            where: { id: appId, status: MiniAppStatus.ACTIVE },
+        where: { id: appId, status: MiniAppStatus.ACTIVE },
         });
         if (!app || !app.latestVersion) {
-            throw new BffException(
-                'MINIAPP_UNAVAILABLE',
-                'Mini App has no published version available',
-                404,
-            );
+        throw new BffException(
+            'MINIAPP_UNAVAILABLE',
+            'Mini App has no published version available',
+            404,
+        );
         }
 
         const version = await this.versionRepo.findOne({
-            where: {
-                appId: app.id,
-                version: app.latestVersion,
-                status: MiniAppVersionStatus.PUBLISHED,
-            },
+        where: {
+            appId: app.id,
+            version: app.latestVersion,
+            status: MiniAppVersionStatus.PUBLISHED,
+        },
         });
         if (!version || !version.bundleSha256 || !version.manifestSignature) {
-            throw new BffException(
-                'MINIAPP_BUNDLE_MISSING',
-                'Published Mini App bundle is unavailable',
-                404,
-            );
+        throw new BffException(
+            'MINIAPP_BUNDLE_MISSING',
+            'Published Mini App bundle is unavailable',
+            404,
+        );
         }
 
+        let grantedScopes: MiniAppScope[];
+        if (app.isOfficial) {
+        grantedScopes = (app.requestedScopes ?? []) as MiniAppScope[];
+        } else {
         const grant = await this.grantRepo.findOne({
             where: { userId: actor.userId, appId: app.id },
         });
-        const grantedScopes = (grant?.grantedScopes ?? []) as MiniAppScope[];
+        grantedScopes = (grant?.grantedScopes ?? []) as MiniAppScope[];
+        }
 
         const download = await this.storageService.generatePresignedDownloadUrlByKey(
-            version.bundleObjectKey,
+        version.bundleObjectKey,
         );
 
         const { token, expiresAt } = this.signerService.mintScopedToken({
-            userId: actor.userId,
-            appId: app.id,
-            scopes: grantedScopes,
-            role: actor.role,
-            kycTier: actor.kycTier,
+        userId: actor.userId,
+        appId: app.id,
+        scopes: grantedScopes,
+        role: actor.role,
+        kycTier: actor.kycTier,
         });
 
         return {
-            app: this.toSummaryDto(app),
-            version: version.version,
-            bundleDownloadUrl: download.downloadUrl,
-            bundleSha256: version.bundleSha256,
-            manifestSignature: version.manifestSignature,
-            signingPublicKey: this.signerService.getPublicKeyPem(),
-            grantedScopes,
-            scopedAccessToken: token,
-            expiresAt,
+        app: this.toSummaryDto(app),
+        version: version.version,
+        bundleDownloadUrl: download.downloadUrl,
+        bundleSha256: version.bundleSha256,
+        manifestSignature: version.manifestSignature,
+        signingPublicKey: this.signerService.getPublicKeyPem(),
+        grantedScopes,
+        scopedAccessToken: token,
+        expiresAt,
         };
     }
 
@@ -355,20 +361,22 @@ export class MiniappsService {
     // ==========================================================================
     private toSummaryDto(app: MiniApp): MiniAppSummary {
         return {
-            id: app.id,
-            slug: app.slug,
-            developerUserId: app.developerUserId,
-            name: app.name,
-            tagline: app.tagline ?? null,
-            description: app.description ?? null,
-            iconUrl: app.iconUrl ?? null,
-            category: app.category,
-            status: app.status,
-            latestVersion: app.latestVersion ?? null,
-            requestedScopes: (app.requestedScopes ?? []) as MiniAppScope[],
-            createdAt: app.createdAt.toISOString(),
+        id: app.id,
+        slug: app.slug,
+        developerUserId: app.developerUserId,
+        name: app.name,
+        tagline: app.tagline ?? null,
+        description: app.description ?? null,
+        iconUrl: app.iconUrl ?? null,
+        category: app.category,
+        status: app.status,
+        isOfficial: Boolean(app.isOfficial),
+        latestVersion: app.latestVersion ?? null,
+        requestedScopes: (app.requestedScopes ?? []) as MiniAppScope[],
+        createdAt: app.createdAt.toISOString(),
         };
     }
+    
     private toVersionDto(v: MiniAppVersion): MiniAppVersionDto {
         return {
             id: v.id,

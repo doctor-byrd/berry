@@ -28,6 +28,7 @@ import { FinanceSettlementService } from './finance-settlement.service';
 import { IntentExpiryProcessor } from './intent-expiry.processor';
 import { FinanceReconciliationProcessor } from './finance-reconciliation.processor';
 import { DomainMiniappsModule } from '../miniapps/miniapps.module';
+import { FinanceInternalController } from './finance-internal.controller';
 
 @Module({
   imports: [
@@ -55,7 +56,7 @@ import { DomainMiniappsModule } from '../miniapps/miniapps.module';
       { name: FinanceJobActions.EXECUTE_WITHDRAWAL },
     ),
   ],
-  controllers: [FinanceController, FinanceChainWebhookController],
+  controllers: [FinanceController, FinanceInternalController, FinanceChainWebhookController],
   providers: [
     BlnkClient,
     FireflyClient,

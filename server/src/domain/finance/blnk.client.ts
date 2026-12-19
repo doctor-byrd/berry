@@ -158,7 +158,7 @@ export class BlnkClient implements OnModuleInit {
       destination: params.destination,
       description: params.description,
       inflight: params.inflight ?? false,
-      allow_overdraft: params.source.startsWith('@World'),
+      allow_overdraft: params.source.startsWith('@'),
       meta_data: params.metaData,
     });
 

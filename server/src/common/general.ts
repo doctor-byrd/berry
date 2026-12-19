@@ -90,6 +90,11 @@ export const DevS3Options = {
     BUCKET_NAME: 'hub-assets'
 } as const
 
+export const InternalServiceGuardDefaultOptions = {
+  DEFAULT_SERVICE_ID: 'ramp-service',
+  MAX_CLOCK_SKEW_SECONDS: 300,
+}
+
 export const DomainStreamConfigs = [
   GeneralAppStreamConfig,
   {

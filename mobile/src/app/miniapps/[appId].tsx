@@ -1,4 +1,3 @@
-// app/miniapps/[appId].tsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -76,7 +75,6 @@ async function callScopedBff<T>(
 
   return envelope.data;
 }
-
 export default function MiniAppRuntimeScreen() {
   const { appId } = useLocalSearchParams<{ appId: string }>();
   const router = useRouter();
@@ -142,7 +140,9 @@ export default function MiniAppRuntimeScreen() {
 
       const existingGrant = await platform.miniapps.getUserGrant(summary.id);
       const needsConsent =
-        summary.requestedScopes.length > 0 && existingGrant === null;
+        !summary.isOfficial &&
+        summary.requestedScopes.length > 0 &&
+        existingGrant === null;
 
       if (needsConsent) {
         setShowConsent(true);
@@ -183,7 +183,6 @@ export default function MiniAppRuntimeScreen() {
       setIsSavingConsent(false);
     }
   };
-
   const handleApprovePayment = async () => {
     const current = pendingPaymentRef.current;
     if (!current || !launchBundle || isProcessingPayment) return;
@@ -193,6 +192,9 @@ export default function MiniAppRuntimeScreen() {
       const idempotencyKey = `miniapp-${launchBundle.app.id}-${Date.now()}-${Math.random()
         .toString(36)
         .slice(2, 8)}`;
+
+      const recipient =
+        current.request.payeeUserId ?? launchBundle.app.developerUserId;
 
       const transfer = await callScopedBff<{
         id: string;
@@ -204,12 +206,13 @@ export default function MiniAppRuntimeScreen() {
         '/v1/finance/transfers',
         launchBundle.scopedAccessToken,
         {
-          recipient: launchBundle.app.developerUserId,
+          recipient,
           currency: current.request.currency ?? DefaultSettlementAsset.currency,
           amount: current.request.amountMinor,
           memo:
             current.request.memo ??
             `${launchBundle.app.name} Mini App payment`,
+          referenceId: current.request.referenceId,
         },
         idempotencyKey,
       );
@@ -251,6 +254,18 @@ export default function MiniAppRuntimeScreen() {
         displayName: user?.displayName ?? null,
         avatarUrl: null,
       }),
+      getWallet: async () => {
+        const wallet = await platform.finance.getWallet();
+        const primary = wallet.balances[0];
+        return {
+          ownerId: wallet.ownerId,
+          availableMinor: primary?.available ?? '0',
+          reservedMinor: primary?.reserved ?? '0',
+          currency: primary?.currency ?? DefaultSettlementAsset.currency,
+          decimals: primary?.decimals ?? DefaultSettlementAsset.decimals,
+          status: wallet.status === 'closed' ? 'frozen' : wallet.status,
+        };
+      },
       requestPayment: ({ request }) =>
         new Promise<PaymentTransferResult>((resolve, reject) => {
           setPendingPayment({ request, resolve, reject });
