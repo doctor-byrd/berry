@@ -205,6 +205,18 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
       }),
     );
 
+    const sessionId = randomUUID();
+    const claims: NestJwtClaims = {
+      sub: user.id,
+      sid: sessionId,
+      role: user.role,
+      kycTier: user.kycTier,
+      scopes: ['*'],
+    };
+    const accessToken = jwt.sign(claims, jwtSecret, {
+      expiresIn: '15m',
+    });
+
     if (opts?.initialBalanceMinor && opts.initialBalanceMinor > BigInt(0)) {
       const seedPath = '/v1/finance/internal/ramp-settlement';
       const seedOrderId = `e2e_seed_${randomUUID()}`;
@@ -232,23 +244,12 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
           `Failed to seed E2E balance (${seedRes.status}): ${JSON.stringify(seedRes.data)}`,
         );
       }
+
       // Wait briefly for Blnk's async ledger worker to commit the transaction
       const deadline = Date.now() + 5_000;
       while (Date.now() < deadline) {
         const checkRes = await http.get('/v1/finance/wallet', {
-          headers: {
-            Authorization: `Bearer ${jwt.sign(
-              {
-                sub: user.id,
-                sid: randomUUID(),
-                role: user.role,
-                kycTier: user.kycTier,
-                scopes: ['*'],
-              },
-              jwtSecret,
-              { expiresIn: '5m' },
-            )}`,
-          },
+          headers: { Authorization: `Bearer ${accessToken}` },
         });
         const avail = BigInt(checkRes.data?.balances?.[0]?.available ?? '0');
         if (avail >= opts.initialBalanceMinor) {
@@ -258,21 +259,9 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
       }
     }
 
-    const sessionId = randomUUID();
-    const claims: NestJwtClaims = {
-      sub: user.id,
-      sid: sessionId,
-      role: user.role,
-      kycTier: user.kycTier,
-      scopes: ['*'],
-    };
-
-    const accessToken = jwt.sign(claims, jwtSecret, {
-      expiresIn: '15m',
-    });
     return { user, wallet, accessToken, sessionId };
   }
-
+  
   function mintMiniAppToken(params: {
     userId: string;
     appId: string;
