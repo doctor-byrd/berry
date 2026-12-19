@@ -15,4 +15,5 @@ module.exports = {
   },
   moduleFileExtensions: ['ts', 'js', 'html'],
   coverageDirectory: '../coverage/server-e2e',
+  maxWorkers: 1,
 };

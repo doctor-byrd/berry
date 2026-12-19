@@ -3,7 +3,6 @@ import { createClient, fetchExchange, Client } from '@urql/core';
 import { environment } from '../../common/environment';
 import { BffException } from '../../bff';
 
-
 @Injectable()
 export class VendureAdminClient {
   private readonly logger = new Logger(VendureAdminClient.name);
@@ -73,16 +72,25 @@ export class VendureAdminClient {
     channelToken?: string,
   ): Promise<TData> {
     await this.ensureAuthenticated();
+    const isMutation = /^\s*mutation\b/i.test(query);
+    const runOp = (client: Client) =>
+      isMutation
+        ? client.mutation<TData>(query, variables ?? {}).toPromise()
+        : client.query<TData>(query, variables ?? {}).toPromise();
+
     const client = this.buildClient(channelToken);
-    const result = await client.query<TData>(query, variables ?? {}).toPromise();
+    const result = await runOp(client);
 
     if (result.error) {
       // Retry once if admin session expired
-      if (result.error.message.includes('FORBIDDEN') || result.error.message.includes('401')) {
+      if (
+        result.error.message.includes('FORBIDDEN') ||
+        result.error.message.includes('401')
+      ) {
         this.adminToken = null;
         await this.ensureAuthenticated();
         const retryClient = this.buildClient(channelToken);
-        const retryRes = await retryClient.query<TData>(query, variables ?? {}).toPromise();
+        const retryRes = await runOp(retryClient);
         if (!retryRes.error && retryRes.data) {
           return retryRes.data;
         }
@@ -100,7 +108,7 @@ export class VendureAdminClient {
   }
 
   /**
-   * Provisions an isolated Vendure Channel + root Collection for a new seller.
+   * Provisions an isolated Vendure Channel + root Collection for a new seller (idempotent on retry).
    */
   async createSellerChannel(params: {
     storeName: string;
@@ -111,53 +119,177 @@ export class VendureAdminClient {
     rootCollectionId: string;
   }> {
     const channelCode = `seller-${params.slug}`;
-    const channelToken = `ch_${params.slug}_${Date.now().toString(36)}`;
+    let channelToken = `ch_${params.slug}_${Date.now().toString(36)}`;
 
-    const CREATE_CHANNEL = `
-      mutation CreateSellerChannel($input: CreateChannelInput!) {
-        createChannel(input: $input) {
-          ... on Channel { id code token }
-          ... on ErrorResult { errorCode message }
-        }
-      }
-    `;
-
-    // Fetch default Zone & Seller IDs from default channel
     const DEFAULTS_QUERY = `
       query {
         activeChannel { defaultShippingZone { id } defaultTaxZone { id } }
+        channels { items { id code token } }
+        zones { items { id } }
         sellers { items { id } }
       }
     `;
     const defaults = await this.execute<{
       activeChannel: {
-        defaultShippingZone?: { id: string };
-        defaultTaxZone?: { id: string };
+        defaultShippingZone?: { id: string } | null;
+        defaultTaxZone?: { id: string } | null;
       };
+      channels: { items: Array<{ id: string; code: string; token: string }> };
+      zones: { items: Array<{ id: string }> };
       sellers: { items: Array<{ id: string }> };
     }>(DEFAULTS_QUERY);
 
-    const channelData = await this.execute<{
-      createChannel: { id?: string; token?: string; message?: string };
-    }>(CREATE_CHANNEL, {
-      input: {
-        code: channelCode,
-        token: channelToken,
-        defaultLanguageCode: 'en',
-        currencyCode: 'USD',
-        pricesIncludeTax: false,
-        defaultShippingZoneId: defaults.activeChannel?.defaultShippingZone?.id ?? '1',
-        defaultTaxZoneId: defaults.activeChannel?.defaultTaxZone?.id ?? '1',
-        sellerId: defaults.sellers?.items?.[0]?.id ?? '1',
-      },
-    });
+    const existingChannel = defaults.channels?.items?.find(
+      (c) => c.code === channelCode,
+    );
 
-    if (!channelData.createChannel?.id) {
-      throw new BffException(
-        'VENDURE_CHANNEL_CREATE_FAILED',
-        channelData.createChannel?.message || 'Failed to create seller channel',
-        502,
+    let channelId: string;
+
+    if (existingChannel) {
+      channelId = existingChannel.id;
+      channelToken = existingChannel.token;
+    } else {
+      let fallbackZoneId =
+        defaults.activeChannel?.defaultShippingZone?.id ??
+        defaults.activeChannel?.defaultTaxZone?.id ??
+        defaults.zones?.items?.[0]?.id;
+
+      if (!fallbackZoneId) {
+        const CREATE_ZONE = `
+          mutation CreateDefaultZone($input: CreateZoneInput!) {
+            createZone(input: $input) { id }
+          }
+        `;
+        const createdZone = await this.execute<{
+          createZone: { id: string };
+        }>(CREATE_ZONE, {
+          input: { name: 'Default Zone' },
+        });
+        fallbackZoneId = createdZone.createZone.id;
+      }
+
+      const shippingZoneId =
+        defaults.activeChannel?.defaultShippingZone?.id ?? fallbackZoneId;
+      const taxZoneId =
+        defaults.activeChannel?.defaultTaxZone?.id ?? fallbackZoneId;
+
+      const CREATE_CHANNEL = `
+        mutation CreateSellerChannel($input: CreateChannelInput!) {
+          createChannel(input: $input) {
+            ... on Channel { id code token }
+            ... on ErrorResult { errorCode message }
+          }
+        }
+      `;
+
+      const channelData = await this.execute<{
+        createChannel: { id?: string; token?: string; message?: string };
+      }>(CREATE_CHANNEL, {
+        input: {
+          code: channelCode,
+          token: channelToken,
+          defaultLanguageCode: 'en',
+          currencyCode: 'USD',
+          pricesIncludeTax: false,
+          defaultShippingZoneId: shippingZoneId,
+          defaultTaxZoneId: taxZoneId,
+          sellerId: defaults.sellers?.items?.[0]?.id ?? '1',
+        },
+      });
+
+      if (!channelData.createChannel?.id) {
+        throw new BffException(
+          'VENDURE_CHANNEL_CREATE_FAILED',
+          channelData.createChannel?.message || 'Failed to create seller channel',
+          502,
+        );
+      }
+
+      channelId = channelData.createChannel.id;
+      // Assign default StockLocation, ShippingMethod, and superapp-finance-escrow PaymentMethod to the seller's channel
+      const RESOURCES_QUERY = `
+        query {
+          stockLocations { items { id } }
+          shippingMethods { items { id } }
+          paymentMethods { items { id code } }
+        }
+      `;
+      const resources = await this.execute<{
+        stockLocations: { items: Array<{ id: string }> };
+        shippingMethods: { items: Array<{ id: string }> };
+        paymentMethods: { items: Array<{ id: string; code: string }> };
+      }>(RESOURCES_QUERY);
+
+      let stockLocationId = resources.stockLocations?.items?.[0]?.id;
+      if (!stockLocationId) {
+        const createdLoc = await this.execute<{
+          createStockLocation: { id: string };
+        }>(
+          `mutation CreateLoc($input: CreateStockLocationInput!) {
+            createStockLocation(input: $input) { id }
+          }`,
+          { input: { name: 'Default Warehouse' } },
+        );
+        stockLocationId = createdLoc.createStockLocation.id;
+      }
+
+      await this.execute(
+        `mutation AssignStockLoc($input: AssignStockLocationsToChannelInput!) {
+          assignStockLocationsToChannel(input: $input) { id }
+        }`,
+        { input: { channelId, stockLocationIds: [stockLocationId] } },
       );
+
+      let paymentMethodId = resources.paymentMethods?.items?.find(
+        (p) => p.code === 'superapp-finance-escrow',
+      )?.id;
+
+      if (!paymentMethodId) {
+        const createdPm = await this.execute<{
+          createPaymentMethod: { id: string };
+        }>(
+          `mutation CreatePm($input: CreatePaymentMethodInput!) {
+            createPaymentMethod(input: $input) { id }
+          }`,
+          {
+            input: {
+              code: 'superapp-finance-escrow',
+              enabled: true,
+              handler: {
+                code: 'dummy-payment-handler',
+                arguments: [{ name: 'automaticSettle', value: 'true' }],
+              },
+              translations: [
+                {
+                  languageCode: 'en',
+                  name: 'SuperApp Finance Escrow',
+                  description: 'Settled via SuperApp double-entry escrow',
+                },
+              ],
+            },
+          },
+        );
+        paymentMethodId = createdPm.createPaymentMethod.id;
+      }
+
+      await this.execute(
+        `mutation AssignPm($input: AssignPaymentMethodsToChannelInput!) {
+          assignPaymentMethodsToChannel(input: $input) { id }
+        }`,
+        { input: { channelId, paymentMethodIds: [paymentMethodId] } },
+      );
+
+      const shippingMethodIds = (resources.shippingMethods?.items ?? []).map(
+        (s) => s.id,
+      );
+      if (shippingMethodIds.length > 0) {
+        await this.execute(
+          `mutation AssignSm($input: AssignShippingMethodsToChannelInput!) {
+            assignShippingMethodsToChannel(input: $input) { id }
+          }`,
+          { input: { channelId, shippingMethodIds } },
+        );
+      }
     }
 
     const CREATE_COLLECTION = `
@@ -174,6 +306,7 @@ export class VendureAdminClient {
       CREATE_COLLECTION,
       {
         input: {
+          filters: [],
           translations: [
             {
               languageCode: 'en',
@@ -188,7 +321,7 @@ export class VendureAdminClient {
     );
 
     return {
-      channelId: channelData.createChannel.id,
+      channelId,
       channelToken,
       rootCollectionId: collectionData.createCollection.id,
     };

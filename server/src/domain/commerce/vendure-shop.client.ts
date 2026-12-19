@@ -46,9 +46,14 @@ export class VendureShopClient {
       },
     });
 
-    const result = await client
-      .query<TData>(params.query, params.variables ?? {})
-      .toPromise();
+    const isMutation = /^\s*mutation\b/i.test(params.query);
+    const result = isMutation
+      ? await client
+          .mutation<TData>(params.query, params.variables ?? {})
+          .toPromise()
+      : await client
+          .query<TData>(params.query, params.variables ?? {})
+          .toPromise();
 
     if (result.error) {
       this.logger.warn(
