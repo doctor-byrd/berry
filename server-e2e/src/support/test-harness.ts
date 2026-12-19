@@ -261,7 +261,7 @@ export async function createE2ETestContext(): Promise<E2ETestContext> {
 
     return { user, wallet, accessToken, sessionId };
   }
-  
+
   function mintMiniAppToken(params: {
     userId: string;
     appId: string;
