@@ -14,6 +14,7 @@ import { DataSource } from 'typeorm';
 import { createHmac, timingSafeEqual } from 'crypto';
 import {
   AccountStatus,
+  DomainIdentityEvents,
   User,
   UserRoles,
   WebhookInbox,
@@ -134,7 +135,7 @@ export class WebhooksController {
         user = await manager.save(User, user);
 
         await this.eventBus.enqueue(manager, {
-          type: 'identity.user.created',
+          type: DomainIdentityEvents.USER_CREATED,
           domain: 'identity',
           aggregateId: user.id,
           actorId: user.id,
@@ -164,7 +165,7 @@ export class WebhooksController {
       await manager.save(User, user);
 
       await this.eventBus.enqueue(manager, {
-        type: 'identity.user.updated',
+        type: DomainIdentityEvents.USER_UPDATED,
         domain: 'identity',
         aggregateId: user.id,
         actorId: user.id,

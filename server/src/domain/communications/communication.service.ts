@@ -16,6 +16,7 @@ import {
   CommSticker,
   CommUserStickerPack,
   User,
+  DomainCommunicationEvents,
 } from '@project/shared-types';
 import { Paged, PageOpts } from '@project/sdk-core';
 import {
@@ -196,7 +197,7 @@ export class CommunicationsService {
       ]);
 
       await this.eventBus.enqueue(manager, {
-        type: 'comm.room.created',
+        type: DomainCommunicationEvents.ROOM_CREATED,
         domain: 'communications',
         aggregateId: persisted.id,
         actorId: actorUserId,
@@ -260,7 +261,7 @@ export class CommunicationsService {
       await manager.save(CommRoomMember, members);
 
       await this.eventBus.enqueue(manager, {
-        type: 'comm.room.created',
+        type: DomainCommunicationEvents.ROOM_CREATED,
         domain: 'communications',
         aggregateId: persisted.id,
         actorId: actorUserId,
@@ -431,7 +432,7 @@ export class CommunicationsService {
         const persisted = await manager.save(CommCallSession, created);
 
         await this.eventBus.enqueue(manager, {
-          type: 'comm.call.started',
+          type: DomainCommunicationEvents.CALL_STARTED,
           domain: 'communications',
           aggregateId: persisted.id,
           actorId: actorUserId,
@@ -512,7 +513,7 @@ export class CommunicationsService {
         await manager.save(CommCallSession, session);
 
         await this.eventBus.enqueue(manager, {
-          type: 'comm.call.ended',
+          type: DomainCommunicationEvents.CALL_ENDED,
           domain: 'communications',
           aggregateId: session.id,
           actorId: actorUserId,

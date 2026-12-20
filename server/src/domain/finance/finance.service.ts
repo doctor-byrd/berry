@@ -6,6 +6,7 @@ import { DataSource, In, Repository } from 'typeorm';
 import { createHmac, randomUUID } from 'crypto';
 import {
   AuthenticatedUser,
+  DomainFinanceEvents,
   FinanceChainAccount,
   FinanceDeposit,
   FinanceIntentKind,
@@ -261,7 +262,7 @@ export class FinanceService {
       );
 
       await this.eventBus.enqueue(manager, {
-        type: 'finance.transfer.completed',
+        type: DomainFinanceEvents.TRANSFER_COMPLETED,
         domain: 'finance',
         aggregateId: persisted.id,
         actorId: actor.userId,
@@ -318,7 +319,7 @@ export class FinanceService {
       const persisted = await manager.save(FinancePaymentIntent, intent);
 
       await this.eventBus.enqueue(manager, {
-        type: 'finance.intent.created',
+        type: DomainFinanceEvents.INTENT_CREATED,
         domain: 'finance',
         aggregateId: persisted.id,
         actorId: payeeId,
@@ -508,7 +509,7 @@ export class FinanceService {
       const persisted = await manager.save(FinanceTransfer, transfer);
 
       await this.eventBus.enqueue(manager, {
-        type: 'finance.intent.captured',
+        type: DomainFinanceEvents.INTENT_CAPTURED,
         domain: 'finance',
         aggregateId: intent.id,
         actorId: actor.userId,
@@ -576,7 +577,7 @@ export class FinanceService {
     const saved = await this.dataSource.transaction(async (manager) => {
       const updated = await manager.save(FinancePaymentIntent, intent);
       await this.eventBus.enqueue(manager, {
-        type: 'finance.intent.cancelled',
+        type: DomainFinanceEvents.INTENT_CANCELLED,
         domain: 'finance',
         aggregateId: intent.id,
         actorId,
@@ -659,7 +660,7 @@ export class FinanceService {
       const persisted = await manager.save(FinanceWithdrawal, wd);
 
       await this.eventBus.enqueue(manager, {
-        type: 'finance.withdrawal.submitted',
+        type: DomainFinanceEvents.WITHDRAWAL_SUBMITTED,
         domain: 'finance',
         aggregateId: persisted.id,
         actorId: actor.userId,
@@ -820,8 +821,8 @@ export class FinanceService {
       await this.eventBus.enqueue(manager, {
         type:
           input.direction === 'credit_user'
-            ? 'finance.deposit.credited'
-            : 'finance.transfer.completed',
+            ? DomainFinanceEvents.DEPOSIT_CREDITED
+            : DomainFinanceEvents.TRANSFER_COMPLETED,
         domain: 'finance',
         aggregateId: input.rampOrderId,
         actorId: input.userId,

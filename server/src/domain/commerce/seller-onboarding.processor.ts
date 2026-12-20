@@ -5,6 +5,7 @@ import { DataSource, Repository } from 'typeorm';
 import { Job } from 'bullmq';
 import {
   CommerceJobActions,
+  DomainCommerceEvents,
   Seller,
   SellerStatus,
   User,
@@ -70,7 +71,7 @@ export class SellerOnboardingProcessor extends WorkerHost {
         );
 
         await this.eventBus.enqueue(manager, {
-          type: 'commerce.seller.provisioned',
+          type: DomainCommerceEvents.SELLER_PROVISIONED,
           domain: 'commerce',
           aggregateId: seller.id,
           actorId: userId,

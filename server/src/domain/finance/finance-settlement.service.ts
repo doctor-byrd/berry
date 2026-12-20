@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import {
+  DomainFinanceEvents,
   FinanceChainAccount,
   FinanceChainAccountRole,
   FinanceDeposit,
@@ -162,7 +163,7 @@ export class FinanceSettlementService {
       );
 
       await this.eventBus.enqueue(manager, {
-        type: 'finance.deposit.credited',
+        type: DomainFinanceEvents.DEPOSIT_CREDITED,
         domain: 'finance',
         aggregateId: deposit!.id,
         actorId: userId,
@@ -227,7 +228,7 @@ export class FinanceSettlementService {
         await manager.save(FinanceWithdrawal, withdrawal);
 
         await this.eventBus.enqueue(manager, {
-          type: 'finance.withdrawal.confirmed',
+          type: DomainFinanceEvents.WITHDRAWAL_CONFIRMED,
           domain: 'finance',
           aggregateId: withdrawal.id,
           actorId: withdrawal.userId,
@@ -256,7 +257,7 @@ export class FinanceSettlementService {
         await manager.save(FinanceWithdrawal, withdrawal);
 
         await this.eventBus.enqueue(manager, {
-          type: 'finance.withdrawal.failed',
+          type: DomainFinanceEvents.WITHDRAWAL_FAILED,
           domain: 'finance',
           aggregateId: withdrawal.id,
           actorId: withdrawal.userId,

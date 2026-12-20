@@ -4,6 +4,7 @@ import { DataSource, In, Repository } from 'typeorm';
 import { mastodon } from 'masto';
 import {
   AssetMetadata,
+  DomainSocialEvents,
   Seller,
   SellerStatus,
   SocialAccount,
@@ -163,7 +164,7 @@ export class SocialService {
     const updatedTarget = await targetSelector.fetch();
 
     await this.eventBus.enqueueStandalone({
-      type: 'social.follow.changed',
+      type: DomainSocialEvents.FOLLOW_CHANGED,
       domain: 'social',
       aggregateId: `${actorUserId}:${targetUserId}`,
       actorId: actorUserId,
@@ -198,7 +199,7 @@ export class SocialService {
     const updatedTarget = await targetSelector.fetch();
 
     await this.eventBus.enqueueStandalone({
-      type: 'social.follow.changed',
+      type: DomainSocialEvents.FOLLOW_CHANGED,
       domain: 'social',
       aggregateId: `${actorUserId}:${targetUserId}`,
       actorId: actorUserId,
@@ -240,7 +241,7 @@ export class SocialService {
       .block();
 
     await this.eventBus.enqueueStandalone({
-      type: 'social.follow.changed',
+      type: DomainSocialEvents.FOLLOW_CHANGED,
       domain: 'social',
       aggregateId: `${actorUserId}:${targetUserId}`,
       actorId: actorUserId,
@@ -268,7 +269,7 @@ export class SocialService {
       .unblock();
 
     await this.eventBus.enqueueStandalone({
-      type: 'social.follow.changed',
+      type: DomainSocialEvents.FOLLOW_CHANGED,
       domain: 'social',
       aggregateId: `${actorUserId}:${targetUserId}`,
       actorId: actorUserId,
@@ -533,7 +534,7 @@ export class SocialService {
       const persisted = await manager.save(SocialPostMeta, meta);
 
       await this.eventBus.enqueue(manager, {
-        type: 'social.post.created',
+        type: DomainSocialEvents.POST_CREATED,
         domain: 'social',
         aggregateId: status.id,
         actorId: actorUserId,

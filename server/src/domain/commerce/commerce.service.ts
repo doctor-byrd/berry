@@ -15,6 +15,7 @@ import {
   CommerceOrderStatus,
   CommercePayout,
   CommercePayoutStatus,
+  DomainCommerceEvents,
   FinanceIntentKind,
   Seller,
   SellerStatus,
@@ -355,7 +356,7 @@ export class CommerceService {
         );
 
         await this.eventBus.enqueue(manager, {
-          type: 'commerce.order.placed',
+          type: DomainCommerceEvents.ORDER_PLACED,
           domain: 'commerce',
           aggregateId: persistedOrder.id,
           actorId: actor.userId,
@@ -486,7 +487,7 @@ export class CommerceService {
       const persisted = await manager.save(CommerceDispute, dispute);
 
       await this.eventBus.enqueue(manager, {
-        type: 'commerce.dispute.opened',
+        type: DomainCommerceEvents.DISPUTE_OPENED,
         domain: 'commerce',
         aggregateId: persisted.id,
         actorId: userId,
@@ -817,7 +818,7 @@ export class CommerceService {
       const persisted = await manager.save(CommerceOrder, order);
 
       await this.eventBus.enqueue(manager, {
-        type: 'commerce.order.shipped',
+        type: DomainCommerceEvents.ORDER_SHIPPED,
         domain: 'commerce',
         aggregateId: persisted.id,
         actorId: userId,

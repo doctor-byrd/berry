@@ -230,6 +230,49 @@ export interface EnqueueEventOptions {
   eventId?: string;
 }
 
+export enum DomainCommunicationEvents {
+  ROOM_CREATED = 'communications.room.created',
+  CALL_STARTED = 'communications.call.started',
+  CALL_ENDED = 'communications.call.ended',
+}
+
+export enum DomainCommerceEvents {
+  ORDER_PLACED = 'commerce.order.placed',
+  DISPUTE_OPENED = 'commerce.dispute.opened',
+  ORDER_SHIPPED = 'commerce.order.shipped',
+  SELLER_PROVISIONED = 'commerce.seller.provisioned',
+  PAYOUT_RELEASED = 'commerce.payout.released',
+}
+
+export enum DomainFinanceEvents {
+  RECONCILIATION_ALERT = 'finance.reconciliation.alert',
+  RECONCILIATION_MISMATCH = 'finance.reconciliation.mismatch',
+  DEPOSIT_CREDITED = 'finance.deposit.credited',
+  WITHDRAWAL_CONFIRMED = 'finance.withdrawal.confirmed',
+  WITHDRAWAL_FAILED = 'finance.withdrawal.failed',
+  WITHDRAWAL_SUBMITTED = 'finance.withdrawal.submitted',
+  TRANSFER_COMPLETED = 'finance.transfer.completed',
+  INTENT_CREATED = 'finance.intent.created',
+  INTENT_CAPTURED = 'finance.intent.captured',
+  INTENT_CANCELLED = 'finance.intent.cancelled',
+}
+
+export enum DomainSocialEvents {
+  FOLLOW_CHANGED = 'social.follow.changed',
+  POST_CREATED = 'social.post.created',
+}
+
+export enum DomainIdentityEvents {
+  USER_CREATED = 'identity.user.created',
+  USER_DELETE_REQUESTED = 'identity.user.delete_requested',
+  USER_PROVISIONED = 'identity.user.provisioned',
+  USER_UPDATED = 'identity.user.updated',
+}
+
+export enum DomainMiniappEvents {
+  VERSION_PUBLISHED = 'miniapp.version.published',
+}
+
 export interface EventCleanupJobData {
   outboxRetentionDays?: number;
   processedRetentionDays?: number;

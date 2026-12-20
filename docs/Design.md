@@ -125,7 +125,6 @@ Used for primary actions, active navigation states, sent chat bubbles, active fi
   * Left attachment trigger (`plus` `Icon` calling `ActionSheet.showActionSheetWithOptions` for media, files, or Mini App sharing), pill composer `TextInput` (`bg-[#F5F6F8] rounded-full`), and `brand-700` (`#7214B8`) Ant Design `Button` (`type="primary"`).
 
 ### D. Buttons & Interactive Controls (`@ant-design/react-native`)
-### D. Buttons & Interactive Controls (`@ant-design/react-native`)
 * **Primary Button (`Button`):** `<Button type="primary">` configured via theme `brand_primary: '#7214B8'` and `brand_primary_tap: '#560591'` (`h-12 rounded-xl`, white semibold label).
 * **Secondary / Tinted Button (`Button`):** `<Button>` with custom styles `bg-[#F6EBFE] active:bg-[#D49EFC]/40 border-0 h-12 rounded-xl` and `#560591` semibold text.
 * **Outline / Ghost Button (`Button`):** `<Button type="ghost">` or `bg-white border border-[#E5E7EB] active:bg-[#F5F6F8] h-11 rounded-xl` with `#111827` medium text.

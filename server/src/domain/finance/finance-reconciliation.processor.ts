@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Job, Queue } from 'bullmq';
 import {
+  DomainFinanceEvents,
   FinanceDeposit,
   FinanceJobActions,
   FinanceOnChainStatus,
@@ -133,7 +134,7 @@ export class FinanceReconciliationProcessor
       );
 
       await this.eventBus.enqueueStandalone({
-        type: 'finance.reconciliation.mismatch',
+        type: DomainFinanceEvents.RECONCILIATION_MISMATCH,
         domain: 'finance',
         aggregateId: savedRun.id,
         payload: {
@@ -148,7 +149,7 @@ export class FinanceReconciliationProcessor
 
       this.notificationGateway.broadcastToRoles(
         'role:admin',
-        'finance.reconciliation.alert',
+        DomainFinanceEvents.RECONCILIATION_ALERT,
         {
           runId: savedRun.id,
           chain,

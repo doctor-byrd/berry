@@ -1,6 +1,6 @@
 import type { Theme } from '@ant-design/react-native/lib/style';
 
-export const platform_name = "Berry"
+export const platform_name = "Berry";
 
 export const colors = {
   brand: {
@@ -110,6 +110,72 @@ export const typography = {
 } as const;
 
 /**
+ * Cross-platform elevation & shadow presets (iOS shadow* + Android elevation) whisper-quiet surface lift so cards and bubbles stay calm.
+ */
+export const elevation = {
+  flat: {
+    shadowColor: 'transparent',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+  },
+  ring: {
+    borderWidth: 1,
+    borderColor: colors.border.hairline,
+  },
+  raised: {
+    // Whisper-quiet lift for incoming chat bubbles & grouped cards
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 2,
+    elevation: 1,
+  },
+  floating: {
+    // Popovers, floating action triggers, sticky banners
+    shadowColor: '#111827',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 4,
+  },
+  modal: {
+    // Bottom sheets, ActionSheets, and dialogs
+    shadowColor: '#111827',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.14,
+    shadowRadius: 24,
+    elevation: 8,
+  },
+} as const;
+
+/**
+ * Animation durations (ms) and easing curves for Reanimated / Animated / CSS.
+ */
+export const motion = {
+  duration: {
+    instant: 75,  // Micro-taps, icon toggles
+    fast: 100,    // Button press feedback, hover states
+    base: 200,    // Chat bubble entry, tab transitions, fades
+    sheet: 280,   // Bottom sheets, ActionSheet, modal slides
+  },
+  easing: {
+    // Standard browser/platform ease: cubic-bezier(0.25, 0.1, 0.25, 1)
+    standard: [0.25, 0.1, 0.25, 1] as const,
+    // Snappy deceleration for incoming messages & sheets
+    decelerate: [0, 0, 0.2, 1] as const,
+    // Quick exit for dismissed toasts/modals
+    accelerate: [0.4, 0, 1, 1] as const,
+  },
+  css: {
+    easeStandard: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
+    easeDecelerate: 'cubic-bezier(0, 0, 0.2, 1)',
+    easeAccelerate: 'cubic-bezier(0.4, 0, 1, 1)',
+  },
+} as const;
+
+/**
  * Reusable NativeWind / Tailwind class strings mapped to our hex tokens.
  * Keeps Storybook web prototypes and Expo NativeWind components aligned.
  */
@@ -124,6 +190,12 @@ export const tw = {
     hairline: 'border border-[#E5E7EB]',
     dividerBottom: 'border-b border-[#E5E7EB]',
     dividerTop: 'border-t border-[#E5E7EB]',
+  },
+  elevation: {
+    flat: 'shadow-none',
+    raised: 'shadow-xs',
+    floating: 'shadow-md',
+    modal: 'shadow-xl',
   },
   button: {
     primary: 'bg-[#7214B8] active:bg-[#560591] rounded-xl h-12 px-4 items-center justify-center',
@@ -164,9 +236,9 @@ export const antTheme: Partial<Theme> = {
   color_text_base_inverse: colors.text.inverse, // '#FFFFFF'
 
   // Radii & Spacing
-  radius_sm: radius.sm,       // 6
-  radius_md: radius.lg,       // 12 (Buttons & Inputs)
-  radius_lg: radius['2xl'],   // 16 (Cards & Containers)
+  radius_sm: radius.sm,          // 6
+  radius_md: radius.lg,          // 12 (Buttons & Inputs)
+  radius_lg: radius['2xl'],      // 16 (Cards & Containers)
   h_spacing_lg: spacing.screenX, // 16 (WingBlank lg)
 };
 
@@ -175,6 +247,8 @@ export const design = {
   spacing,
   radius,
   typography,
+  elevation,
+  motion,
   tw,
   platform_name,
 } as const;

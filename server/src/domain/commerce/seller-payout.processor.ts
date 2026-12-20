@@ -7,6 +7,7 @@ import {
   CommerceJobActions,
   CommercePayout,
   CommercePayoutStatus,
+  DomainCommerceEvents,
   Seller,
 } from '@project/shared-types';
 import { EventBusService } from '../../core/event-bus.service';
@@ -81,7 +82,7 @@ export class SellerPayoutProcessor
           await manager.save(CommercePayout, payout);
 
           await this.eventBus.enqueue(manager, {
-            type: 'commerce.payout.released',
+            type: DomainCommerceEvents.PAYOUT_RELEASED,
             domain: 'commerce',
             aggregateId: payout.id,
             actorId: seller?.userId ?? payout.sellerId,

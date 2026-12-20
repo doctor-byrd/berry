@@ -8,6 +8,7 @@ import { randomBytes, randomUUID } from 'crypto';
 import {
   AccountStatus,
   AuthSession,
+  DomainIdentityEvents,
   User,
   UserRoles,
 } from '@project/shared-types';
@@ -90,7 +91,7 @@ export class IdentityAuthService {
         existing = await manager.save(User, existing);
 
         await this.eventBus.enqueue(manager, {
-          type: 'identity.user.created',
+          type: DomainIdentityEvents.USER_CREATED,
           domain: 'identity',
           aggregateId: existing.id,
           actorId: existing.id,
@@ -229,7 +230,7 @@ export class IdentityAuthService {
       }
 
       await this.eventBus.enqueue(manager, {
-        type: 'identity.user.delete_requested',
+        type: DomainIdentityEvents.USER_DELETE_REQUESTED,
         domain: 'identity',
         aggregateId: user.id,
         actorId: user.id,

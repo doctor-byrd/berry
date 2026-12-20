@@ -12,6 +12,7 @@ import {
   User,
   UserProvisioning,
   ProvisionServiceJobData,
+  DomainIdentityEvents,
 } from '@project/shared-types';
 import {
   FeatureProvisionState,
@@ -125,7 +126,7 @@ export class ProvisioningCoordinatorService implements OnModuleInit {
         );
 
         await this.eventBus.enqueue(manager, {
-          type: 'identity.user.provisioned',
+          type: DomainIdentityEvents.USER_PROVISIONED,
           domain: 'identity',
           aggregateId: userId,
           actorId: userId,

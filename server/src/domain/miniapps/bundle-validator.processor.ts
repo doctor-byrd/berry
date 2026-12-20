@@ -6,6 +6,7 @@ import { Job } from 'bullmq';
 import { createHash } from 'crypto';
 import { unzipSync, strFromU8 } from 'fflate';
 import {
+  DomainMiniappEvents,
   MiniApp,
   MiniAppJobActions,
   MiniAppStatus,
@@ -154,7 +155,7 @@ export class BundleValidatorProcessor extends WorkerHost {
         await manager.save(MiniApp, app);
 
         await this.eventBus.enqueue(manager, {
-          type: 'miniapp.version.published',
+          type: DomainMiniappEvents.VERSION_PUBLISHED,
           domain: 'miniapp',
           aggregateId: app.id,
           actorId: app.developerUserId,
