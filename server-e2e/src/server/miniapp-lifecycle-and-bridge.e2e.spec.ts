@@ -145,7 +145,7 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
       developer.accessToken,
       {
         'manifest.json': JSON.stringify({
-          slug,
+          appId,
           name: `Split Bill ${suffix}`,
           version: '0.1.0',
           entryPoint: 'index.html',
@@ -184,7 +184,7 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
       developer.accessToken,
       {
         'manifest.json': JSON.stringify({
-          slug,
+          appId,
           name: `Split Bill ${suffix}`,
           version: '1.0.0',
           entryPoint: 'index.html',
