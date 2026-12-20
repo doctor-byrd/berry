@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, FindOptionsWhere } from 'typeorm';
 import {
@@ -7,6 +7,8 @@ import {
   GetObjectCommand,
   DeleteObjectCommand,
   HeadObjectCommand,
+  HeadBucketCommand,
+  CreateBucketCommand,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { DevS3Options } from '../common/general';
@@ -23,7 +25,7 @@ import {
   PresignedDownloadResponseDto, } from '@project/shared-types';
 
 @Injectable()
-export class StorageService {
+export class StorageService implements OnModuleInit {
   private readonly logger = new Logger(StorageService.name);
   private readonly s3Client: S3Client;
   private readonly bucketName: string;
@@ -33,12 +35,20 @@ export class StorageService {
     @InjectRepository(AssetMetadata)
     private readonly assetRepo: Repository<AssetMetadata>,
   ) {
-    const endPoint = environment.ENVIRONMENT === 'development' ? DevS3Options.ENDPOINT : environment.STORAGE_ENDPOINT
-    const port = environment.ENVIRONMENT === 'development' ? DevS3Options.PORT : environment.STORAGE_PORT
-    const accessKey = environment.ENVIRONMENT === 'development' ? DevS3Options.ACCESS_KEY : environment.STORAGE_ACCESS_KEY
-    const secretKey = environment.ENVIRONMENT === 'development' ? DevS3Options.SECRET_KEY : environment.STORAGE_SECRET_KEY
-    const useSSL = environment.ENVIRONMENT === 'development' ? DevS3Options.SSL : environment.STORAGE_USE_SSL
-    this.bucketName = environment.ENVIRONMENT === 'development' ? DevS3Options.BUCKET_NAME : environment.STORAGE_BUCKET
+    const rawEndpoint =
+      environment.STORAGE_ENDPOINT || DevS3Options.ENDPOINT;
+    const endPoint = rawEndpoint.replace(/^https?:\/\//i, '');
+    const port = environment.STORAGE_PORT || DevS3Options.PORT;
+    const accessKey =
+      environment.STORAGE_ACCESS_KEY || DevS3Options.ACCESS_KEY;
+    const secretKey =
+      environment.STORAGE_SECRET_KEY || DevS3Options.SECRET_KEY;
+    const useSSL =
+      environment.STORAGE_USE_SSL !== undefined
+        ? String(environment.STORAGE_USE_SSL).toLowerCase() === 'true'
+        : DevS3Options.SSL;
+    this.bucketName =
+      environment.STORAGE_BUCKET || DevS3Options.BUCKET_NAME;
 
     // Build base URL for asset access
     const protocol = useSSL ? 'https' : 'http';
@@ -53,6 +63,27 @@ export class StorageService {
       },
       forcePathStyle: true, // Required for MinIO
     });
+  }
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.s3Client.send(
+        new HeadBucketCommand({ Bucket: this.bucketName }),
+      );
+    } catch {
+      try {
+        await this.s3Client.send(
+          new CreateBucketCommand({ Bucket: this.bucketName }),
+        );
+        this.logger.log(`Created missing MinIO bucket: ${this.bucketName}`);
+      } catch (err) {
+        this.logger.warn(
+          `Could not verify/create MinIO bucket [${this.bucketName}]: ${
+            err instanceof Error ? err.message : err
+          }`,
+        );
+      }
+    }
   }
 
   /**
