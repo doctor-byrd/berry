@@ -12,6 +12,22 @@ export interface BlnkBalanceSnapshot {
   availableMinor: bigint;
 }
 
+/**
+ * Safely parses a Blnk minor-unit balance value (string, number, or bigint)
+ * into a bigint without losing precision above Number.MAX_SAFE_INTEGER.
+ */
+function parseMinorBigInt(raw: unknown): bigint {
+  if (typeof raw === 'bigint') return raw;
+  if (raw === null || raw === undefined) return 0n;
+
+  const str = String(raw).trim();
+  if (!str) return 0n;
+
+  // Strip any trailing decimal portion (e.g., "15000000.00" -> "15000000")
+  const [integerPart] = str.split('.');
+  return integerPart ? BigInt(integerPart) : 0n;
+}
+
 @Injectable()
 export class BlnkClient implements OnModuleInit {
   private readonly logger = new Logger(BlnkClient.name);
@@ -112,13 +128,9 @@ export class BlnkClient implements OnModuleInit {
       );
     }
 
-    const balanceMinor = BigInt(Math.round(Number(data.balance ?? 0)));
-    const inflightDebitMinor = BigInt(
-      Math.round(Number(data.inflight_debit_balance ?? 0)),
-    );
-    const inflightCreditMinor = BigInt(
-      Math.round(Number(data.inflight_credit_balance ?? 0)),
-    );
+    const balanceMinor = parseMinorBigInt(data.balance);
+    const inflightDebitMinor = parseMinorBigInt(data.inflight_debit_balance);
+    const inflightCreditMinor = parseMinorBigInt(data.inflight_credit_balance);
     const availableMinor =
       balanceMinor > inflightDebitMinor
         ? balanceMinor - inflightDebitMinor
@@ -147,10 +159,18 @@ export class BlnkClient implements OnModuleInit {
     inflight?: boolean;
     metaData?: Record<string, unknown>;
   }): Promise<string> {
+    if (params.amountMinor > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new BffException(
+        'AMOUNT_OVERFLOW',
+        'Transaction minor amount exceeds MAX_SAFE_INTEGER',
+        400,
+      );
+    }
+
     const { Transactions } = this.blnk;
 
     const res = await Transactions.create({
-      amount: Number(params.amountMinor) / this.defaultPrecision,
+      precise_amount: Number(params.amountMinor),
       precision: this.defaultPrecision,
       currency: params.currency ?? this.defaultCurrency,
       reference: params.reference,
