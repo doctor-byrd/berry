@@ -57,13 +57,32 @@ async function provisionFullStackUser(ctx: E2ETestContext): Promise<{
   const accessToken = jwt.sign(claims, jwtSecret, { expiresIn: '15m' });
 
   const deadline = Date.now() + 20_000;
-  while (Date.now() < deadline) {
-    // TODO: Replace this check with whatever downstream state/endpoint signals readiness
-    const isProvisioned = await checkUserProvisioned(ctx, user.id);
-    if (isProvisioned) {
-      return { user, accessToken };
-    }
+  while (deadline >= Date.now()) {
+    const statusRes = await ctx.http.get('/v1/identity/provisioning-status', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
 
+    if (statusRes.status === 200 && statusRes.data) {
+      const state = statusRes.data as {
+        status?: string;
+        overallStatus?: string;
+        services?: Record<string, { status?: string }>;
+      };
+      const status = String(state.status ?? state.overallStatus ?? '');
+      const services = state.services;
+      const allReady =
+        status === 'active' ||
+        status === 'completed' ||
+        (services !== undefined &&
+          Object.values(services).length !== 0 &&
+          Object.values(services).every(
+            (s) => s.status === 'ready' || s.status === 'completed',
+          ));
+
+      if (allReady) {
+        return { user, accessToken };
+      }
+    }
     await new Promise((r) => setTimeout(r, 200));
   }
 
