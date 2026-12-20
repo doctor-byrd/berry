@@ -86,8 +86,9 @@ export interface PlatformClient {
 - **`RampSettlementDirection`:** `'credit_user' | 'refund_user'`
 - **`RampSettlementRequest`:** `{ rampOrderId: string; userId: string; direction: RampSettlementDirection; netAmountMinor: string; feeMinor?: string; currency?: string; providerRef: string }` *(internal service-authenticated endpoint `POST /v1/finance/internal/ramp-settlement` only)*
 - **`RampSettlementResult`:** `{ rampOrderId: string; userId: string; direction: RampSettlementDirection; netAmountMinor: string; feeMinor: string; currency: string; ledgerRef: string; settledAt: string }`
-- **`SettlementAssetConfig`:** `{ currency: string; name: string; decimals: number; precision: number; ledgerName: string; chain: string; chainId?: number; tokenContractAddress: string | null; fireflyNamespace: string; fireflyTokenPool: string; requiredConfirmations: number }`
-- **`DefaultSettlementAsset`:** Default settlement asset configuration constant (`currency: 'USDC'`, `decimals: 6`, `precision: 1_000_000`, `chain: 'besu'`, `chainId: 1337`), exported directly from `@project/domain-finance` and `@project/platform-sdk` so client bundles never import server-only `@project/shared-types`.
+- **`SettlementAssetConfig`:** `{ currency: string; name: string; decimals: number; precision: number; ledgerName: string; chain: string; chainId?: number; tokenContractAddress: string | null; fireflyNamespace: string; fireflyTokenPool: string; requiredConfirmations: number; isPlatformManaged: boolean }`
+- **`DefaultSettlementAsset`:** Default settlement asset configuration constant (`currency: 'USDC'`, `name: 'USD Coin'`, `decimals: 6`, `precision: 1_000_000`, `chain: 'besu'`, `chainId: 3151908`, `fireflyNamespace: 'default'`, `fireflyTokenPool: 'usdc'`, `isPlatformManaged: true`), exported directly from `@project/domain-finance` and `@project/platform-sdk` so client bundles never import server-only `@project/shared-types`.
+- **Platform Stablecoin Contract Constants (`@project/domain-finance`):** `PlatformStablecoinInterfaceName` (`'app-stablecoin'`), `PlatformStablecoinInterfaceVersion` (`'1.0.0'`), and `StablecoinArtifact` (compiled `Stablecoin.sol` ABI + bytecode with `mint`, `burn(address,uint256)`, `freeze(address)`, `unfreeze(address)`, and `isFrozen(address)`).
 
 ---
 
