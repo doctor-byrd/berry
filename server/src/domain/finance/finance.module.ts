@@ -29,6 +29,7 @@ import { IntentExpiryProcessor } from './intent-expiry.processor';
 import { FinanceReconciliationProcessor } from './finance-reconciliation.processor';
 import { DomainMiniappsModule } from '../miniapps/miniapps.module';
 import { FinanceInternalController } from './finance-internal.controller';
+import { FinanceTokenService } from './finance-token.service';
 
 @Module({
   imports: [
@@ -63,6 +64,7 @@ import { FinanceInternalController } from './finance-internal.controller';
     FinanceProvisioningService,
     FinanceService,
     FinanceSettlementService,
+    FinanceTokenService,
     FinanceReconciliationProcessor,
     IntentExpiryProcessor,
   ],

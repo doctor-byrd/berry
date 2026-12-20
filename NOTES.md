@@ -564,6 +564,17 @@ IPFS Gateway URL: http://localhost:8080
 
 The FireFly REST API runs on http://localhost:8000
 
+Key JSON
+```json
+{"address": "7d010c9929Ae9bd0b6e62f807EE7c20Ebc8Aa8Ca", "crypto": {"cipher": "aes-128-ctr", "cipherparams": {"iv": "eebd94c20d44e971b141163e6d1e2289"}, "ciphertext": "4f8f7c6cee7c36a2fea7c2003f31a48fd8103dcff5a611a36e0da23edd8cb4e4", "kdf": "scrypt", "kdfparams": {"dklen": 32, "n": 262144, "r": 8, "p": 1, "salt": "90f6b6281e2fa02909129d92010e805d"}, "mac": "4bde5423415f499f7b94bc742f4a4ecf86ca74205aed6d790eff92be0adafe0e"}, "id": "f695abb7-066e-428d-a286-1e202a0f2d85", "version": 3}
+```
+
+
+Check the deployment of the default stablecoin:
+```sh
+curl http://localhost:8000/api/v1/namespaces/default/operations/<Transaction-Id>
+```
+
 #### Blnk
 Blnk is headless, you can access data from endpoints such as `http://localhost:5001/ledgers` and `http://localhost:5001/balances`
 

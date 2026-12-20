@@ -32,33 +32,6 @@ export interface SettlementAssetConfig {
   readonly requiredConfirmations: number;
 }
 
-export interface SettlementAssetConfig {
-  /** Ledger & API currency ticker (e.g. 'USDC', 'USDT', 'EURC') */
-  readonly currency: string;
-  /** Human-readable display name */
-  readonly name: string;
-  /** Token decimal places (6 for payment stablecoins) */
-  readonly decimals: number;
-  /** Blnk minor-unit precision multiplier (10 ** decimals, e.g. 1_000_000) */
-  readonly precision: number;
-  /** Blnk primary General Ledger name */
-  readonly ledgerName: string;
-  /** True when the platform deploys and administers the token contract */
-  readonly isPlatformManaged: boolean;
-  /** Target blockchain network identifier ('besu' in dev/test, 'ethereum' in prod) */
-  readonly chain: string;
-  /** Optional EVM chain ID (e.g. 1337 for Besu, 1 for Ethereum Mainnet) */
-  readonly chainId?: number;
-  /** Optional ERC-20 contract address (null when deployed/managed via FireFly) */
-  readonly tokenContractAddress: string | null;
-  /** Hyperledger FireFly namespace */
-  readonly fireflyNamespace: string;
-  /** Hyperledger FireFly token pool name */
-  readonly fireflyTokenPool: string;
-  /** Block confirmations required before crediting inbound deposits */
-  readonly requiredConfirmations: number;
-}
-
 export const DefaultSettlementAsset: SettlementAssetConfig = {
   currency: 'USDC',
   name: 'USD Coin',
@@ -67,7 +40,7 @@ export const DefaultSettlementAsset: SettlementAssetConfig = {
   ledgerName: 'App Main Ledger',
   isPlatformManaged: true,
   chain: 'besu',
-  chainId: 1337,
+  chainId: 3151908,
   tokenContractAddress: null,
   fireflyNamespace: 'default',
   fireflyTokenPool: 'usdc',
@@ -297,6 +270,77 @@ export const WithdrawalSchema = z.object({
   createdAt: z.string(),
 });
 export type Withdrawal = z.infer<typeof WithdrawalSchema>;
+
+// ============================================================================
+// INTERNAL PLATFORM STABLECOIN LIFECYCLE DTOs
+// ============================================================================
+
+const EvmAddressSchema = z
+  .string()
+  .regex(/^0x[a-fA-F0-9]{40}$/, 'Invalid EVM address');
+
+export const TokenPoolStatusResultSchema = z.object({
+  poolId: z.string(),
+  name: z.string(),
+  symbol: z.string(),
+  decimals: z.number().int(),
+  contractAddress: z.string().nullable(),
+  isPlatformManaged: z.boolean(),
+});
+export type TokenPoolStatusResult = z.infer<typeof TokenPoolStatusResultSchema>;
+
+export const TokenMintRequestSchema = z.object({
+  /** Target EVM address (defaults to FireFly org hot wallet when omitted) */
+  toAddress: EvmAddressSchema.optional(),
+  amountMinor: MinorAmountSchema,
+  reason: z.string().max(240).optional(),
+});
+export type TokenMintRequest = z.infer<typeof TokenMintRequestSchema>;
+
+export const TokenBurnRequestSchema = z.object({
+  /** Source EVM address to burn from (defaults to FireFly org hot wallet when omitted) */
+  fromAddress: EvmAddressSchema.optional(),
+  amountMinor: MinorAmountSchema,
+  reason: z.string().max(240).optional(),
+});
+export type TokenBurnRequest = z.infer<typeof TokenBurnRequestSchema>;
+
+export const TokenSupplyOperationResultSchema = z.object({
+  operation: z.enum(['mint', 'burn']),
+  currency: z.string(),
+  amountMinor: MinorAmountSchema,
+  targetAddress: z.string().nullable(),
+  fireflyTxId: z.string(),
+  txHash: z.string().nullable(),
+  executedAt: z.string(),
+});
+export type TokenSupplyOperationResult = z.infer<
+  typeof TokenSupplyOperationResultSchema
+>;
+
+export const AccountFreezeRequestSchema = z
+  .object({
+    /** Berry user UUID (freezes both FinanceWallet in DB and FinanceChainAccount on-chain) */
+    userId: z.string().uuid().optional(),
+    /** Raw EVM address (freezes on-chain, and updates matching FinanceWallet if linked) */
+    address: EvmAddressSchema.optional(),
+    reason: z.string().max(240).optional(),
+  })
+  .refine((data) => Boolean(data.userId || data.address), {
+    message: 'Either userId or address must be provided',
+  });
+export type AccountFreezeRequest = z.infer<typeof AccountFreezeRequestSchema>;
+
+export const AccountFreezeResultSchema = z.object({
+  action: z.enum(['freeze', 'unfreeze']),
+  userId: z.string().uuid().nullable(),
+  address: z.string().nullable(),
+  walletStatus: WalletStatusSchema.nullable(),
+  onChainFrozen: z.boolean(),
+  fireflyTxId: z.string().nullable(),
+  updatedAt: z.string(),
+});
+export type AccountFreezeResult = z.infer<typeof AccountFreezeResultSchema>;
 
 // ============================================================================
 // INTERNAL FIAT RAMP TREASURY FLOAT SETTLEMENT DTOs

@@ -28,6 +28,11 @@ data:
             ethconnect:
               url: "http://finance-connector:8080"
               topic: "default"
+      tokens:
+        - name: erc20erc721
+          type: fftokens
+          fftokens:
+            url: "http://finance-connector:3000"
       sharedstorage:
         - name: sharedstorage0
           type: ipfs
@@ -43,12 +48,14 @@ data:
         - name: default
           description: "Primary Local Namespace"
           type: local
+          defaultKey: "0x7d010c9929Ae9bd0b6e62f807EE7c20Ebc8Aa8Ca"
           plugins:
             - database0
             - blockchain0
+            - erc20erc721
             - sharedstorage0
           publicidentity:
             identity: "org_0"
             claim:
               config:
-                key: "0x0000000000000000000000000000000000000000"
+                key: "0x7d010c9929Ae9bd0b6e62f807EE7c20Ebc8Aa8Ca"

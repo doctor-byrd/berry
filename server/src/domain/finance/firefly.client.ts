@@ -224,7 +224,6 @@ export class FireflyClient implements OnModuleInit {
         definition: abi,
         contract: bytecode,
         input: [this.asset.name, this.asset.currency],
-        idempotencyKey: `deploy:${this.asset.fireflyTokenPool}:${PlatformStablecoinInterfaceVersion}`,
       });
 
       contractAddress = await this.waitForDeployedAddress(deployTx.id);

@@ -17,28 +17,78 @@ spec:
         app: finance-connector
     spec:
       containers:
+        - name: ffsigner
+          image: ghcr.io/hyperledger/firefly-signer:v1.1.12
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              cat <<EOF > /tmp/firefly.signer.yaml
+              log:
+                level: debug
+              server:
+                address: 0.0.0.0
+                port: 8555
+              backend:
+                url: http://ethereum-service:8545
+                chainId: 3151908
+              fileWallet:
+                path: /etc/firefly/keys
+                defaultPasswordFile: /etc/firefly/keys/default.pass
+                filenames:
+                  primaryExt: .json
+                metadata:
+                  format: filename
+              EOF
+              ffsigner -f /tmp/firefly.signer.yaml
+          ports:
+            - containerPort: 8555
+              name: signer
+          volumeMounts:
+            - name: signer-keys
+              mountPath: /etc/firefly/keys
+              readOnly: true
+
         - name: evmconnect
           image: ghcr.io/hyperledger/firefly-evmconnect:v1.4.3
           command: ["/bin/sh", "-c"]
           args:
             - |
-              echo "
+              cat <<EOF > /tmp/firefly.evmconnect.yaml
               log:
                 level: info
               api:
                 port: 8080
                 address: 0.0.0.0
               connector:
-                url: http://ethereum-service:8545
+                url: http://127.0.0.1:8555
               persistence:
                 type: leveldb
                 leveldb:
                   path: /tmp/evm_persistence
-              " > /tmp/firefly.evmconnect.yaml && \
+              EOF
               evmconnect -f /tmp/firefly.evmconnect.yaml
           ports:
             - containerPort: 8080
               name: api
+
+        - name: tokens-erc20-erc721
+          image: ghcr.io/hyperledger/firefly-tokens-erc20-erc721:v1.3.2
+          env:
+            - name: ETHCONNECT_URL
+              value: "http://127.0.0.1:8080"
+            - name: ETHCONNECT_TOPIC
+              value: "tokens"
+            - name: AUTO_INIT
+              value: "true"
+            - name: PORT
+              value: "3000"
+          ports:
+            - containerPort: 3000
+              name: tokens
+      volumes:
+        - name: signer-keys
+          secret:
+            secretName: firefly-signer-key
 ---
 apiVersion: v1
 kind: Service
@@ -48,7 +98,12 @@ spec:
   selector:
     app: finance-connector
   ports:
-    - protocol: TCP
+    - name: api
+      protocol: TCP
       port: 8080
       targetPort: 8080
+    - name: tokens
+      protocol: TCP
+      port: 3000
+      targetPort: 3000
   type: ClusterIP

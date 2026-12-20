@@ -255,6 +255,10 @@ export enum DomainFinanceEvents {
   INTENT_CREATED = 'finance.intent.created',
   INTENT_CAPTURED = 'finance.intent.captured',
   INTENT_CANCELLED = 'finance.intent.cancelled',
+  TOKEN_MINTED = 'finance.token.minted',
+  TOKEN_BURNED = 'finance.token.burned',
+  ACCOUNT_FROZEN = 'finance.account.frozen',
+  ACCOUNT_UNFROZEN = 'finance.account.unfrozen',
 }
 
 export enum DomainSocialEvents {

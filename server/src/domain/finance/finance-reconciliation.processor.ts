@@ -1,7 +1,7 @@
 import { Processor, WorkerHost, InjectQueue } from '@nestjs/bullmq';
 import { Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { Job, Queue } from 'bullmq';
 import {
   DomainFinanceEvents,
@@ -81,7 +81,10 @@ export class FinanceReconciliationProcessor
 
     // 1. Aggregate total liabilities across all active Blnk wallets
     const wallets = await this.walletRepo.find({
-      where: { currency, status: FinanceWalletStatus.ACTIVE },
+      where: {
+        currency,
+        status: In([FinanceWalletStatus.ACTIVE, FinanceWalletStatus.FROZEN]),
+      },
     });
 
     let blnkTotalMinor = 0n;
