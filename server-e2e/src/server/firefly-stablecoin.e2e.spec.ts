@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'crypto';
+import * as http from 'http';
 import axios, { AxiosInstance } from 'axios';
 import {
   DefaultSettlementAsset,
@@ -55,14 +56,15 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     method: string,
     input: Record<string, unknown> = {},
   ): Promise<unknown> {
-    const { data } = await ffHttp.post(
+    const res = await ffHttp.post(
       `/apis/${PlatformStablecoinInterfaceName}/query/${method}`,
       {
         location: { address: stablecoinAddress },
         input,
       },
     );
-    return data?.output;
+    expect(res.status).toBeLessThan(300);
+    return res.data?.output;
   }
 
   async function invokeContract(
@@ -70,7 +72,7 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     input: Record<string, unknown>,
     idempotencyKey: string,
   ): Promise<string> {
-    const { data } = await ffHttp.post(
+    const res = await ffHttp.post(
       `/apis/${PlatformStablecoinInterfaceName}/invoke/${method}`,
       {
         location: { address: stablecoinAddress },
@@ -78,7 +80,8 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
         idempotencyKey,
       },
     );
-    return data.id as string;
+    expect(res.status).toBeLessThan(300);
+    return res.data.id as string;
   }
 
   async function queryOnChainBalance(address: string): Promise<bigint> {
@@ -96,6 +99,8 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     ffHttp = axios.create({
       baseURL: `${fireflyHost}/api/v1/namespaces/${asset.fireflyNamespace}`,
       timeout: 30_000,
+      validateStatus: () => true,
+      httpAgent: new http.Agent({ keepAlive: false }),
     });
 
     const { data: verifiers } = await ffHttp.get('/verifiers');
@@ -158,11 +163,12 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
         (a: { name?: string }) => a.name === PlatformStablecoinInterfaceName,
       )
     ) {
-      await ffHttp.post('/apis', {
+      const createApiRes = await ffHttp.post('/apis', {
         name: PlatformStablecoinInterfaceName,
         interface: { id: interfaceId },
         location: { address: stablecoinAddress },
       });
+      expect(createApiRes.status).toBeLessThan(300);
     }
   }, 100_000);
 
@@ -235,12 +241,13 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     const startOrgBalance = await queryOnChainBalance(orgWalletAddress);
 
     // 1. Mint 10.000000 USDC into the platform org custody wallet
-    const { data: mintTx } = await ffHttp.post('/tokens/mint', {
+    const mintRes = await ffHttp.post('/tokens/mint', {
       pool: asset.fireflyTokenPool,
       amount: '10000000',
       idempotencyKey: `e2e:direct-mint:${randomUUID()}`,
     });
-    expect(mintTx.localId).toBeTruthy();
+    expect(mintRes.status).toBeLessThan(300);
+    expect(mintRes.data.localId).toBeTruthy();
 
     const mintDeadline = Date.now() + 60_000;
     while (Date.now() < mintDeadline) {
@@ -257,13 +264,14 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     );
 
     // 2. Transfer 4.000000 USDC from org wallet to recipientAddr on-chain
-    const { data: transferTx } = await ffHttp.post('/tokens/transfer', {
+    const transferRes = await ffHttp.post('/tokens/transfer', {
       pool: asset.fireflyTokenPool,
       to: recipientAddr,
       amount: '4000000',
       idempotencyKey: `e2e:direct-transfer:${randomUUID()}`,
     });
-    expect(transferTx.localId).toBeTruthy();
+    expect(transferRes.status).toBeLessThan(300);
+    expect(transferRes.data.localId).toBeTruthy();
 
     const txDeadline = Date.now() + 60_000;
     while (Date.now() < txDeadline) {
@@ -302,15 +310,15 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
 
     expect(await queryOnChainFrozen(targetAddr)).toBe(true);
 
-    // 2. Verify on-chain transfer into frozen targetAddr reverts with "Stablecoin: account frozen"
-    await expect(
-      ffHttp.post('/tokens/transfer', {
-        pool: asset.fireflyTokenPool,
-        to: targetAddr,
-        amount: '1000000',
-        idempotencyKey: `e2e:blocked-transfer:${targetAddr}`,
-      }),
-    ).rejects.toThrow();
+    // 2. Verify on-chain transfer into frozen targetAddr is rejected by Besu
+    const blockedRes = await ffHttp.post('/tokens/transfer', {
+      pool: asset.fireflyTokenPool,
+      to: targetAddr,
+      amount: '1000000',
+      idempotencyKey: `e2e:blocked-transfer:${targetAddr}`,
+    });
+    expect(blockedRes.status).toBeGreaterThanOrEqual(400);
+    expect(JSON.stringify(blockedRes.data)).toMatch(/Stablecoin: account frozen/);
 
     expect(await queryOnChainBalance(targetAddr)).toBe(BigInt(0));
 
@@ -324,12 +332,13 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
 
     expect(await queryOnChainFrozen(targetAddr)).toBe(false);
 
-    await ffHttp.post('/tokens/transfer', {
+    const unfreezeTransferRes = await ffHttp.post('/tokens/transfer', {
       pool: asset.fireflyTokenPool,
       to: targetAddr,
       amount: '1000000',
       idempotencyKey: `e2e:unfrozen-transfer:${targetAddr}`,
     });
+    expect(unfreezeTransferRes.status).toBeLessThan(300);
 
     const unfreezeTxDeadline = Date.now() + 60_000;
     while (Date.now() < unfreezeTxDeadline) {
