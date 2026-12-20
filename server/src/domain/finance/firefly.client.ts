@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
 import FireFly from '@hyperledger/firefly-sdk';
 import { createHash } from 'crypto';
 import { environment } from '../../common/environment';
@@ -54,12 +59,16 @@ function extractContractBuild(artifact: unknown): {
 }
 
 @Injectable()
-export class FireflyClient implements OnModuleInit {
+export class FireflyClient implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(FireflyClient.name);
   private readonly firefly: FireFly;
   private readonly asset = DefaultSettlementAsset;
+
   private poolSnapshot: TokenPoolSnapshot | null = null;
+  private ensurePoolPromise: Promise<TokenPoolSnapshot> | null = null;
   private interfaceRegistered = false;
+  private bootstrapTimer: NodeJS.Timeout | null = null;
+  private isShuttingDown = false;
 
   constructor() {
     this.firefly = new FireFly({
@@ -68,16 +77,37 @@ export class FireflyClient implements OnModuleInit {
     });
   }
 
-  async onModuleInit(): Promise<void> {
-    try {
-      await this.ensureSettlementTokenPool();
-    } catch (error) {
-      this.logger.warn(
-        `FireFly token pool bootstrap deferred (FireFly/Besu may still be starting): ${
-          error instanceof Error ? error.message : error
-        }`,
-      );
+  onModuleInit(): void {
+    // Non-blocking: HTTP server starts immediately while FireFly/Besu converges
+    this.scheduleBootstrap(0);
+  }
+
+  onModuleDestroy(): void {
+    this.isShuttingDown = true;
+    if (this.bootstrapTimer) {
+      clearTimeout(this.bootstrapTimer);
+      this.bootstrapTimer = null;
     }
+  }
+
+  private scheduleBootstrap(delayMs: number, attempt = 1): void {
+    if (this.isShuttingDown || this.poolSnapshot) return;
+
+    this.bootstrapTimer = setTimeout(() => {
+      void this.ensureSettlementTokenPool().catch((error: unknown) => {
+        if (this.isShuttingDown) return;
+        const nextDelayMs = Math.min(30_000, 2_000 * Math.pow(2, attempt - 1));
+        this.logger.warn(
+          `FireFly token pool bootstrap attempt #${attempt} deferred (${
+            error instanceof Error ? error.message : error
+          }); retrying in ${nextDelayMs / 1000}s...`,
+        );
+        this.scheduleBootstrap(nextDelayMs, attempt + 1);
+      });
+    }, delayMs);
+
+    // Allow Node/Jest to exit cleanly without waiting on a background retry timer
+    this.bootstrapTimer.unref?.();
   }
 
   private assertPlatformManaged(operation: string): void {
@@ -96,7 +126,7 @@ export class FireflyClient implements OnModuleInit {
    */
   private async waitForDeployedAddress(
     operationId: string,
-    timeoutMs = 30_000,
+    timeoutMs = 90_000,
   ): Promise<string> {
     const deadline = Date.now() + timeoutMs;
 
@@ -129,6 +159,52 @@ export class FireflyClient implements OnModuleInit {
     throw new Error(
       `Timed out waiting for FireFly deployment operation [${operationId}]`,
     );
+  }
+
+  /**
+   * Checks FireFly operation history for an already-succeeded Stablecoin.sol
+   * deployment so restarts never deploy duplicate contracts.
+   */
+  private async findExistingDeployedStablecoin(): Promise<string | undefined> {
+    const ops = await this.firefly.getOperations({
+      type: 'blockchain_deploy',
+      status: 'Succeeded',
+      limit: '10',
+    });
+
+    const match = ops?.find((op) => {
+      const input = op.input as { input?: unknown } | undefined;
+      const output = op.output as
+        | { contractLocation?: { address?: string }; address?: string }
+        | undefined;
+      const args = input?.input;
+      const address =
+        output?.contractLocation?.address ?? output?.address ?? null;
+
+      return (
+        Array.isArray(args) &&
+        args[0] === this.asset.name &&
+        args[1] === this.asset.currency &&
+        typeof address === 'string' &&
+        address.length > 0
+      );
+    });
+
+    if (!match) return undefined;
+
+    const output = match.output as
+      | { contractLocation?: { address?: string }; address?: string }
+      | undefined;
+    const address =
+      output?.contractLocation?.address ?? output?.address ?? undefined;
+
+    if (address) {
+      this.logger.log(
+        `Reusing previously deployed Stablecoin.sol on Besu at [${address}]`,
+      );
+    }
+
+    return address;
   }
 
   /**
@@ -172,13 +248,20 @@ export class FireflyClient implements OnModuleInit {
 
   /**
    * Idempotently ensures the settlement ERC-20 token pool exists in FireFly.
-   * - If `isPlatformManaged` is true and no `tokenContractAddress` is set,
-   *   deploys `Stablecoin.sol` onto Besu and binds the token pool to it.
-   * - Otherwise binds to the configured `tokenContractAddress`.
+   * Deduplicates concurrent callers via `ensurePoolPromise`.
    */
   async ensureSettlementTokenPool(): Promise<TokenPoolSnapshot> {
     if (this.poolSnapshot) return this.poolSnapshot;
+    if (this.ensurePoolPromise) return this.ensurePoolPromise;
 
+    this.ensurePoolPromise = this.doEnsureSettlementTokenPool().finally(() => {
+      this.ensurePoolPromise = null;
+    });
+
+    return this.ensurePoolPromise;
+  }
+
+  private async doEnsureSettlementTokenPool(): Promise<TokenPoolSnapshot> {
     const { abi } = extractContractBuild(StablecoinArtifact);
     const pools = await this.firefly.getTokenPools();
     const existing = pools?.find((p) => p.name === this.asset.fireflyTokenPool);
@@ -200,6 +283,10 @@ export class FireflyClient implements OnModuleInit {
         contractAddress: existingAddress,
         isPlatformManaged: this.asset.isPlatformManaged,
       };
+
+      this.logger.log(
+        `FireFly token pool [${this.poolSnapshot.name}] verified at [${existingAddress ?? 'untracked'}]`,
+      );
       return this.poolSnapshot;
     }
 
@@ -214,22 +301,26 @@ export class FireflyClient implements OnModuleInit {
         );
       }
 
-      const { bytecode } = extractContractBuild(StablecoinArtifact);
+      contractAddress = (await this.findExistingDeployedStablecoin()) ?? null;
 
-      this.logger.log(
-        `Deploying Stablecoin.sol (${this.asset.name} / ${this.asset.currency}) to Besu via FireFly...`,
-      );
+      if (!contractAddress) {
+        const { bytecode } = extractContractBuild(StablecoinArtifact);
 
-      const deployTx = await this.firefly.deployContract({
-        definition: abi,
-        contract: bytecode,
-        input: [this.asset.name, this.asset.currency],
-      });
+        this.logger.log(
+          `Deploying Stablecoin.sol (${this.asset.name} / ${this.asset.currency}) to Besu via FireFly...`,
+        );
 
-      contractAddress = await this.waitForDeployedAddress(deployTx.id);
-      this.logger.log(
-        `Stablecoin.sol deployed on Besu at [${contractAddress}]`,
-      );
+        const deployTx = await this.firefly.deployContract({
+          definition: abi,
+          contract: bytecode,
+          input: [this.asset.name, this.asset.currency],
+        });
+
+        contractAddress = await this.waitForDeployedAddress(deployTx.id, 90_000);
+        this.logger.log(
+          `Stablecoin.sol deployed on Besu at [${contractAddress}]`,
+        );
+      }
     }
 
     if (this.asset.isPlatformManaged) {
