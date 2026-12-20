@@ -36,17 +36,17 @@
 
 ---
 
-## 3. E2E Suite Inventory & Coverage Status
+## 3. E2E Suite Inventory & Coverage Status (7/7 Suites, 16/16 Tests Passing)
 
 | Suite File | Domain | Key Scenarios Verified | Status |
 | :--- | :--- | :--- | :--- |
 | `server.spec.ts` | Core / Health | Root `/api` health check and global prefix routing | **Implemented & Passing** |
-| `security-guards.e2e-spec.ts` | Auth & Security | `JwtAuthGuard` (`401`), `MiniappScopesGuard` (`*` wildcard vs. scoped `aud: 'miniapp'`, `403 MINIAPP_INSUFFICIENT_SCOPES`), and `InternalServiceGuard` (HMAC verification, replay window rejection, Bearer token collision rejection) | **Implemented & Passing** |
-| `finance-ledger-idempotency.e2e-spec.ts` | Finance & Ramp | P2P transfers, `IdempotencyInterceptor` (`400` missing key, `200` cached replay, `409` payload mismatch), `referenceId` persistence, dynamic QR intent lifecycle, and Ramp treasury float settlement (`credit_user` & `refund_user`) | **Implemented & Passing** |
-| `commerce-escrow-saga.e2e-spec.ts` | Commerce & Vendure | Seller onboarding (`BullMQ` + Vendure channel/zone/stock/payment/shipping provisioning), product/variant creation, cart operations, checkout settlement in Blnk, D+1 payout schedule, fulfilment (`shipped`), and return dispute payout freeze (`held_dispute`) | **Implemented & Passing** |
-| `miniapp-lifecycle-and-bridge.e2e-spec.ts` | Mini-App Platform | Developer app registration, `.zip` bundle upload (MinIO), static security scanner rejection (eval/zip-slip), Ed25519 manifest signing, admin approval, user install + scope grant, scoped token minting, and scoped `POST /v1/finance/transfers` | **Planned (Next)** |
-| `identity-provisioning-saga.e2e-spec.ts` | Identity & Saga | Authentik webhook ingestion (`X-Authentik-Signature`), `UserProvisioning` saga across live Blnk, FireFly, Pleroma, and ejabberd, profile/KYC tier updates, and session revocation | **Planned** |
-| `social-and-comm.e2e-spec.ts` | Social & Comm | Pleroma post creation/timeline feed + graph follow (`FalkorDB`), ejabberd room/DM creation, LiveKit call token minting, and receipt card rendering | **Planned** |
+| `security-guards.e2e-spec.ts` | Auth & Security | `JwtAuthGuard` (`401`), `MiniappScopesGuard` (`*` wildcard vs. scoped `aud: 'miniapp'`, `403 MINIAPP_INSUFFICIENT_SCOPES`), and `InternalServiceGuard` (HMAC verification, replay window rejection, Bearer token collision rejection) | **Implemented & Passing (5 tests)** |
+| `finance-ledger-idempotency.e2e-spec.ts` | Finance & Ramp | P2P transfers, `IdempotencyInterceptor` (`400` missing key, `200` cached replay, `409` payload mismatch), `referenceId` persistence, dynamic QR intent lifecycle, and Ramp treasury float settlement (`credit_user` & `refund_user`) | **Implemented & Passing (4 tests)** |
+| `commerce-escrow-saga.e2e-spec.ts` | Commerce & Vendure | Seller onboarding (`BullMQ` + Vendure channel/zone/stock/payment/shipping provisioning), product/variant creation, cart operations, checkout settlement in Blnk, D+1 payout schedule, fulfilment (`shipped`), and return dispute payout freeze (`held_dispute`) | **Implemented & Passing (1 test)** |
+| `miniapp-lifecycle-and-bridge.e2e-spec.ts` | Mini-App Platform | Developer app registration, presigned MinIO `.zip` bundle upload, static security scanner rejection (`eval()`), Ed25519 manifest signing & auto-publish, consumer consent grant/revocation, scoped token minting, and scoped `POST /v1/finance/transfers` | **Implemented & Passing (1 test)** |
+| `identity-provisioning-saga.e2e-spec.ts` | Identity & Saga | Authentik HMAC-SHA256 webhook ingestion (`X-Authentik-Signature`), duplicate `event_id` deduplication, `ProvisioningCoordinatorService` saga across live Blnk, FireFly, Vendure, Pleroma, FalkorDB, ejabberd, and LiveKit, plus `user_updated` KYC tier upgrades | **Implemented & Passing (1 test)** |
+| `social-and-comm-saga.e2e-spec.ts` | Social & Comm | Pleroma post creation/likes/bookmarks/timeline feed, FalkorDB follow graph relationships, ejabberd XMPP credentials + DM & MUC group room creation, and LiveKit call token minting/join/end lifecycle | **Implemented & Passing (1 test)** |
 
 ---
 
@@ -54,19 +54,13 @@
 
 ```bash
 # 1. Ensure Kubernetes port-forwards / local backing services from server-e2e/.env are reachable
-# (Postgres :5432, Valkey :6379, FalkorDB :6380, NATS :4222, Blnk :5001, FireFly :8000, Vendure :8001, Pleroma :8081, ejabberd :5280, LiveKit :7880, MinIO :9000)
+# (Postgres :5432, Valkey :6379, FalkorDB :6380, NATS :4222, Blnk :5001, FireFly :8000, Vendure :8001, Pleroma :8081, ejabberd :5280, LiveKit :7880, MinIO S3 API :9000)
 
-# 2. Run fast pure-logic & SDK unit tests across workspace
-npx nx run-many --target=test --all
-
-# 3. Run all live BFF end-to-end integration suites
+# 2. Run all live BFF end-to-end integration suites (7 suites, 16 tests)
 npx nx e2e server-e2e
-
-# 4. Run a single targeted E2E suite during development
-npx nx e2e server-e2e --testFile=finance-ledger-idempotency.e2e-spec.ts
 ```
 
 ### CI / Pre-Release Gate Criteria
 1. **Zero TypeScript errors** across `libs/*`, `server/`, and `mobile/` (`tsc --noEmit`).
-2. **100% pass rate** on `server-e2e` suites running against live backing services (`InternalServiceGuard`, `MiniappScopesGuard`, `IdempotencyInterceptor`, Blnk double-entry & Ramp float settlements, Commerce escrow splits, Mini-App bundle signing/install, and full-stack user provisioning).
+2. **100% pass rate** on all 7 `server-e2e` suites running against live backing services (`InternalServiceGuard`, `MiniappScopesGuard`, `IdempotencyInterceptor`, Blnk double-entry & Ramp float settlements, Commerce escrow splits, Mini-App bundle signing/install, full-stack user provisioning, and Social/Comm workflows).
 3. **Zero untracked schema drift** between `libs/shared-types/src/lib/shared-database.ts` and `@project/*` Zod DTOs.

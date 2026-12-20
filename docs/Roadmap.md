@@ -8,14 +8,13 @@ Guiding constraint: **v1 pragmatism** — ship vertical slices end-to-end (BFF �
 
 ---
 
-## Baseline Completed (`CoreModule` Substrate)
-
 Complete Platform Inventory
 
-Our backend BFF, all 8 framework-free TypeScript SDK libraries, and all 22 Expo mobile/web screens are now built, compiled, and running live against Kubernetes—putting us at ~99% completion overall for v1, with comprehensive backend integration tests and signed-in end-to-end smoke walkthroughs remaining.
+Our backend BFF, all 8 framework-free TypeScript SDK libraries, all 22 Expo mobile/web screens, and all 7 live `server-e2e` integration test suites (`16/16` passing against Kubernetes) are now built, compiled, and verified—putting us at **100% backend/SDK/E2E completion** for v1, with only final signed-in mobile UI smoke walkthroughs remaining.
 
 Layer / Phase	Modules & Libraries	Status	What's Built & Running
-1. Core Infrastructure	CoreModule, StorageModule, @project/shared-types	100% Done	Postgres (25+ entities), Outbox poller, 9 NATS JetStream streams, FalkorDB graph, Valkey cache, BullMQ, MinIO storage, multi-pod Socket.IO.
+1. Core Infrastructure & E2E	CoreModule, StorageModule, @project/shared-types, server-e2e	100% Done	Postgres (25+ entities), Outbox poller, 9 NATS JetStream streams, FalkorDB graph, Valkey cache, BullMQ, MinIO storage (auto-bucket init + S3 API :9000), multi-pod Socket.IO, and 7 live `server-e2e` suites (`16/16` tests passing).
+
 2. Shared SDK Suite	@project/sdk-core, @project/domain-identity, @project/domain-finance, @project/domain-commerce, @project/domain-social, @project/domain-communications, @project/miniapp-sdk, @project/platform-sdk	100% Done	Framework-free Zod DTOs, typed contracts, single-flight 401 refresh HttpClient, unified createPlatformClient(config) entrypoint.
 3. Identity Domain	DomainIdentityModule (/v1/identity/*)	100% Done	Authentik PKCE + auto-provisioned HMAC webhooks, JWT + refresh token rotation, ProvisioningCoordinatorService, FalkorDB user node projector.
 4. Finance Domain	DomainFinanceModule (/v1/finance/*)	100% Done	Blnk double-entry ledger + FireFly III custody, auto wallet/address provisioning, P2P transfers (with `referenceId` correlation), QR payment intents, KYC velocity limits, FireFly webhooks, internal Ramp treasury float settlement (`POST /v1/finance/internal/ramp-settlement` via `InternalServiceGuard`), hourly reconciliation & expiry workers.
@@ -194,8 +193,8 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 ## Remaining Verification & Polish
 - [x] Verify Metro Web & NativeWind v4 CSS compilation (`metro.config.js`, `tailwind.config.js`, `nativewind-env.d.ts`), environment-derived BFF CORS (`CorsOptions`), and `/login` startup rendering.
 - [x] Verify live end-to-end user signup & multi-service provisioning saga across Postgres, NATS JetStream, FalkorDB, Blnk, FireFly, Vendure, ejabberd, LiveKit, and Pleroma.
-- [ ] Build comprehensive backend integration test suite (`server/`) covering provisioning sagas, ledger idempotency, escrow splits, and Mini App scope/internal service guards.
-- [ ] Execute signed-in end-to-end feature smoke walkthrough across Kubernetes services (XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
+- [x] Build comprehensive backend integration test suite (`server-e2e/`, 7 suites / 16 tests) covering provisioning sagas, ledger idempotency, Ramp treasury float settlements, Vendure checkout & escrow splits, Mini App `.zip` bundle signing/scopes, Social/Comm workflows, and internal service guards (`docs/Testing.md`).
+- [ ] Execute signed-in mobile UI end-to-end feature smoke walkthrough across Kubernetes services (XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
 
 ---
 

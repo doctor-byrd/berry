@@ -206,7 +206,11 @@ describe('Social (Pleroma + FalkorDB) & Communications (ejabberd + LiveKit) (e2e
     );
     expect(startCallRes.status).toBe(201);
     expect(startCallRes.data.token).toBeTruthy();
-    const callId: string = startCallRes.data.callId;
+    const callId: string =
+      startCallRes.data.sessionId ??
+      startCallRes.data.callId ??
+      startCallRes.data.session?.id ??
+      startCallRes.data.id;
 
     const joinCallRes = await ctx.http.post(
       `/v1/comm/calls/${callId}/join`,

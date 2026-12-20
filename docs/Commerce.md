@@ -78,13 +78,14 @@ Identity provisioning. No new broker, no new job system.
 
 ```
 commerce.seller.onboard_requested   (BFF emits after KYC-lite checks pass)
-        │  BullMQ consumer: SellerProvisioner
+        │  BullMQ consumer: SellerOnboardingProcessor
         ▼
-1. Vendure Admin API (system credentials): createChannel(token=`seller-{uuid}`,
-   defaultCurrencyCode=USD, defaultLanguageCode=en)
-2. Create seller's root Collection + facet defaults
-3. Write seller row + channel mapping in Nest DB (idempotent, keyed by internal userId)
-4. Emit commerce.seller.provisioned | .failed(attempts)
+1. VendureAdminClient.createSellerChannel (idempotent on BullMQ retry):
+   - Reuse existing seller channel if `seller-{slug}` already exists, or auto-provision default Zone, `US` Country + TaxRate, and create Channel (`currencyCode=USD`)
+   - Idempotently assign `StockLocation`, `superapp-finance-escrow` `PaymentMethod` (`dummy-payment-handler`), and `ShippingMethod` (`manual-fulfillment`) to the channel
+   - Find or create the seller's root `Collection` (`filters: []`) scoped to the channel
+2. Write seller row + channel mapping in Nest DB (idempotent, keyed by internal userId)
+3. Emit commerce.seller.provisioned | .failed(attempts)
 ```
 
 - **Idempotency**: internal `userId` is the natural idempotency key; retries never create
@@ -171,15 +172,13 @@ Checkout requested (BFF)
  1. BFF validates cart via Shop API → order total T (minor units, integer)
  2. BFF calls Finance: POST /v1/finance/intents  {kind: commerce_order,
       amount: T, sellerUserId, orderIdRef}   → Finance RESERVES buyer wallet (hold)
- 3. BFF places Vendure order + PaymentMethodTransaction (state: authorized)
+```text
+ 3. BFF finalizes Vendure Shop order (`completeVendureOrder`):
+    `setOrderShippingAddress` → `setCustomerForOrder` → `setOrderShippingMethod` → `transitionOrderToState("ArrangingPayment")` → `addPaymentToOrder(method: "superapp-finance-escrow")`
     ├─ success → emit commerce.order.placed
     │            Finance captures on confirmation event → debits buyer, credits
-    │            seller-platform escrow ledger accounts (commission split at capture)
+    │            seller wallet & schedules D+1 `CommercePayout`
     └─ failure → emit commerce.order.failed → Finance RELEASES hold
- Fulfilment (seller marks shipped) → commerce.order.fulfilled → Finance schedules
- payout (escrow → seller balance) per payout policy
- Refund/return → commerce.refund_requested → Finance executes reverse transfer,
- Vendure partial/full refund via Admin API
 ```
 
 Failure semantics: every step carries an idempotency key (`orderIdRef` + step). If the

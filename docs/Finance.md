@@ -85,8 +85,7 @@ distinct tables, consistent with Identity's approach):
 call can never double-spend or double-credit. This is the single most important invariant
 in the domain.
 
-**Money representation:** integer minor units everywhere (e.g., USDC = 6 decimals → store
-as bigint string/numeric). Never floats. Currency + scale stored alongside.
+**Money representation & Blnk unit scaling:** integer minor units everywhere across Postgres, NestJS DTOs, and SDK contracts (e.g., USDC = 6 decimals → stored as `bigint` string/numeric). Never floats. Currency + scale stored alongside. When posting transactions to **Blnk** (`BlnkClient.recordTransaction`), pass `precision: 1_000_000` alongside major-unit `amount: Number(amountMinor) / 1_000_000` (Blnk multiplies `amount * precision` internally and rejects payloads providing both `amount` and `precise_amount`). External correlation IDs (`referenceId`, e.g., `rampOrderId`) are persisted on `finance_transfers` and echoed in `Transfer` DTOs and `finance.transfer.completed` outbox payloads.
 
 ---
 

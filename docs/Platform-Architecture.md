@@ -109,7 +109,11 @@ The NestJS BFF is currently a single point of failure for the mobile client. To 
 
 ### 1. The Downstream Services Tax
 - **Risk**: Running 8 complex, stateful third-party services (Authentik, Blnk, FireFly, Vendure, Pleroma, ejabberd, LiveKit) in k8s creates a massive DevOps burden for upgrades, backups, and debugging.
-- **Mitigation**: Invest heavily in standardized Helm charts, automated backup/restore testing, and centralized logging (OpenTelemetry). No service should be a "black box."
+- **Mitigation**: Invest heavily in standardized Helm/Kompose charts, automated backup/restore testing, and centralized logging (OpenTelemetry). No service should be a "black box."
+- **Verified Kubernetes Runtime Requirements (v1 Baseline)**:
+  - **Blnk (`finance-ledger`):** `blnk start` only runs the HTTP API and enqueues transactions to Redis; the deployment **must** include a `blnk workers` sidecar container (sharing `BLNK_DATA_SOURCE_DNS` and `BLNK_REDIS_DNS`) so queued ledger postings commit to Postgres balances.
+  - **ejabberd (`communication-messaging`):** `ejabberd.yml` **must** enable `mod_http_api` and `mod_muc_admin` under `modules:` (with `mod_http_api` authorized in `api_permissions`) so BFF control-plane commands (`register`, `create_room`, `change_room_option`, `set_room_affiliation`) succeed.
+  - **MinIO (`storage`):** S3 API traffic targets port **`9000`** (`9001` is strictly the web console), and `StorageService` verifies/creates the configured `STORAGE_BUCKET` (`hub-assets`) on module startup (`HeadBucketCommand` → `CreateBucketCommand`).
 
 ### 2. The UX of Eventual Consistency
 - **Risk**: Asynchronous sagas mean things happen in the background. A user might tap "Finance" before their wallet is provisioned, or tap "Checkout" before the ledger hold is confirmed.

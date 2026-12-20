@@ -44,7 +44,7 @@ export class EjabberdAdminClient {
     });
 
     const roomOptions: Array<{ option: string; value: string }> = [
-      { option: 'title', value: params.title },
+      { option: 'title', value: String(params.title) },
       { option: 'persistent', value: 'true' },
       { option: 'members_only', value: 'true' },
       { option: 'mam', value: 'true' },
@@ -60,10 +60,12 @@ export class EjabberdAdminClient {
     }
 
     for (const jid of params.memberJids) {
+      const [localUser, userHost] = jid.split('@');
       await this.callCommand('set_room_affiliation', {
         room: params.roomName,
         service: this.conferenceDomain,
-        user: jid,
+        user: localUser,
+        host: userHost || this.xmppDomain,
         affiliation: 'member',
       }).catch(() => undefined);
     }
@@ -72,10 +74,12 @@ export class EjabberdAdminClient {
   }
 
   async addMucMember(roomName: string, memberJid: string): Promise<void> {
+    const [localUser, userHost] = memberJid.split('@');
     await this.callCommand('set_room_affiliation', {
       room: roomName,
       service: this.conferenceDomain,
-      user: memberJid,
+      user: localUser,
+      host: userHost || this.xmppDomain,
       affiliation: 'member',
     }).catch(() => undefined);
   }
