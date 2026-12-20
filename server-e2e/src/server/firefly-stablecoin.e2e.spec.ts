@@ -264,7 +264,7 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     );
 
     // 2. Transfer 4.000000 USDC from org wallet to recipientAddr on-chain
-    const transferRes = await ffHttp.post('/tokens/transfer', {
+    const transferRes = await ffHttp.post('/tokens/transfers', {
       pool: asset.fireflyTokenPool,
       to: recipientAddr,
       amount: '4000000',
@@ -311,7 +311,7 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     expect(await queryOnChainFrozen(targetAddr)).toBe(true);
 
     // 2. Verify on-chain transfer into frozen targetAddr is rejected by Besu
-    const blockedRes = await ffHttp.post('/tokens/transfer', {
+    const blockedRes = await ffHttp.post('/tokens/transfers', {
       pool: asset.fireflyTokenPool,
       to: targetAddr,
       amount: '1000000',
@@ -332,7 +332,7 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
 
     expect(await queryOnChainFrozen(targetAddr)).toBe(false);
 
-    const unfreezeTransferRes = await ffHttp.post('/tokens/transfer', {
+    const unfreezeTransferRes = await ffHttp.post('/tokens/transfers', {
       pool: asset.fireflyTokenPool,
       to: targetAddr,
       amount: '1000000',
