@@ -298,7 +298,7 @@ export class FireflyClient implements OnModuleInit, OnModuleDestroy {
         this.asset.tokenContractAddress;
 
       if (this.asset.isPlatformManaged) {
-        await this.ensureContractInterface(abi);
+        await this.ensureContractInterface(abi, existingAddress);
       }
 
       this.poolSnapshot = {
@@ -350,7 +350,7 @@ export class FireflyClient implements OnModuleInit, OnModuleDestroy {
     }
 
     if (this.asset.isPlatformManaged) {
-      await this.ensureContractInterface(abi);
+      await this.ensureContractInterface(abi, contractAddress);
     }
 
     const created = await this.firefly.createTokenPool({
