@@ -10,23 +10,52 @@ export interface SettlementAssetConfig {
   readonly currency: string;
   /** Human-readable display name */
   readonly name: string;
-  /** Token decimal places (e.g. 6 for USDC) */
+  /** Token decimal places (6 for payment stablecoins) */
   readonly decimals: number;
   /** Blnk minor-unit precision multiplier (10 ** decimals, e.g. 1_000_000) */
   readonly precision: number;
   /** Blnk primary General Ledger name */
   readonly ledgerName: string;
+  /** True when the platform deploys and administers the token contract */
+  readonly isPlatformManaged: boolean;
   /** Target blockchain network identifier ('besu' in dev/test, 'ethereum' in prod) */
   readonly chain: string;
   /** Optional EVM chain ID (e.g. 1337 for Besu, 1 for Ethereum Mainnet) */
   readonly chainId?: number;
-  /** Optional ERC-20 contract address (null when resolved via FireFly token pool) */
+  /** Optional ERC-20 contract address (null when deployed/managed via FireFly) */
   readonly tokenContractAddress: string | null;
   /** Hyperledger FireFly namespace */
   readonly fireflyNamespace: string;
   /** Hyperledger FireFly token pool name */
   readonly fireflyTokenPool: string;
-  /** Block confirmations required before crediting inbound deposits (e.g. 1 on Besu, 12 on Ethereum) */
+  /** Block confirmations required before crediting inbound deposits */
+  readonly requiredConfirmations: number;
+}
+
+export interface SettlementAssetConfig {
+  /** Ledger & API currency ticker (e.g. 'USDC', 'USDT', 'EURC') */
+  readonly currency: string;
+  /** Human-readable display name */
+  readonly name: string;
+  /** Token decimal places (6 for payment stablecoins) */
+  readonly decimals: number;
+  /** Blnk minor-unit precision multiplier (10 ** decimals, e.g. 1_000_000) */
+  readonly precision: number;
+  /** Blnk primary General Ledger name */
+  readonly ledgerName: string;
+  /** True when the platform deploys and administers the token contract */
+  readonly isPlatformManaged: boolean;
+  /** Target blockchain network identifier ('besu' in dev/test, 'ethereum' in prod) */
+  readonly chain: string;
+  /** Optional EVM chain ID (e.g. 1337 for Besu, 1 for Ethereum Mainnet) */
+  readonly chainId?: number;
+  /** Optional ERC-20 contract address (null when deployed/managed via FireFly) */
+  readonly tokenContractAddress: string | null;
+  /** Hyperledger FireFly namespace */
+  readonly fireflyNamespace: string;
+  /** Hyperledger FireFly token pool name */
+  readonly fireflyTokenPool: string;
+  /** Block confirmations required before crediting inbound deposits */
   readonly requiredConfirmations: number;
 }
 
@@ -36,6 +65,7 @@ export const DefaultSettlementAsset: SettlementAssetConfig = {
   decimals: 6,
   precision: 1_000_000,
   ledgerName: 'App Main Ledger',
+  isPlatformManaged: true,
   chain: 'besu',
   chainId: 1337,
   tokenContractAddress: null,
@@ -43,6 +73,9 @@ export const DefaultSettlementAsset: SettlementAssetConfig = {
   fireflyTokenPool: 'usdc',
   requiredConfirmations: 1,
 } as const;
+
+export const PlatformStablecoinInterfaceName = 'app-stablecoin';
+export const PlatformStablecoinInterfaceVersion = '1.0.0';
 
 export const WalletStatusSchema = z.enum([
   'provisioning',

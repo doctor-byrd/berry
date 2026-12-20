@@ -1,26 +1,438 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import FireFly from '@hyperledger/firefly-sdk';
 import { createHash } from 'crypto';
 import { environment } from '../../common/environment';
 import { BffException } from '../../bff';
-import { DefaultSettlementAsset } from '@project/domain-finance';
+import {
+  DefaultSettlementAsset,
+  PlatformStablecoinInterfaceName,
+  PlatformStablecoinInterfaceVersion,
+  StablecoinArtifact,
+} from '@project/domain-finance';
 
 export interface DepositAddressResult {
   address: string;
   fireflyIdentity: string;
 }
 
+export interface TokenPoolSnapshot {
+  poolId: string;
+  name: string;
+  symbol: string;
+  decimals: number;
+  contractAddress: string | null;
+  isPlatformManaged: boolean;
+}
+
+/**
+ * Normalizes ABI + EVM bytecode from Remix (`data.bytecode.object`) or Hardhat/Foundry (`bytecode`).
+ */
+function extractContractBuild(artifact: unknown): {
+  abi: Record<string, unknown>[];
+  bytecode: string;
+} {
+  const raw = artifact as {
+    abi?: Record<string, unknown>[];
+    bytecode?: string | { object?: string };
+    data?: { bytecode?: { object?: string } };
+  };
+
+  const abi = raw.abi;
+  const rawHex =
+    typeof raw.bytecode === 'string'
+      ? raw.bytecode
+      : raw.bytecode?.object ?? raw.data?.bytecode?.object;
+
+  if (!Array.isArray(abi) || !rawHex) {
+    throw new Error(
+      'Invalid StablecoinArtifact: missing "abi" or compiled "bytecode"',
+    );
+  }
+
+  const bytecode = rawHex.startsWith('0x') ? rawHex : `0x${rawHex}`;
+  return { abi, bytecode };
+}
+
 @Injectable()
-export class FireflyClient {
+export class FireflyClient implements OnModuleInit {
   private readonly logger = new Logger(FireflyClient.name);
   private readonly firefly: FireFly;
-  private readonly tokenPool = DefaultSettlementAsset.fireflyTokenPool;
+  private readonly asset = DefaultSettlementAsset;
+  private poolSnapshot: TokenPoolSnapshot | null = null;
+  private interfaceRegistered = false;
 
   constructor() {
     this.firefly = new FireFly({
       host: environment.FIREFLY_URL,
-      namespace: DefaultSettlementAsset.fireflyNamespace,
+      namespace: this.asset.fireflyNamespace,
     });
+  }
+
+  async onModuleInit(): Promise<void> {
+    try {
+      await this.ensureSettlementTokenPool();
+    } catch (error) {
+      this.logger.warn(
+        `FireFly token pool bootstrap deferred (FireFly/Besu may still be starting): ${
+          error instanceof Error ? error.message : error
+        }`,
+      );
+    }
+  }
+
+  private assertPlatformManaged(operation: string): void {
+    if (!this.asset.isPlatformManaged) {
+      throw new BffException(
+        'UNSUPPORTED_TOKEN_OPERATION',
+        `Cannot execute ${operation} on external third-party asset ${this.asset.currency}`,
+        400,
+      );
+    }
+  }
+
+  /**
+   * Polls a FireFly contract deployment operation until Besu mines it
+   * and returns the deployed contract address.
+   */
+  private async waitForDeployedAddress(
+    operationId: string,
+    timeoutMs = 30_000,
+  ): Promise<string> {
+    const deadline = Date.now() + timeoutMs;
+
+    while (Date.now() < deadline) {
+      const op = await this.firefly.getOperation(operationId);
+
+      if (op.status === 'Succeeded') {
+        const output = op.output as
+          | { contractLocation?: { address?: string }; address?: string }
+          | undefined;
+        const address =
+          output?.contractLocation?.address ?? output?.address ?? null;
+
+        if (address) {
+          return address;
+        }
+      }
+
+      if (op.status === 'Failed') {
+        throw new Error(
+          `Contract deployment operation [${operationId}] failed: ${
+            op.error ?? 'unknown error'
+          }`,
+        );
+      }
+
+      await new Promise((r) => setTimeout(r, 500));
+    }
+
+    throw new Error(
+      `Timed out waiting for FireFly deployment operation [${operationId}]`,
+    );
+  }
+
+  /**
+   * Idempotently registers the Stablecoin ABI with FireFly by converting
+   * the Solidity ABI into a FireFly Interface (FFI) before saving.
+   */
+  private async ensureContractInterface(
+    abi: Record<string, unknown>[],
+  ): Promise<void> {
+    if (this.interfaceRegistered) return;
+
+    try {
+      const interfaces = await this.firefly.getContractInterfaces();
+      const exists = interfaces?.some(
+        (i) =>
+          i.name === PlatformStablecoinInterfaceName &&
+          i.version === PlatformStablecoinInterfaceVersion,
+      );
+
+      if (!exists) {
+        const ffi = await this.firefly.generateContractInterface({
+          name: PlatformStablecoinInterfaceName,
+          version: PlatformStablecoinInterfaceVersion,
+          input: { abi },
+        });
+
+        await this.firefly.createContractInterface(ffi);
+      }
+
+      this.interfaceRegistered = true;
+    } catch (error) {
+      // Handle race condition if another replica registered it concurrently
+      const msg = error instanceof Error ? error.message : String(error);
+      if (msg.includes('409') || msg.toLowerCase().includes('already exists')) {
+        this.interfaceRegistered = true;
+        return;
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Idempotently ensures the settlement ERC-20 token pool exists in FireFly.
+   * - If `isPlatformManaged` is true and no `tokenContractAddress` is set,
+   *   deploys `Stablecoin.sol` onto Besu and binds the token pool to it.
+   * - Otherwise binds to the configured `tokenContractAddress`.
+   */
+  async ensureSettlementTokenPool(): Promise<TokenPoolSnapshot> {
+    if (this.poolSnapshot) return this.poolSnapshot;
+
+    const { abi } = extractContractBuild(StablecoinArtifact);
+    const pools = await this.firefly.getTokenPools();
+    const existing = pools?.find((p) => p.name === this.asset.fireflyTokenPool);
+
+    if (existing) {
+      const existingAddress =
+        (existing.info?.address as string | undefined) ??
+        this.asset.tokenContractAddress;
+
+      if (this.asset.isPlatformManaged) {
+        await this.ensureContractInterface(abi);
+      }
+
+      this.poolSnapshot = {
+        poolId: existing.id,
+        name: existing.name,
+        symbol: existing.symbol,
+        decimals: existing.decimals ?? this.asset.decimals,
+        contractAddress: existingAddress,
+        isPlatformManaged: this.asset.isPlatformManaged,
+      };
+      return this.poolSnapshot;
+    }
+
+    let contractAddress = this.asset.tokenContractAddress;
+
+    if (!contractAddress) {
+      if (!this.asset.isPlatformManaged) {
+        throw new BffException(
+          'CONTRACT_ADDRESS_REQUIRED',
+          `tokenContractAddress must be configured when isPlatformManaged is false`,
+          500,
+        );
+      }
+
+      const { bytecode } = extractContractBuild(StablecoinArtifact);
+
+      this.logger.log(
+        `Deploying Stablecoin.sol (${this.asset.name} / ${this.asset.currency}) to Besu via FireFly...`,
+      );
+
+      const deployTx = await this.firefly.deployContract({
+        definition: abi,
+        contract: bytecode,
+        input: [this.asset.name, this.asset.currency],
+        idempotencyKey: `deploy:${this.asset.fireflyTokenPool}:${PlatformStablecoinInterfaceVersion}`,
+      });
+
+      contractAddress = await this.waitForDeployedAddress(deployTx.id);
+      this.logger.log(
+        `Stablecoin.sol deployed on Besu at [${contractAddress}]`,
+      );
+    }
+
+    if (this.asset.isPlatformManaged) {
+      await this.ensureContractInterface(abi);
+    }
+
+    const created = await this.firefly.createTokenPool({
+      name: this.asset.fireflyTokenPool,
+      symbol: this.asset.currency,
+      type: 'fungible',
+      config: {
+        address: contractAddress,
+        decimals: this.asset.decimals,
+      },
+    });
+
+    this.poolSnapshot = {
+      poolId: created.id,
+      name: created.name,
+      symbol: created.symbol,
+      decimals: created.decimals ?? this.asset.decimals,
+      contractAddress,
+      isPlatformManaged: this.asset.isPlatformManaged,
+    };
+
+    this.logger.log(
+      `FireFly token pool [${this.poolSnapshot.name}] bound to [${contractAddress}]`,
+    );
+
+    return this.poolSnapshot;
+  }
+
+  /**
+   * Mints platform-managed stablecoins into a target address (defaults to FireFly org wallet).
+   */
+  async mintTokens(params: {
+    toAddress?: string;
+    amountMinor: string;
+    idempotencyKey: string;
+  }): Promise<{ fireflyTxId: string; txHash: string | null }> {
+    this.assertPlatformManaged('mintTokens');
+    try {
+      const pool = await this.ensureSettlementTokenPool();
+      const tx = await this.firefly.mintTokens({
+        pool: pool.name,
+        amount: params.amountMinor,
+        to: params.toAddress,
+        key: params.idempotencyKey,
+      });
+
+      return {
+        fireflyTxId: tx.localId,
+        txHash: tx.blockchainEvent ?? null,
+      };
+    } catch (error) {
+      this.logger.error(
+        `FireFly mintTokens failed: ${
+          error instanceof Error ? error.message : error
+        }`,
+      );
+      throw new BffException('TOKEN_MINT_FAILED', 'Failed to mint tokens', 502);
+    }
+  }
+
+  /**
+   * Burns platform-managed stablecoins from a holder or treasury address.
+   */
+  async burnTokens(params: {
+    fromAddress?: string;
+    amountMinor: string;
+    idempotencyKey: string;
+  }): Promise<{ fireflyTxId: string; txHash: string | null }> {
+    this.assertPlatformManaged('burnTokens');
+    try {
+      const pool = await this.ensureSettlementTokenPool();
+      const tx = await this.firefly.burnTokens({
+        pool: pool.name,
+        amount: params.amountMinor,
+        from: params.fromAddress,
+        key: params.idempotencyKey,
+      });
+
+      return {
+        fireflyTxId: tx.localId,
+        txHash: tx.blockchainEvent ?? null,
+      };
+    } catch (error) {
+      this.logger.error(
+        `FireFly burnTokens failed: ${
+          error instanceof Error ? error.message : error
+        }`,
+      );
+      throw new BffException('TOKEN_BURN_FAILED', 'Failed to burn tokens', 502);
+    }
+  }
+
+  /**
+   * Freezes an address on Stablecoin.sol (`freeze(address account)`).
+   */
+  async freezeAccount(params: {
+    targetAddress: string;
+    idempotencyKey: string;
+  }): Promise<{ txId: string }> {
+    this.assertPlatformManaged('freezeAccount');
+    const pool = await this.ensureSettlementTokenPool();
+
+    if (!pool.contractAddress) {
+      throw new BffException(
+        'CONTRACT_ADDRESS_MISSING',
+        `Token pool [${pool.name}] has no resolved contract address`,
+        503,
+      );
+    }
+
+    try {
+      const res = await this.firefly.invokeContractAPI(
+        PlatformStablecoinInterfaceName,
+        'freeze',
+        {
+          location: { address: pool.contractAddress },
+          input: { account: params.targetAddress },
+          idempotencyKey: params.idempotencyKey,
+        },
+      );
+
+      return { txId: res.id };
+    } catch (error) {
+      this.logger.error(
+        `FireFly freezeAccount failed for [${params.targetAddress}]: ${
+          error instanceof Error ? error.message : error
+        }`,
+      );
+      throw new BffException(
+        'ACCOUNT_FREEZE_FAILED',
+        'Failed to freeze account',
+        502,
+      );
+    }
+  }
+
+  /**
+   * Unfreezes a previously frozen address on Stablecoin.sol (`unfreeze(address account)`).
+   */
+  async unfreezeAccount(params: {
+    targetAddress: string;
+    idempotencyKey: string;
+  }): Promise<{ txId: string }> {
+    this.assertPlatformManaged('unfreezeAccount');
+    const pool = await this.ensureSettlementTokenPool();
+
+    if (!pool.contractAddress) {
+      throw new BffException(
+        'CONTRACT_ADDRESS_MISSING',
+        `Token pool [${pool.name}] has no resolved contract address`,
+        503,
+      );
+    }
+
+    try {
+      const res = await this.firefly.invokeContractAPI(
+        PlatformStablecoinInterfaceName,
+        'unfreeze',
+        {
+          location: { address: pool.contractAddress },
+          input: { account: params.targetAddress },
+          idempotencyKey: params.idempotencyKey,
+        },
+      );
+
+      return { txId: res.id };
+    } catch (error) {
+      this.logger.error(
+        `FireFly unfreezeAccount failed for [${params.targetAddress}]: ${
+          error instanceof Error ? error.message : error
+        }`,
+      );
+      throw new BffException(
+        'ACCOUNT_UNFREEZE_FAILED',
+        'Failed to unfreeze account',
+        502,
+      );
+    }
+  }
+
+  /**
+   * Queries `isFrozen(address account)` view function on Stablecoin.sol.
+   */
+  async isAccountFrozen(targetAddress: string): Promise<boolean> {
+    const pool = await this.ensureSettlementTokenPool();
+    if (!pool.contractAddress) return false;
+
+    const res = await this.firefly.queryContractAPI(
+      PlatformStablecoinInterfaceName,
+      'isFrozen',
+      {
+        location: { address: pool.contractAddress },
+        input: { account: targetAddress },
+      },
+    );
+
+    const output = res as { output?: boolean | string };
+    return output?.output === true || output?.output === 'true';
   }
 
   /**
@@ -28,13 +440,9 @@ export class FireflyClient {
    */
   async provisionUserDepositAddress(userId: string): Promise<DepositAddressResult> {
     try {
-      // Query existing FireFly verifiers/identities or derive deterministic sub-address
       const verifiers = await this.firefly.getVerifiers();
       const orgVerifier = verifiers?.[0];
 
-      // In single-treasury FireFly setups where one node signer manages sub-accounts,
-      // generate a deterministic checksum-style EVM deposit address mapped to the user
-      // or allocate from FireFly's wallet pool if configured.
       const deterministicHex = createHash('sha256')
         .update(`superapp:deposit:${userId}`)
         .digest('hex')
@@ -66,8 +474,9 @@ export class FireflyClient {
     idempotencyKey: string;
   }): Promise<{ fireflyTxId: string; txHash: string | null }> {
     try {
+      const pool = await this.ensureSettlementTokenPool();
       const transfer = await this.firefly.transferTokens({
-        pool: this.tokenPool,
+        pool: pool.name,
         to: params.toAddress,
         amount: params.amountMinor,
         key: params.idempotencyKey,
