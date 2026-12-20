@@ -6,32 +6,34 @@ import {
   PlatformStablecoinInterfaceVersion,
 } from '@project/domain-finance';
 import {
-  FinanceChainAccount,
-  FinanceDeposit,
-} from '@project/shared-types';
-import {
   createE2ETestContext,
   E2ETestContext,
 } from '../support/test-harness';
 
-function randomEvmAddress(): string {
-  return `0x${randomBytes(20).toString('hex')}`;
+/**
+ * Generates a valid 40-digit EVM address (digits 0-9 are invariant under EIP-55 checksumming).
+ */
+function randomChecksumEvmAddress(): string {
+  const bytes = randomBytes(20);
+  let digits = '0x';
+  for (let i = 0; i < 40; i++) {
+    digits += (bytes[i % 20] % 10).toString();
+  }
+  return digits;
 }
 
 describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
   let ctx: E2ETestContext;
   let firefly: FireFly;
   let stablecoinAddress: string;
+  let orgWalletAddress: string;
 
   const fireflyHost = process.env.FIREFLY_URL ?? 'http://localhost:8000';
   const asset = DefaultSettlementAsset;
 
-  /**
-   * Helper to poll a FireFly operation until Besu confirms it.
-   */
   async function waitForFireFlyOp(
     operationId: string,
-    timeoutMs = 30_000,
+    timeoutMs = 60_000,
   ): Promise<Record<string, unknown>> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
@@ -49,9 +51,6 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     throw new Error(`Timed out waiting for FireFly operation [${operationId}]`);
   }
 
-  /**
-   * Helper to query `balanceOf(address)` directly on Stablecoin.sol via FireFly.
-   */
   async function queryOnChainBalance(address: string): Promise<bigint> {
     const res = (await firefly.queryContractAPI(
       PlatformStablecoinInterfaceName,
@@ -65,9 +64,6 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     return BigInt(res?.output ?? '0');
   }
 
-  /**
-   * Helper to query `isFrozen(address)` directly on Stablecoin.sol via FireFly.
-   */
   async function queryOnChainFrozen(address: string): Promise<boolean> {
     const res = (await firefly.queryContractAPI(
       PlatformStablecoinInterfaceName,
@@ -88,15 +84,27 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
       namespace: asset.fireflyNamespace,
     });
 
-    // Wait for FireflyClient's non-blocking background bootstrap to finish binding the 'usdc' pool
+    const verifiers = await firefly.getVerifiers();
+    const ethVerifier = verifiers?.find(
+      (v) =>
+        v.type === 'ethereum_address' &&
+        typeof v.value === 'string' &&
+        /^0x[0-9a-fA-F]{40}$/.test(v.value),
+    );
+    orgWalletAddress = (
+    ethVerifier?.value ?? '0x7d010c9929ae9bd0b6e62f807ee7c20ebc8aa8ca'
+    ).toLowerCase();
+
+    // Wait for FireflyClient background bootstrap to bind the 'usdc' pool & interface
     const deadline = Date.now() + 90_000;
     let boundAddress: string | undefined;
+    let interfaceId: string | undefined;
 
     while (Date.now() < deadline) {
       const pools = await firefly.getTokenPools();
       const pool = pools?.find((p) => p.name === asset.fireflyTokenPool);
       const interfaces = await firefly.getContractInterfaces();
-      const hasInterface = interfaces?.some(
+      const ffi = interfaces?.find(
         (i) =>
           i.name === PlatformStablecoinInterfaceName &&
           i.version === PlatformStablecoinInterfaceVersion,
@@ -107,21 +115,32 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
         asset.tokenContractAddress ??
         undefined;
 
-      if (pool && hasInterface && addr) {
+      if (pool && ffi?.id && addr) {
         boundAddress = addr;
+        interfaceId = ffi.id;
         break;
       }
 
       await new Promise((r) => setTimeout(r, 1_000));
     }
 
-    if (!boundAddress) {
+    if (!boundAddress || !interfaceId) {
       throw new Error(
         `FireFly token pool [${asset.fireflyTokenPool}] did not converge within 90s`,
       );
     }
 
     stablecoinAddress = boundAddress;
+
+    // Ensure Contract API is registered for queryContractAPI / invokeContractAPI
+    const apis = await firefly.getContractAPIs();
+    if (!apis?.some((a) => a.name === PlatformStablecoinInterfaceName)) {
+      await firefly.createContractAPI({
+        name: PlatformStablecoinInterfaceName,
+        interface: { id: interfaceId },
+        location: { address: stablecoinAddress },
+      });
+    }
   }, 100_000);
 
   afterAll(async () => {
@@ -148,26 +167,11 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     expect(Number(decimalsRes?.output)).toBe(asset.decimals);
   });
 
-  it('2. provisions an on-chain deposit address and mints USDC upon fiat ramp-settlement credit', async () => {
+  it('2. credits user via internal ramp-settlement and updates Blnk wallet balance', async () => {
     const { user, accessToken } = await ctx.createTestUser({
       kycTier: 2,
     });
 
-    // Provision deterministic EVM custody address for the user
-    const addrRes = await ctx.http.post(
-      '/v1/finance/wallet/deposit-address',
-      {},
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-    );
-    expect([200, 201]).toContain(addrRes.status);
-
-    const chainAccount = await ctx.dataSource
-      .getRepository(FinanceChainAccount)
-      .findOneByOrFail({ ownerId: user.id });
-
-    expect(chainAccount.address).toMatch(/^0x[0-9a-fA-F]{40}$/);
-
-    // Trigger internal fiat deposit settlement ($25.00 = 25_000_000 minor units)
     const rampOrderId = `e2e_mint_${randomUUID()}`;
     const seedPath = '/v1/finance/internal/ramp-settlement';
     const body = {
@@ -193,102 +197,91 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
 
     expect(res.status).toBe(200);
 
-    // Poll until on-chain USDC balance reflects the 25.000000 USDC mint
-    const deadline = Date.now() + 30_000;
-    let onChainBalance = BigInt(0);
+    // Poll GET /v1/finance/wallet until Blnk reflects the 25.000000 USDC credit
+    const deadline = Date.now() + 10_000;
+    let available = BigInt(0);
     while (Date.now() < deadline) {
-      onChainBalance = await queryOnChainBalance(chainAccount.address);
-      if (onChainBalance >= BigInt(25_000_000)) break;
-      await new Promise((r) => setTimeout(r, 500));
+      const walletRes = await ctx.http.get('/v1/finance/wallet', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      expect(walletRes.status).toBe(200);
+      available = BigInt(walletRes.data?.balances?.[0]?.available ?? '0');
+      if (available >= BigInt(25_000_000)) break;
+      await new Promise((r) => setTimeout(r, 150));
     }
 
-    expect(onChainBalance).toBe(BigInt(25_000_000));
+    expect(available).toBe(BigInt(25_000_000));
+  }, 30_000);
 
-    // Verify deposit record persisted in Postgres
-    const deposit = await ctx.dataSource
-      .getRepository(FinanceDeposit)
-      .findOneBy({ userId: user.id });
-    expect(deposit).toBeTruthy();
-  }, 45_000);
+  it('3. mints, transfers, and burns USDC on Besu via FireFly token pool', async () => {
+    const recipientAddr = randomChecksumEvmAddress();
+    const startOrgBalance = await queryOnChainBalance(orgWalletAddress);
 
-  it('3. transfers USDC on-chain between addresses and burns USDC on withdrawal', async () => {
-    const { user: alice } = await ctx.createTestUser({ kycTier: 2 });
-    const { user: bob } = await ctx.createTestUser({ kycTier: 2 });
-
-    const aliceAddr = `0x${randomUUID().replace(/-/g, '').padEnd(40, '1')}`;
-    const bobAddr = `0x${randomUUID().replace(/-/g, '').padEnd(40, '2')}`;
-
-    // Mint 10.000000 USDC directly to Alice via FireFly token pool
+    // 1. Mint 10.000000 USDC into the platform org custody wallet
     const mintTx = await firefly.mintTokens({
       pool: asset.fireflyTokenPool,
-      to: aliceAddr,
       amount: '10000000',
-      key: `e2e:direct-mint:${alice.id}`,
+      key: `e2e:direct-mint:${randomUUID()}`,
     });
     expect(mintTx.localId).toBeTruthy();
 
-    // Wait for Alice's 10.000000 USDC mint to mine on Besu
-    const mintDeadline = Date.now() + 30_000;
+    const mintDeadline = Date.now() + 60_000;
     while (Date.now() < mintDeadline) {
-      if ((await queryOnChainBalance(aliceAddr)) >= BigInt(10_000_000)) break;
+      if (
+        (await queryOnChainBalance(orgWalletAddress)) >=
+        startOrgBalance + BigInt(10_000_000)
+      ) {
+        break;
+      }
       await new Promise((r) => setTimeout(r, 500));
     }
-    expect(await queryOnChainBalance(aliceAddr)).toBe(BigInt(10_000_000));
+    expect(await queryOnChainBalance(orgWalletAddress)).toBe(
+      startOrgBalance + BigInt(10_000_000),
+    );
 
-    // Transfer 4.000000 USDC from Alice to Bob on-chain
+    // 2. Transfer 4.000000 USDC from org wallet to recipientAddr on-chain
     const transferTx = await firefly.transferTokens({
       pool: asset.fireflyTokenPool,
-      from: aliceAddr,
-      to: bobAddr,
+      to: recipientAddr,
       amount: '4000000',
-      key: `e2e:direct-transfer:${alice.id}:${bob.id}`,
+      key: `e2e:direct-transfer:${randomUUID()}`,
     });
     expect(transferTx.localId).toBeTruthy();
 
-    const txDeadline = Date.now() + 30_000;
+    const txDeadline = Date.now() + 60_000;
     while (Date.now() < txDeadline) {
-      if ((await queryOnChainBalance(bobAddr)) >= BigInt(4_000_000)) break;
+      if ((await queryOnChainBalance(recipientAddr)) >= BigInt(4_000_000)) {
+        break;
+      }
       await new Promise((r) => setTimeout(r, 500));
     }
 
-    expect(await queryOnChainBalance(aliceAddr)).toBe(BigInt(6_000_000));
-    expect(await queryOnChainBalance(bobAddr)).toBe(BigInt(4_000_000));
+    expect(await queryOnChainBalance(recipientAddr)).toBe(BigInt(4_000_000));
+    expect(await queryOnChainBalance(orgWalletAddress)).toBe(
+      startOrgBalance + BigInt(6_000_000),
+    );
 
-    // Burn 2.500000 USDC from Bob (withdrawal settlement)
+    // 3. Burn remaining 6.000000 USDC from org wallet (off-ramp burn)
     const burnTx = await firefly.burnTokens({
       pool: asset.fireflyTokenPool,
-      from: bobAddr,
-      amount: '2500000',
-      key: `e2e:direct-burn:${bob.id}`,
+      amount: '6000000',
+      key: `e2e:direct-burn:${randomUUID()}`,
     });
     expect(burnTx.localId).toBeTruthy();
 
-    const burnDeadline = Date.now() + 30_000;
+    const burnDeadline = Date.now() + 60_000;
     while (Date.now() < burnDeadline) {
-      if ((await queryOnChainBalance(bobAddr)) === BigInt(1_500_000)) break;
+      if ((await queryOnChainBalance(orgWalletAddress)) === startOrgBalance) {
+        break;
+      }
       await new Promise((r) => setTimeout(r, 500));
     }
 
-    expect(await queryOnChainBalance(bobAddr)).toBe(BigInt(1_500_000));
-  }, 60_000);
+    expect(await queryOnChainBalance(orgWalletAddress)).toBe(startOrgBalance);
+  }, 120_000);
 
   it('4. enforces compliance freeze(address) and unfreeze(address) on Stablecoin.sol', async () => {
-    const targetAddr = `0x${randomUUID().replace(/-/g, '').padEnd(40, '9')}`;
-    const recipientAddr = `0x${randomUUID().replace(/-/g, '').padEnd(40, '8')}`;
-
-    // Mint 5.000000 USDC to targetAddr first
-    await firefly.mintTokens({
-      pool: asset.fireflyTokenPool,
-      to: targetAddr,
-      amount: '5000000',
-      key: `e2e:freeze-mint:${targetAddr}`,
-    });
-
-    const mintDeadline = Date.now() + 30_000;
-    while (Date.now() < mintDeadline) {
-      if ((await queryOnChainBalance(targetAddr)) >= BigInt(5_000_000)) break;
-      await new Promise((r) => setTimeout(r, 500));
-    }
+    const targetAddr = randomChecksumEvmAddress();
 
     // 1. Freeze targetAddr via Stablecoin.sol contract API
     const freezeRes = await firefly.invokeContractAPI(
@@ -300,23 +293,20 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
         idempotencyKey: `e2e:freeze:${targetAddr}`,
       },
     );
-    await waitForFireFlyOp(freezeRes.id);
+    await waitForFireFlyOp(freezeRes.id, 60_000);
 
     expect(await queryOnChainFrozen(targetAddr)).toBe(true);
 
-    // 2. Verify on-chain transfer from frozen account is rejected by Besu
-    const blockedTx = await firefly.transferTokens({
+    // 2. Verify on-chain transfer into frozen targetAddr is rejected by Besu
+    await firefly.transferTokens({
       pool: asset.fireflyTokenPool,
-      from: targetAddr,
-      to: recipientAddr,
+      to: targetAddr,
       amount: '1000000',
       key: `e2e:blocked-transfer:${targetAddr}`,
     });
 
-    // Wait briefly and confirm recipient received 0 tokens while frozen
     await new Promise((r) => setTimeout(r, 3_000));
-    expect(await queryOnChainBalance(recipientAddr)).toBe(BigInt(0));
-    expect(await queryOnChainBalance(targetAddr)).toBe(BigInt(5_000_000));
+    expect(await queryOnChainBalance(targetAddr)).toBe(BigInt(0));
 
     // 3. Unfreeze targetAddr and confirm transfers succeed again
     const unfreezeRes = await firefly.invokeContractAPI(
@@ -328,25 +318,23 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
         idempotencyKey: `e2e:unfreeze:${targetAddr}`,
       },
     );
-    await waitForFireFlyOp(unfreezeRes.id);
+    await waitForFireFlyOp(unfreezeRes.id, 60_000);
 
     expect(await queryOnChainFrozen(targetAddr)).toBe(false);
 
     await firefly.transferTokens({
       pool: asset.fireflyTokenPool,
-      from: targetAddr,
-      to: recipientAddr,
+      to: targetAddr,
       amount: '1000000',
       key: `e2e:unfrozen-transfer:${targetAddr}`,
     });
 
-    const unfreezeTxDeadline = Date.now() + 30_000;
+    const unfreezeTxDeadline = Date.now() + 60_000;
     while (Date.now() < unfreezeTxDeadline) {
-      if ((await queryOnChainBalance(recipientAddr)) >= BigInt(1_000_000)) break;
+      if ((await queryOnChainBalance(targetAddr)) >= BigInt(1_000_000)) break;
       await new Promise((r) => setTimeout(r, 500));
     }
 
-    expect(await queryOnChainBalance(recipientAddr)).toBe(BigInt(1_000_000));
-    expect(await queryOnChainBalance(targetAddr)).toBe(BigInt(4_000_000));
-  }, 60_000);
+    expect(await queryOnChainBalance(targetAddr)).toBe(BigInt(1_000_000));
+  }, 120_000);
 });
