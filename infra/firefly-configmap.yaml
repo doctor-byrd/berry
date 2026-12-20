@@ -48,7 +48,7 @@ data:
         - name: default
           description: "Primary Local Namespace"
           type: local
-          defaultKey: "0x7d010c9929Ae9bd0b6e62f807EE7c20Ebc8Aa8Ca"
+          defaultKey: "0x7d010c9929ae9bd0b6e62f807ee7c20ebc8aa8ca"
           plugins:
             - database0
             - blockchain0
@@ -58,4 +58,4 @@ data:
             identity: "org_0"
             claim:
               config:
-                key: "0x7d010c9929Ae9bd0b6e62f807EE7c20Ebc8Aa8Ca"
+                key: "0x7d010c9929ae9bd0b6e62f807ee7c20ebc8aa8ca"

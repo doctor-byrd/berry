@@ -121,6 +121,22 @@ export class FireflyClient implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Resolves the FireFly organization's Ethereum signing address (lowercased).
+   */
+  private async resolveOrgWalletAddress(): Promise<string> {
+    const verifiers = await this.firefly.getVerifiers();
+    const ethVerifier = verifiers?.find(
+      (v) =>
+        v.type === 'ethereum_address' &&
+        typeof v.value === 'string' &&
+        /^0x[0-9a-fA-F]{40}$/.test(v.value),
+    );
+    return (
+      ethVerifier?.value ?? '0x7d010c9929ae9bd0b6e62f807ee7c20ebc8aa8ca'
+    ).toLowerCase();
+  }
+
+  /**
    * Polls a FireFly contract deployment operation until Besu mines it
    * and returns the deployed contract address.
    */
@@ -213,30 +229,40 @@ export class FireflyClient implements OnModuleInit, OnModuleDestroy {
    */
   private async ensureContractInterface(
     abi: Record<string, unknown>[],
+    contractAddress?: string | null,
   ): Promise<void> {
     if (this.interfaceRegistered) return;
 
     try {
       const interfaces = await this.firefly.getContractInterfaces();
-      const exists = interfaces?.some(
+      let ffi = interfaces?.find(
         (i) =>
           i.name === PlatformStablecoinInterfaceName &&
           i.version === PlatformStablecoinInterfaceVersion,
       );
 
-      if (!exists) {
-        const ffi = await this.firefly.generateContractInterface({
+      if (!ffi) {
+        const generated = await this.firefly.generateContractInterface({
           name: PlatformStablecoinInterfaceName,
           version: PlatformStablecoinInterfaceVersion,
           input: { abi },
         });
+        ffi = await this.firefly.createContractInterface(generated);
+      }
 
-        await this.firefly.createContractInterface(ffi);
+      if (contractAddress && ffi?.id) {
+        const apis = await this.firefly.getContractAPIs();
+        if (!apis?.some((a) => a.name === PlatformStablecoinInterfaceName)) {
+          await this.firefly.createContractAPI({
+            name: PlatformStablecoinInterfaceName,
+            interface: { id: ffi.id },
+            location: { address: contractAddress },
+          });
+        }
       }
 
       this.interfaceRegistered = true;
     } catch (error) {
-      // Handle race condition if another replica registered it concurrently
       const msg = error instanceof Error ? error.message : String(error);
       if (msg.includes('409') || msg.toLowerCase().includes('already exists')) {
         this.interfaceRegistered = true;
@@ -368,7 +394,7 @@ export class FireflyClient implements OnModuleInit, OnModuleDestroy {
         pool: pool.name,
         amount: params.amountMinor,
         to: params.toAddress,
-        key: params.idempotencyKey,
+        idempotencyKey: params.idempotencyKey,
       });
 
       return {
@@ -396,18 +422,36 @@ export class FireflyClient implements OnModuleInit, OnModuleDestroy {
     this.assertPlatformManaged('burnTokens');
     try {
       const pool = await this.ensureSettlementTokenPool();
-      const tx = await this.firefly.burnTokens({
-        pool: pool.name,
-        amount: params.amountMinor,
-        from: params.fromAddress,
-        key: params.idempotencyKey,
-      });
+      if (!pool.contractAddress) {
+        throw new BffException(
+          'CONTRACT_ADDRESS_MISSING',
+          `Token pool [${pool.name}] has no resolved contract address`,
+          503,
+        );
+      }
+
+      const fromAddress =
+        params.fromAddress ?? (await this.resolveOrgWalletAddress());
+
+      const res = await this.firefly.invokeContractAPI(
+        PlatformStablecoinInterfaceName,
+        'burn',
+        {
+          location: { address: pool.contractAddress },
+          input: {
+            from: fromAddress,
+            amount: params.amountMinor,
+          },
+          idempotencyKey: params.idempotencyKey,
+        },
+      );
 
       return {
-        fireflyTxId: tx.localId,
-        txHash: tx.blockchainEvent ?? null,
+        fireflyTxId: res.id,
+        txHash: null,
       };
     } catch (error) {
+      if (error instanceof BffException) throw error;
       this.logger.error(
         `FireFly burnTokens failed: ${
           error instanceof Error ? error.message : error
@@ -569,7 +613,7 @@ export class FireflyClient implements OnModuleInit, OnModuleDestroy {
         pool: pool.name,
         to: params.toAddress,
         amount: params.amountMinor,
-        key: params.idempotencyKey,
+        idempotencyKey: params.idempotencyKey,
       });
 
       return {
