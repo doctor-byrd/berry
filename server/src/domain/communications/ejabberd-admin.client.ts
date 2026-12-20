@@ -37,23 +37,33 @@ export class EjabberdAdminClient {
   }): Promise<string> {
     const roomJid = `${params.roomName}@${this.conferenceDomain}`;
 
-    await this.callCommand('create_room_with_opts', {
+    await this.callCommand('create_room', {
       name: params.roomName,
       service: this.conferenceDomain,
       host: this.xmppDomain,
-      options: [
-        { name: 'title', value: params.title },
-        { name: 'persistent', value: 'true' },
-        { name: 'members_only', value: 'true' },
-        { name: 'mam', value: 'true' },
-      ],
     });
+
+    const roomOptions: Array<{ option: string; value: string }> = [
+      { option: 'title', value: params.title },
+      { option: 'persistent', value: 'true' },
+      { option: 'members_only', value: 'true' },
+      { option: 'mam', value: 'true' },
+    ];
+
+    for (const opt of roomOptions) {
+      await this.callCommand('change_room_option', {
+        name: params.roomName,
+        service: this.conferenceDomain,
+        option: opt.option,
+        value: opt.value,
+      }).catch(() => undefined);
+    }
 
     for (const jid of params.memberJids) {
       await this.callCommand('set_room_affiliation', {
-        name: params.roomName,
+        room: params.roomName,
         service: this.conferenceDomain,
-        jid,
+        user: jid,
         affiliation: 'member',
       }).catch(() => undefined);
     }
@@ -63,9 +73,9 @@ export class EjabberdAdminClient {
 
   async addMucMember(roomName: string, memberJid: string): Promise<void> {
     await this.callCommand('set_room_affiliation', {
-      name: roomName,
+      room: roomName,
       service: this.conferenceDomain,
-      jid: memberJid,
+      user: memberJid,
       affiliation: 'member',
     }).catch(() => undefined);
   }

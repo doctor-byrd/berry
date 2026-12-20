@@ -86,6 +86,10 @@ data:
         from:
           - mod_http_api
         who:
+          ip:
+            - "10.0.0.0/8"
+            - "127.0.0.0/8"
+            - "192.168.0.0/16"
           access:
             allow:
               - acl: admin
@@ -117,6 +121,7 @@ data:
       mod_mam:
         assume_mam_usage: true
         default: always
+      mod_http_api: {}
       mod_muc:
         access: muc
         access_admin: muc_admin
@@ -125,6 +130,7 @@ data:
         default_room_options:
           mam: true
           persistent: true
+      mod_muc_admin: {}
       mod_offline: {}
       mod_ping: {}
       mod_privacy: {}

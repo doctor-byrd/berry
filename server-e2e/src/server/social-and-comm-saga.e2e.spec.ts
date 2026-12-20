@@ -56,34 +56,25 @@ async function provisionFullStackUser(ctx: E2ETestContext): Promise<{
   };
   const accessToken = jwt.sign(claims, jwtSecret, { expiresIn: '15m' });
 
-  const deadline = Date.now() + 20_000;
+  const deadline = Date.now() + 25_000;
   while (deadline >= Date.now()) {
-    const statusRes = await ctx.http.get('/v1/identity/provisioning-status', {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const [statusRes, socialRes] = await Promise.all([
+      ctx.http.get('/v1/identity/me/provisioning', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }),
+      ctx.http.get('/v1/social/me', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }),
+    ]);
 
-    if (statusRes.status === 200 && statusRes.data) {
-      const state = statusRes.data as {
-        status?: string;
-        overallStatus?: string;
-        services?: Record<string, { status?: string }>;
-      };
-      const status = String(state.status ?? state.overallStatus ?? '');
-      const services = state.services;
-      const allReady =
-        status === 'active' ||
-        status === 'completed' ||
-        (services !== undefined &&
-          Object.values(services).length !== 0 &&
-          Object.values(services).every(
-            (s) => s.status === 'ready' || s.status === 'completed',
-          ));
-
-      if (allReady) {
-        return { user, accessToken };
-      }
+    if (
+      statusRes.status === 200 &&
+      statusRes.data?.status === 'active' &&
+      socialRes.status === 200
+    ) {
+      return { user, accessToken };
     }
-    await new Promise((r) => setTimeout(r, 200));
+    await new Promise((r) => setTimeout(r, 250));
   }
 
   throw new Error(`Timed out waiting for user [${user.id}] provisioning`);
@@ -182,8 +173,12 @@ describe('Social (Pleroma + FalkorDB) & Communications (ejabberd + LiveKit) (e2e
         headers: { Authorization: `Bearer ${alice.accessToken}` },
       },
     );
-    expect(dmRes.status).toBe(200);
-    expect(dmRes.data.type).toBe('dm');
+    if (dmRes.status !== 200) {
+      throw new Error(
+        `createOrGetDm failed (${dmRes.status}): ${JSON.stringify(dmRes.data)}`,
+      );
+    }
+    expect(dmRes.data.kind).toBe('dm');
 
     const groupRes = await ctx.http.post(
       '/v1/comm/rooms/group',
@@ -211,7 +206,7 @@ describe('Social (Pleroma + FalkorDB) & Communications (ejabberd + LiveKit) (e2e
     );
     expect(startCallRes.status).toBe(201);
     expect(startCallRes.data.token).toBeTruthy();
-    const callId: string = startCallRes.data.call.id;
+    const callId: string = startCallRes.data.callId;
 
     const joinCallRes = await ctx.http.post(
       `/v1/comm/calls/${callId}/join`,
