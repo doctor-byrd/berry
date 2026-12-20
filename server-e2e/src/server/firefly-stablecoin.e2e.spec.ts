@@ -82,6 +82,9 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
     firefly = new FireFly({
       host: fireflyHost,
       namespace: asset.fireflyNamespace,
+      websocket: {
+        reconnectDelay: -1,
+      },
     });
 
     const verifiers = await firefly.getVerifiers();
@@ -92,7 +95,7 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
         /^0x[0-9a-fA-F]{40}$/.test(v.value),
     );
     orgWalletAddress = (
-    ethVerifier?.value ?? '0x7d010c9929ae9bd0b6e62f807ee7c20ebc8aa8ca'
+      ethVerifier?.value ?? '0x7d010c9929ae9bd0b6e62f807ee7c20ebc8aa8ca'
     ).toLowerCase();
 
     // Wait for FireflyClient background bootstrap to bind the 'usdc' pool & interface
@@ -144,6 +147,11 @@ describe('FireFly + Besu Stablecoin Settlement (E2E)', () => {
   }, 100_000);
 
   afterAll(async () => {
+    try {
+      (firefly as unknown as { disconnect?: () => void })?.disconnect?.();
+    } catch {
+      // Ignore cleanup errors
+    }
     if (ctx) {
       await ctx.close();
     }
