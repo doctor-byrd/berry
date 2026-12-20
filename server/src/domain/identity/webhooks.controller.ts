@@ -74,7 +74,7 @@ export class WebhooksController {
         .orIgnore()
         .execute();
 
-      if ((insertResult.identifiers?.length ?? 0) === 0 && (insertResult.raw?.length ?? 0) === 0) {
+      if ((insertResult.raw?.length ?? 0) === 0) {
         this.logger.log(
           `Duplicate Authentik webhook ignored: eventId=${externalEventId}`,
         );
