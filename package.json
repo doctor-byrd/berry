@@ -93,7 +93,7 @@
     "@galacean/effects": "^2.11.1",
     "@galacean/engine": "^1.6.14",
     "@galacean/engine-lottie": "^1.5.1",
-    "@galacean/engine-physics-physx": "^1.6.14",
+    "@galacean/engine-physics-lite": "^1.6.14",
     "@galacean/engine-shaderlab": "^1.6.14",
     "@galacean/engine-toolkit": "^1.6.0",
     "@galacean/engine-xr-webxr": "^1.6.14",
