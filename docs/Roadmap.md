@@ -10,14 +10,14 @@ Guiding constraint: **v1 pragmatism** — ship vertical slices end-to-end (BFF �
 
 Complete Platform Inventory
 
-Our backend BFF, all 8 framework-free TypeScript SDK libraries, all 22 Expo mobile/web screens, and all 7 live `server-e2e` integration test suites (`16/16` passing against Kubernetes) are now built, compiled, and verified—putting us at **100% backend/SDK/E2E completion** for v1, with only final signed-in mobile UI smoke walkthroughs remaining.
+Our backend BFF, all 8 framework-free TypeScript SDK libraries, all 22 Expo mobile/web screens, and all 8 live `server-e2e` integration test suites (`21/21` passing against Kubernetes) are now built, compiled, and verified—putting us at **100% backend/SDK/E2E completion** for v1, with only final signed-in mobile UI smoke walkthroughs remaining.
 
 Layer / Phase	Modules & Libraries	Status	What's Built & Running
-1. Core Infrastructure & E2E	CoreModule, StorageModule, @project/shared-types, server-e2e	100% Done	Postgres (25+ entities), Outbox poller, 9 NATS JetStream streams, FalkorDB graph, Valkey cache, BullMQ, MinIO storage (auto-bucket init + S3 API :9000), multi-pod Socket.IO, and 7 live `server-e2e` suites (`16/16` tests passing).
+1. Core Infrastructure & E2E	CoreModule, StorageModule, @project/shared-types, server-e2e	100% Done	Postgres (25+ entities), Outbox poller, 9 NATS JetStream streams, FalkorDB graph, Valkey cache, BullMQ, MinIO storage (auto-bucket init + S3 API :9000), multi-pod Socket.IO, and 8 live `server-e2e` suites (`21/21` tests passing).
 
 2. Shared SDK Suite	@project/sdk-core, @project/domain-identity, @project/domain-finance, @project/domain-commerce, @project/domain-social, @project/domain-communications, @project/miniapp-sdk, @project/platform-sdk	100% Done	Framework-free Zod DTOs, typed contracts, single-flight 401 refresh HttpClient, unified createPlatformClient(config) entrypoint.
 3. Identity Domain	DomainIdentityModule (/v1/identity/*)	100% Done	Authentik PKCE + auto-provisioned HMAC webhooks, JWT + refresh token rotation, ProvisioningCoordinatorService, FalkorDB user node projector.
-4. Finance Domain	DomainFinanceModule (/v1/finance/*)	100% Done	Blnk double-entry ledger + FireFly III custody, auto wallet/address provisioning, P2P transfers (with `referenceId` correlation), QR payment intents, KYC velocity limits, FireFly webhooks, internal Ramp treasury float settlement (`POST /v1/finance/internal/ramp-settlement` via `InternalServiceGuard`), hourly reconciliation & expiry workers.
+4. Finance Domain	DomainFinanceModule (/v1/finance/*)	100% Done	Blnk double-entry ledger + Hyperledger FireFly / Besu stablecoin custody, auto wallet/address provisioning, P2P transfers (with `referenceId` correlation), QR payment intents, KYC velocity limits, FireFly webhooks, internal Ramp treasury float settlement & stablecoin lifecycle controls (`POST /v1/finance/internal/ramp-settlement`, `tokens/pool/ensure`, `tokens/mint`, `tokens/burn`, `tokens/freeze`, `tokens/unfreeze` via `InternalServiceGuard`), hourly reconciliation & expiry workers.
 5. Commerce Domain	DomainCommerceModule (/v1/commerce/*)	100% Done	@urql/core Vendure Admin/Shop clients, seller channel provisioning, multi-vendor seller-grouped cart, Finance escrow checkout (checkoutGroupId), D+1 payout release worker.
 6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	Pleroma Mastodon client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
 7. Communications Domain	DomainCommunicationsModule (/v1/comm/*)	100% Done	ejabberd HTTP API + LiveKit token minter, auto XMPP/LiveKit provisioning, DMs & group rooms, NATS receipt projectors (payment_receipt, order_placed, order_shipped, dispute_opened).
@@ -193,7 +193,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 ## Remaining Verification & Polish
 - [x] Verify Metro Web & NativeWind v4 CSS compilation (`metro.config.js`, `tailwind.config.js`, `nativewind-env.d.ts`), environment-derived BFF CORS (`CorsOptions`), and `/login` startup rendering.
 - [x] Verify live end-to-end user signup & multi-service provisioning saga across Postgres, NATS JetStream, FalkorDB, Blnk, FireFly, Vendure, ejabberd, LiveKit, and Pleroma.
-- [x] Build comprehensive backend integration test suite (`server-e2e/`, 7 suites / 16 tests) covering provisioning sagas, ledger idempotency, Ramp treasury float settlements, Vendure checkout & escrow splits, Mini App `.zip` bundle signing/scopes, Social/Comm workflows, and internal service guards (`docs/Testing.md`).
+- [x] Build comprehensive backend integration test suite (`server-e2e/`, 8 suites / 21 tests) covering provisioning sagas, ledger idempotency, Ramp treasury float settlements, FireFly + Besu stablecoin token pool/mint/burn/freeze lifecycles, Vendure checkout & escrow splits, Mini App `.zip` bundle signing/scopes, Social/Comm workflows, and internal service guards (`docs/Testing.md`).
 - [ ] Execute signed-in mobile UI end-to-end feature smoke walkthrough across Kubernetes services (XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
 
 ---

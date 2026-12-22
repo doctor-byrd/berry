@@ -36,13 +36,14 @@
 
 ---
 
-## 3. E2E Suite Inventory & Coverage Status (7/7 Suites, 16/16 Tests Passing)
+## 3. E2E Suite Inventory & Coverage Status (8/8 Suites, 21/21 Tests Passing)
 
 | Suite File | Domain | Key Scenarios Verified | Status |
 | :--- | :--- | :--- | :--- |
-| `server.spec.ts` | Core / Health | Root `/api` health check and global prefix routing | **Implemented & Passing** |
+| `server.spec.ts` | Core / Health | Root `/api` health check and global prefix routing | **Implemented & Passing (1 test)** |
 | `security-guards.e2e-spec.ts` | Auth & Security | `JwtAuthGuard` (`401`), `MiniappScopesGuard` (`*` wildcard vs. scoped `aud: 'miniapp'`, `403 MINIAPP_INSUFFICIENT_SCOPES`), and `InternalServiceGuard` (HMAC verification, replay window rejection, Bearer token collision rejection) | **Implemented & Passing (5 tests)** |
 | `finance-ledger-idempotency.e2e-spec.ts` | Finance & Ramp | P2P transfers, `IdempotencyInterceptor` (`400` missing key, `200` cached replay, `409` payload mismatch), `referenceId` persistence, dynamic QR intent lifecycle, and Ramp treasury float settlement (`credit_user` & `refund_user`) | **Implemented & Passing (4 tests)** |
+| `firefly-stablecoin.e2e.spec.ts` | Finance & FireFly / Besu | Settlement token pool verification (`POST /v1/finance/internal/tokens/pool/ensure`), internal Ramp settlement + Blnk wallet crediting, idempotent on-chain stablecoin minting & burning (`tokens/mint`, `tokens/burn`), and compliance account freeze/unfreeze (`tokens/freeze`, `tokens/unfreeze`) | **Implemented & Passing (5 tests)** |
 | `commerce-escrow-saga.e2e-spec.ts` | Commerce & Vendure | Seller onboarding (`BullMQ` + Vendure channel/zone/stock/payment/shipping provisioning), product/variant creation, cart operations, checkout settlement in Blnk, D+1 payout schedule, fulfilment (`shipped`), and return dispute payout freeze (`held_dispute`) | **Implemented & Passing (1 test)** |
 | `miniapp-lifecycle-and-bridge.e2e-spec.ts` | Mini-App Platform | Developer app registration, presigned MinIO `.zip` bundle upload, static security scanner rejection (`eval()`), Ed25519 manifest signing & auto-publish, consumer consent grant/revocation, scoped token minting, and scoped `POST /v1/finance/transfers` | **Implemented & Passing (1 test)** |
 | `identity-provisioning-saga.e2e-spec.ts` | Identity & Saga | Authentik HMAC-SHA256 webhook ingestion (`X-Authentik-Signature`), duplicate `event_id` deduplication, `ProvisioningCoordinatorService` saga across live Blnk, FireFly, Vendure, Pleroma, FalkorDB, ejabberd, and LiveKit, plus `user_updated` KYC tier upgrades | **Implemented & Passing (1 test)** |
@@ -62,5 +63,5 @@ npx nx e2e server-e2e
 
 ### CI / Pre-Release Gate Criteria
 1. **Zero TypeScript errors** across `libs/*`, `server/`, and `mobile/` (`tsc --noEmit`).
-2. **100% pass rate** on all 7 `server-e2e` suites running against live backing services (`InternalServiceGuard`, `MiniappScopesGuard`, `IdempotencyInterceptor`, Blnk double-entry & Ramp float settlements, Commerce escrow splits, Mini-App bundle signing/install, full-stack user provisioning, and Social/Comm workflows).
+2. **100% pass rate** on all 8 `server-e2e` suites running against live backing services (`InternalServiceGuard`, `MiniappScopesGuard`, `IdempotencyInterceptor`, Blnk double-entry & Ramp float settlements, Commerce escrow splits, Mini-App bundle signing/install, full-stack user provisioning, and Social/Comm workflows).
 3. **Zero untracked schema drift** between `libs/shared-types/src/lib/shared-database.ts` and `@project/*` Zod DTOs.
