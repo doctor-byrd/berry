@@ -82,6 +82,7 @@
     "@aws-sdk/client-s3": "^3.1145.0",
     "@aws-sdk/s3-request-presigner": "^3.1145.0",
     "@blnkfinance/blnk-typescript": "^1.6.0",
+    "@bufbuild/protobuf": "^2.17.0",
     "@chakra-ui/react": "^3.36.1",
     "@emotion/react": "^11.14.0",
     "@expo-google-fonts/poppins": "^0.4.1",
