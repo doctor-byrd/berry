@@ -892,11 +892,17 @@ export class CommIdentity extends BaseEntity {
 
 @Entity({ name: 'comm_rooms' })
 @Index('uq_comm_rooms_room_jid', ['roomJid'], { unique: true })
+@Index('uq_comm_rooms_livekit_name', ['livekitRoomName'], { unique: true })
 @Index('idx_comm_rooms_linked_order', ['linkedOrderId'])
+@Index('idx_comm_rooms_owner_app', ['ownerAppId', 'kind'])
 export class CommRoom extends BaseEntity {
-  /** Full MUC room JID (e.g., "room_uuid@conference.chat.superapp.local") */
-  @Column({ name: 'room_jid', type: 'varchar', length: 255 })
-  roomJid!: string;
+  /** Full MUC room JID for chat rooms (null for kind = 'data') */
+  @Column({ name: 'room_jid', type: 'varchar', length: 255, nullable: true })
+  roomJid?: string | null;
+
+  /** LiveKit SFU room name for Data Rooms (e.g., "data_{uuid}") */
+  @Column({ name: 'livekit_room_name', type: 'varchar', length: 150, nullable: true })
+  livekitRoomName?: string | null;
 
   @Column({
     name: 'kind',
@@ -915,6 +921,22 @@ export class CommRoom extends BaseEntity {
 
   @Column({ name: 'linked_order_id', type: 'uuid', nullable: true })
   linkedOrderId?: string | null;
+
+  /** Optional Mini App ID owning this Data Room (null for first-party platform rooms) */
+  @Column({ name: 'owner_app_id', type: 'uuid', nullable: true })
+  ownerAppId?: string | null;
+
+  @Column({ name: 'data_mode', type: 'varchar', length: 24, nullable: true })
+  dataMode?: 'p2p' | 'authoritative' | null;
+
+  @Column({ name: 'visibility', type: 'varchar', length: 16, default: 'private' })
+  visibility!: 'public' | 'private';
+
+  @Column({ name: 'max_participants', type: 'int', default: 16 })
+  maxParticipants!: number;
+
+  @Column({ name: 'status', type: 'varchar', length: 24, default: 'active' })
+  status!: 'active' | 'closed';
 
   @Column({ name: 'last_activity_at', type: 'timestamp with time zone', default: () => 'CURRENT_TIMESTAMP' })
   lastActivityAt!: Date;
@@ -1129,6 +1151,14 @@ export class MiniAppVersion extends BaseEntity {
     default: MiniAppVersionStatus.VALIDATING,
   })
   status!: MiniAppVersionStatus;
+
+  /** SHA-256 hex digest of `server/hooks.wasm` when serverHooks are declared */
+  @Column({ name: 'wasm_module_sha256', type: 'varchar', length: 64, nullable: true })
+  wasmModuleSha256?: string | null;
+
+  /** Validated `serverHooks` block from manifest.json (limits + event/dataroom subscriptions) */
+  @Column({ name: 'server_hooks_config', type: 'jsonb', nullable: true })
+  serverHooksConfig?: Record<string, unknown> | null;
 }
 
 @Entity({ name: 'mini_app_grants' })

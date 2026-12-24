@@ -27,6 +27,9 @@ import {
   CreateStickerPackInput,
   CreateStickerUploadInput,
   StickerUploadResponse,
+  DataRoomSession,
+  CreateDataRoomInput,
+  DataRoomQuery,
 } from '@project/domain-communications';
 import { MiniAppScopeSchema } from '@project/miniapp-sdk';
 import { Paged, PageOpts } from '@project/sdk-core';
@@ -188,5 +191,62 @@ export class CommunicationsController implements CommunicationsContract {
     @Body() input: CreateStickerUploadInput,
   ): Promise<StickerUploadResponse> {
     return this.commService.createStickerWithUpload(input);
+  }
+
+  @Post('data-rooms')
+  @RequireScopes(MiniAppScopeSchema.enum['comm:realtime'])
+  createDataRoom(
+    @Body() input: CreateDataRoomInput,
+    @CurrentUser() user?: AuthenticatedUser,
+    @Req() req?: RequestWithId & { miniappClaims?: { appId?: string } },
+  ): Promise<DataRoomSession> {
+    const resolvedInput: CreateDataRoomInput = {
+      ...input,
+      ownerAppId: req?.miniappClaims?.appId ?? input.ownerAppId,
+    };
+    return this.commService.createDataRoom(
+      user!.userId,
+      resolvedInput,
+      req?.requestId,
+    );
+  }
+
+  @Get('data-rooms')
+  @RequireScopes(MiniAppScopeSchema.enum['comm:realtime'])
+  listDataRooms(
+    @Query() q?: DataRoomQuery,
+    @CurrentUser() user?: AuthenticatedUser,
+    @Req() req?: RequestWithId & { miniappClaims?: { appId?: string } },
+  ): Promise<Paged<Room>> {
+    const resolvedQuery: DataRoomQuery = {
+      ...q,
+      ownerAppId: req?.miniappClaims?.appId ?? q?.ownerAppId,
+    };
+    return this.commService.listDataRooms(user!.userId, resolvedQuery);
+  }
+
+  @Post('data-rooms/:roomId/join')
+  @RequireScopes(MiniAppScopeSchema.enum['comm:realtime'])
+  @HttpCode(HttpStatus.OK)
+  joinDataRoom(
+    @Param('roomId') roomId: string,
+    @CurrentUser() user?: AuthenticatedUser,
+  ): Promise<DataRoomSession> {
+    return this.commService.joinDataRoom(user!.userId, roomId);
+  }
+
+  @Delete('data-rooms/:roomId')
+  @RequireScopes(MiniAppScopeSchema.enum['comm:realtime'])
+  @HttpCode(HttpStatus.NO_CONTENT)
+  closeDataRoom(
+    @Param('roomId') roomId: string,
+    @CurrentUser() user?: AuthenticatedUser,
+    @Req() req?: RequestWithId,
+  ): Promise<void> {
+    return this.commService.closeDataRoom(
+      user!.userId,
+      roomId,
+      req?.requestId,
+    );
   }
 }

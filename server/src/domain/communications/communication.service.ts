@@ -33,6 +33,10 @@ import {
   CreateStickerPackInput,
   StickerItem,
   StickerUploadResponse,
+  CreateDataRoomInput,
+  DataRoomQuery,
+  DataRoomRole,
+  DataRoomSession,
 } from '@project/domain-communications';
 import { EncryptionService } from '../../core/encryption.service';
 import { EventBusService } from '../../core/event-bus.service';
@@ -106,6 +110,7 @@ export class CommunicationsService {
     const qb = this.roomRepo
       .createQueryBuilder('r')
       .where('r.id IN (:...roomIds)', { roomIds })
+      .andWhere('r.kind != :dataKind', { dataKind: CommRoomKind.DATA })
       .orderBy('r.lastActivityAt', 'DESC')
       .limit(limit + 1);
 
@@ -531,6 +536,251 @@ export class CommunicationsService {
   }
 
   // ==========================================================================
+  // LIVEKIT DATA ROOMS (BINARY PROTOBUF DATA CHANNELS)
+  // ==========================================================================
+
+  async createDataRoom(
+    actorUserId: string,
+    input: CreateDataRoomInput,
+    traceId?: string,
+  ): Promise<DataRoomSession> {
+    const livekitRoomName = `data_${randomUUID().replace(/-/g, '')}`;
+    const maxParticipants = input.maxParticipants ?? 16;
+    const idleTtlSeconds = input.idleTtlSeconds ?? 900;
+
+    await this.livekitService.createDataRoomOnSfu({
+      roomName: livekitRoomName,
+      maxParticipants,
+      emptyTimeoutSeconds: idleTtlSeconds,
+    });
+
+    const savedRoom = await this.dataSource.transaction(async (manager) => {
+      const room = manager.create(CommRoom, {
+        roomJid: null,
+        livekitRoomName,
+        kind: CommRoomKind.DATA,
+        title: input.title ?? null,
+        ownerAppId: input.ownerAppId ?? null,
+        dataMode: input.mode ?? 'p2p',
+        visibility: input.visibility ?? 'private',
+        maxParticipants,
+        status: 'active',
+        lastActivityAt: new Date(),
+      });
+      const persisted = await manager.save(CommRoom, room);
+
+      await manager.save(
+        CommRoomMember,
+        manager.create(CommRoomMember, {
+          roomId: persisted.id,
+          userId: actorUserId,
+          role: CommMemberRole.OWNER,
+        }),
+      );
+
+      await this.eventBus.enqueue(manager, {
+        type: 'communications.dataroom.created',
+        domain: 'communications',
+        aggregateId: persisted.id,
+        actorId: actorUserId,
+        traceId,
+        payload: {
+          roomId: persisted.id,
+          livekitRoomName,
+          ownerAppId: persisted.ownerAppId,
+          mode: persisted.dataMode,
+          visibility: persisted.visibility,
+        },
+      });
+
+      return persisted;
+    });
+
+    const user = await this.userRepo.findOne({ where: { id: actorUserId } });
+    const role: DataRoomRole = 'host';
+    const token = await this.livekitService.mintDataRoomToken({
+      roomName: livekitRoomName,
+      participantIdentity: actorUserId,
+      participantName: user?.displayName || actorUserId.slice(0, 8),
+      canPublishData: true,
+    });
+
+    const [hydrated] = await this.hydrateRooms([savedRoom]);
+    return {
+      room: hydrated,
+      serverUrl: this.livekitService.serverUrl,
+      token,
+      participantIdentity: actorUserId,
+      role,
+    };
+  }
+
+  async listDataRooms(
+    actorUserId: string,
+    q?: DataRoomQuery,
+  ): Promise<Paged<Room>> {
+    const limit = Math.min(q?.limit ?? 20, 100);
+    const memberships = await this.memberRepo.find({
+      where: { userId: actorUserId },
+    });
+    const memberRoomIds = memberships.map((m) => m.roomId);
+
+    const qb = this.roomRepo
+      .createQueryBuilder('r')
+      .where('r.kind = :kind', { kind: CommRoomKind.DATA })
+      .andWhere('r.status = :status', { status: 'active' })
+      .orderBy('r.lastActivityAt', 'DESC')
+      .limit(limit + 1);
+
+    if (memberRoomIds.length > 0) {
+      qb.andWhere('(r.visibility = :pub OR r.id IN (:...memberRoomIds))', {
+        pub: 'public',
+        memberRoomIds,
+      });
+    } else {
+      qb.andWhere('r.visibility = :pub', { pub: 'public' });
+    }
+
+    if (q?.ownerAppId) {
+      qb.andWhere('r.ownerAppId = :ownerAppId', { ownerAppId: q.ownerAppId });
+    }
+    if (q?.mode) {
+      qb.andWhere('r.dataMode = :mode', { mode: q.mode });
+    }
+    if (q?.cursor) {
+      qb.andWhere('r.lastActivityAt < :cursorDate', {
+        cursorDate: new Date(q.cursor),
+      });
+    }
+
+    const rows = await qb.getMany();
+    const hasMore = rows.length > limit;
+    const pageRows = hasMore ? rows.slice(0, limit) : rows;
+    const items = await this.hydrateRooms(pageRows);
+
+    return {
+      items,
+      nextCursor: hasMore
+        ? pageRows[pageRows.length - 1].lastActivityAt.toISOString()
+        : null,
+      hasMore,
+    };
+  }
+
+  async joinDataRoom(
+    actorUserId: string,
+    roomId: string,
+  ): Promise<DataRoomSession> {
+    const room = await this.roomRepo.findOne({
+      where: { id: roomId, kind: CommRoomKind.DATA },
+    });
+    if (!room || room.status !== 'active' || !room.livekitRoomName) {
+      throw new BffException(
+        'DATA_ROOM_NOT_ACTIVE',
+        'Data room not found or has already closed',
+        404,
+      );
+    }
+
+    const existingMembers = await this.memberRepo.find({ where: { roomId } });
+    let member = existingMembers.find((m) => m.userId === actorUserId);
+
+    if (!member) {
+      if (existingMembers.length >= room.maxParticipants) {
+        throw new BffException(
+          'DATA_ROOM_FULL',
+          'Data room has reached its maximum participant capacity',
+          409,
+        );
+      }
+
+      member = await this.memberRepo.save(
+        this.memberRepo.create({
+          roomId,
+          userId: actorUserId,
+          role: CommMemberRole.MEMBER,
+        }),
+      );
+    }
+
+    room.lastActivityAt = new Date();
+    await this.roomRepo.save(room);
+
+    const role: DataRoomRole =
+      member.role === CommMemberRole.OWNER
+        ? 'host'
+        : member.role === CommMemberRole.SPECTATOR
+          ? 'spectator'
+          : 'player';
+
+    const user = await this.userRepo.findOne({ where: { id: actorUserId } });
+    const token = await this.livekitService.mintDataRoomToken({
+      roomName: room.livekitRoomName,
+      participantIdentity: actorUserId,
+      participantName: user?.displayName || actorUserId.slice(0, 8),
+      canPublishData: role !== 'spectator',
+    });
+
+    const [hydrated] = await this.hydrateRooms([room]);
+    return {
+      room: hydrated,
+      serverUrl: this.livekitService.serverUrl,
+      token,
+      participantIdentity: actorUserId,
+      role,
+    };
+  }
+
+  async closeDataRoom(
+    actorUserId: string,
+    roomId: string,
+    traceId?: string,
+  ): Promise<void> {
+    const room = await this.roomRepo.findOne({
+      where: { id: roomId, kind: CommRoomKind.DATA },
+    });
+    if (!room) {
+      throw new BffException('DATA_ROOM_NOT_FOUND', 'Data room not found', 404);
+    }
+
+    const member = await this.assertMembership(actorUserId, roomId);
+    if (
+      member.role !== CommMemberRole.OWNER &&
+      member.role !== CommMemberRole.ADMIN
+    ) {
+      throw new BffException(
+        'FORBIDDEN',
+        'Only the Data Room host can close this room',
+        403,
+      );
+    }
+
+    if (room.livekitRoomName) {
+      await this.livekitService.deleteRoomOnSfu(room.livekitRoomName);
+    }
+
+    if (room.status !== 'closed') {
+      await this.dataSource.transaction(async (manager) => {
+        room.status = 'closed';
+        await manager.save(CommRoom, room);
+
+        await this.eventBus.enqueue(manager, {
+          type: 'communications.dataroom.closed',
+          domain: 'communications',
+          aggregateId: room.id,
+          actorId: actorUserId,
+          traceId,
+          payload: {
+            roomId: room.id,
+            ownerAppId: room.ownerAppId,
+            closedBy: actorUserId,
+          },
+        });
+      });
+    }
+  }
+
+  // ==========================================================================
   // STICKER PACKS & USER TRAY
   // ==========================================================================
 
@@ -820,7 +1070,7 @@ export class CommunicationsService {
 
       return {
         id: r.id,
-        roomJid: r.roomJid,
+        roomJid: r.roomJid ?? r.livekitRoomName ?? '',
         kind: r.kind,
         title: r.title ?? null,
         linkedOrderId: r.linkedOrderId ?? null,

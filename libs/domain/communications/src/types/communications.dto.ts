@@ -8,7 +8,7 @@ import { createPagedSchema, PageOptsSchema } from '@project/sdk-core';
 export const RoomKindSchema = z.enum(['dm', 'group', 'order', 'support', 'data']);
 export type RoomKind = z.infer<typeof RoomKindSchema>;
 
-export const RoomMemberRoleSchema = z.enum(['owner', 'admin', 'member']);
+export const RoomMemberRoleSchema = z.enum(['owner', 'admin', 'member', 'spectator']);
 export type RoomMemberRole = z.infer<typeof RoomMemberRoleSchema>;
 
 export const CallKindSchema = z.enum(['audio', 'video']);

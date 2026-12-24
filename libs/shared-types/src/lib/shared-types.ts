@@ -409,12 +409,14 @@ export enum CommRoomKind {
   GROUP = 'group',
   ORDER = 'order',
   SUPPORT = 'support',
+  DATA = 'data',
 }
 
 export enum CommMemberRole {
   OWNER = 'owner',
   ADMIN = 'admin',
   MEMBER = 'member',
+  SPECTATOR = 'spectator'
 }
 
 export enum CommCallKind {
@@ -426,6 +428,16 @@ export enum CommCallStatus {
   RINGING = 'ringing',
   ACTIVE = 'active',
   ENDED = 'ended',
+}
+
+export enum CommDataRoomMode {
+  P2P = 'p2p',
+  AUTHORITATIVE = 'authoritative',
+}
+
+export enum CommDataRoomStatus {
+  ACTIVE = 'active',
+  CLOSED = 'closed',
 }
 
 // ============================================================================
