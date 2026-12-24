@@ -68,10 +68,10 @@ Authentik  Blnk/FireFly Vendure   Pleroma    ejabberd   LiveKit    MinIO +
 │           ├── finance/            # Blnk ledger, FireFly III custody, P2P, QR intents, KYC limits, reconciliation
 │           ├── commerce/           # Vendure Admin/Shop (@urql/core), multi-vendor cart, escrow checkout, D+1 payouts
 │           ├── social/             # Pleroma (masto.js) adapter, shoppable posts, FalkorDB graph, Valkey trending tags
-│           ├── communications/     # ejabberd XMPP, LiveKit calls, cross-domain receipt card projectors
-│           └── miniapps/           # MinIO zip hosting, fflate security scanner, Ed25519 signer, @RequireScopes guard
+│           ├── communications/     # ejabberd XMPP, LiveKit calls & Data Rooms (Protobuf), cross-domain receipt card projectors
+│           └── miniapps/           # MinIO zip hosting, fflate + .wasm validator, Ed25519 signer, worker_threads Wasm hook runner
 ├── libs/
-│   ├── shared-types/               # TypeORM entities, domain enums, BullMQ action constants
+│   ├── shared-types/               # TypeORM entities, domain enums, BullMQ action constants, @bufbuild/protobuf schemas
 │   ├── sdk-core/                   # HttpClient, single-flight 401 refresh queue, Zod envelope parsing, SdkError
 │   ├── domain/
 │   │   ├── identity/               # @project/domain-identity (IdentityContract, IdentityClient, DTOs)
@@ -95,8 +95,9 @@ Authentik  Blnk/FireFly Vendure   Pleroma    ejabberd   LiveKit    MinIO +
 | **Finance** | `/v1/finance` | Wallet balance & ledger transactions, P2P transfers, QR payment intents (create, inspect, capture, cancel), on-chain deposits & withdrawals, KYC velocity limits. | `cg-finance-provisioner`, `EXPIRE_PAYMENT_INTENT` (every 5m), `RECONCILE_LEDGER` (hourly Blnk ↔ Besu check) |
 | **Commerce** | `/v1/commerce` | Seller onboarding (isolated Vendure Channels), product catalog with Valkey cache, seller-grouped unified multi-vendor cart, Finance escrow checkout (`checkoutGroupId`), returns/disputes, fulfilment. | `PROVISION_SELLER_CHANNEL`, `RELEASE_SELLER_PAYOUT` (D+1 release every 15m) |
 | **Social** | `/v1/social` | Profiles, follow/unfollow/block, Home/Explore/User/Hashtag feeds, threads, likes/reposts/bookmarks, shoppable posts (`taggedProduct`), FalkorDB friend-of-friend suggestions, Valkey trending tags. | `cg-social-provisioner`, `cg-social-graph-follows`, `cg-social-graph-posts` |
-| **Communications** | `/v1/comm` | XMPP WebSocket credentials (`@xmpp/client`), 1:1 DMs, group rooms, order-linked buyer/seller threads, LiveKit audio/video call tokens. | `cg-comm-provisioner`, `cg-comm-finance-receipts`, `cg-comm-order-placed`, `cg-comm-order-shipped`, `cg-comm-dispute-opened` |
-| **Mini Apps** | `/v1/miniapps` | App store catalog, granular user consent grants, Ed25519-signed bundle launches, short-lived `aud: "miniapp"` sandbox JWTs, developer portal version submission. | `VALIDATE_BUNDLE` (`fflate` zip inspection + static JS/HTML security scan + Ed25519 signing) |
+
+| **Communications** | `/v1/comm` | XMPP WebSocket credentials (`@xmpp/client`), 1:1 DMs, group rooms, order-linked buyer/seller threads, LiveKit audio/video call tokens, LiveKit Data Rooms (`/v1/comm/data-rooms/*`) with `p2p` & `authoritative` modes and `app.comm.v1.DataPacket` binary Protobuf streaming. | `cg-comm-provisioner`, `cg-comm-finance-receipts`, `cg-comm-order-placed`, `cg-comm-order-shipped`, `cg-comm-dispute-opened`, `cg-comm-miniapp-receipts` |
+| **Mini Apps** | `/v1/miniapps` | App store catalog, granular user consent grants, Ed25519-signed bundle launches, short-lived `aud: "miniapp"` sandbox JWTs, developer portal version submission, full-stack `manifestVersion: "1.1.0"` server-side AssemblyScript/Wasm hooks. | `VALIDATE_BUNDLE` (`fflate` zip inspection + static JS/HTML & `.wasm` validation + Ed25519 signing), `WasmHookRunnerService` (`worker_threads` Wasm sandbox + NATS JetStream event router) |
 
 ## 4. Expo Mobile Client Architecture (`mobile/`)
 
@@ -214,7 +215,7 @@ await platform.social.createPost({
 });
 ```
 
-#### Communications (`@xmpp/client` + LiveKit Calls)
+#### Communications (`@xmpp/client` + LiveKit Calls & Data Rooms)
 
 ```typescript
 // Fetch XMPP credentials for @xmpp/client WebSocket connection
@@ -224,6 +225,13 @@ const creds = await platform.comm.getCredentials();
 // Start an audio or video call inside any room
 const call = await platform.comm.startCall({ roomId, kind: 'video' });
 // Pass call.serverUrl and call.token to @livekit/react-native
+
+// Create a real-time LiveKit Data Room for binary Protobuf streaming
+const dataSession = await platform.comm.createDataRoom({
+  title: 'Live Lobby',
+  mode: 'p2p',
+  visibility: 'public',
+});
 ```
 
 #### Mini Apps (Consent, Launch & Ed25519 Verification)

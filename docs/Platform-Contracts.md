@@ -200,9 +200,9 @@ export interface PlatformClient {
 
 ### Key DTOs (`@project/domain-communications`)
 - **`CommCredentials`:** `{ userId: string; jid: string; password: string; websocketUrl: string; conferenceDomain: string }`
-- **`RoomMember`:** `{ userId: string; jid: string; displayName: string; avatarUrl: string | null; role: 'owner' | 'admin' | 'member'; joinedAt: string }`
-- **`Room`:** `{ id: string; roomJid: string; kind: 'dm' | 'group' | 'order' | 'support'; title: string | null; linkedOrderId: string | null; members: RoomMember[]; lastActivityAt: string; createdAt: string }`
-- **`ReceiptCardPayload`:** `{ cardType: 'payment_receipt' | 'order_placed' | 'order_shipped' | 'dispute_opened'; referenceId: string; title: string; subtitle: string | null; amountMinor: string | null; currency: string | null; deepLink: string; timestamp: string }`
+- **`RoomMember`:** `{ userId: string; jid: string; displayName: string; avatarUrl: string | null; role: 'owner' | 'admin' | 'member' | 'spectator'; joinedAt: string }`
+- **`Room`:** `{ id: string; roomJid: string; kind: RoomKind; title: string | null; linkedOrderId: string | null; members: RoomMember[]; lastActivityAt: string; createdAt: string }`
+- **`ReceiptCardPayload`:** `{ cardType: 'payment_receipt' | 'order_placed' | 'order_shipped' | 'dispute_opened' | 'miniapp_card'; referenceId: string; title: string; subtitle: string | null; amountMinor: string | null; currency: string | null; deepLink: string; timestamp: string }`
 - **`StickerStanzaPayload`:** `{ packId: string; stickerId: string; assetUrl: string; isAnimated: boolean; altText: string }`
 - **`StartCallInput`:** `{ roomId: string; kind?: 'audio' | 'video' }`
 - **`CallSession`:** `{ id: string; roomId: string; livekitRoomName: string; kind: 'audio' | 'video'; status: 'ringing' | 'active' | 'ended'; initiatedBy: string; startedAt: string; endedAt: string | null }`

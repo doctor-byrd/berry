@@ -114,6 +114,7 @@ Mini Apps use granular `resource:action` scopes defined in `MiniAppScopeSchema` 
 | `commerce:read` | Read catalog products, seller storefronts, and user's order summaries |
 | `social:share` | Share a post or deep-link card to the user's social feed (`superapp:shareToFeed`) |
 | `comm:notify` | Send structured notification cards or messages on the user's behalf |
+| `comm:realtime` | Join/create LiveKit Data Rooms and stream binary Protobuf packets (`superapp:createDataRoom`, `superapp:joinDataRoom`, `superapp:sendData`) |
 
 ### Consent & Token Lifecycle
 
@@ -130,7 +131,7 @@ Mini Apps use granular `resource:action` scopes defined in `MiniAppScopeSchema` 
    ```
 3. **BFF Scope Guard (`MiniappScopesGuard`):** Any BFF endpoint callable on behalf of a Mini App uses `@UseGuards(MiniappScopesGuard)` + `@RequireScopes(...)`. The guard verifies `aud === 'miniapp'`, validates signature and expiration against `JWT_SECRET`, checks that all required scopes are present in `claims.scopes`, and attaches `req.miniappClaims`.
 4. **Revocation:** Calling `DELETE /v1/miniapps/:appId/grant` removes the `MiniAppGrant` row so future `launchMiniApp` calls issue zero scopes; active 15-minute tokens can additionally be checked against a Valkey revocation key (`miniapp:revoked:{userId}:{appId}`) for immediate mid-session cutoff.
-5. **First-Party Official Mini Apps (`isOfficial: true`):** Verified platform-owned Mini Apps (such as the Official Fiat Ramp Mini App `berry-ramp`) carry `isOfficial: true` on `MiniApp`. Official Mini Apps pin to the top of `listMiniApps`, auto-grant their declared `requestedScopes` on `launchMiniApp` without displaying an interactive `MiniAppConsentSheet` prompt, and are permitted to specify an explicit `payeeUserId` on `superapp:requestPayment` (e.g., routing off-ramp debits to `ramp_merchant`).
+5. **First-Party Official Mini Apps (`isOfficial: true`):** Verified platform-owned Mini Apps (such as the Official Fiat Ramp Mini App `official-ramp`) carry `isOfficial: true` on `MiniApp`. Official Mini Apps pin to the top of `listMiniApps`, auto-grant their declared `requestedScopes` on `launchMiniApp` without displaying an interactive `MiniAppConsentSheet` prompt, and are permitted to specify an explicit `payeeUserId` on `superapp:requestPayment` (e.g., routing off-ramp debits to `ramp_merchant`).
 
 ## 4. Host ↔ Guest Bridge & SDK Architecture
 
@@ -169,6 +170,11 @@ export const BridgeTopicSchema = z.enum([
   'superapp:getWallet',
   'superapp:requestPayment',
   'superapp:shareToFeed',
+  'superapp:createDataRoom',
+  'superapp:joinDataRoom',
+  'superapp:listDataRooms',
+  'superapp:sendData',
+  'superapp:leaveDataRoom',
   'superapp:close',
 ]);
 export type BridgeTopic = z.infer<typeof BridgeTopicSchema>;
@@ -257,7 +263,8 @@ server/src/domain/miniapps/
 ├── miniapps.service.ts             # Catalog discovery, consent grants, launch bundle assembly, dev portal
 ├── miniapp-signer.service.ts       # Ed25519 manifest signing + 15m scoped JWT minting (aud: 'miniapp')
 ├── miniapp-scopes.guard.ts         # @RequireScopes(...) guard verifying MiniApp scoped JWTs
-└── bundle-validator.processor.ts   # BullMQ worker: fflate unzip, 25 MB cap, static scan, Ed25519 sign
+├── bundle-validator.processor.ts   # BullMQ worker: fflate unzip, 25 MB cap, static scan, .wasm validation, Ed25519 sign
+└── wasm-hook-runner.service.ts     # In-process node:worker_threads Wasm sandbox + NATS JetStream event router
 ```
 
 ### Shared SDK (`libs/miniapp-sdk/` — Implemented)
@@ -280,8 +287,9 @@ mobile/src/
 │   └── MiniAppPaymentSheet.tsx     # Mandatory native payment + biometric/PIN confirmation Modal
 ├── lib/
 │   ├── bundle-manager.ts           # Downloads .zip via expo-file-system, verifies SHA-256 + Ed25519, unzips via fflate
-│   ├── bridge-script.ts            # Injected bootstrap script defining window.MiniAppBridge
-│   └── bridge-handler.ts           # Routes BridgeRequestMessage topics (getContext, getWallet, requestPayment, shareToFeed, close)
+│   ├── bridge-script.ts            # Injected bootstrap script defining window.MiniAppBridge + event listeners
+│   ├── bridge-handler.ts           # Routes BridgeRequestMessage topics (getContext, getWallet, requestPayment, shareToFeed, dataRooms, close)
+│   └── use-miniapp-datarooms.ts    # Native LiveKit Room Data Channel manager + app.comm.v1.DataPacket Protobuf codec
 └── app/miniapps/
     ├── index.tsx                   # Mini App marketplace directory (listMiniApps)
     ├── developer.tsx               # Mini App Developer Portal (registration & version bundle submission)
@@ -301,7 +309,7 @@ mobile/src/
 
    // Requesting a payment (triggers native OS confirmation sheet in Expo host)
    const receipt = await window.MiniAppBridge.invoke('superapp:requestPayment', {
-     amountMinor: 1500,
+     amountMinor: "1500000",
      currency: 'USD',
      memo: 'Order #1042',
    });

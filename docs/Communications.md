@@ -54,10 +54,13 @@ Stream: `COMMUNICATIONS` (`communications.*`). Uses the same Outbox pattern as I
 - `identity.user.deleted` → disable ejabberd account, remove from active LiveKit rooms (via Server API), mark `comm_user_mappings` as deleted.
 - `finance.transfer.completed` → trigger automated "payment receipt" message to the relevant 1:1 or group chat.
 - `commerce.order.placed` / `.fulfilled` → trigger automated order status messages to the buyer-seller chat room.
+- `miniapp.receipt.card` → project structured Mini App reward/receipt cards (miniapp_card) into the target XMPP room via EjabberdAdminClient.sendReceiptCardToRoom.
 
 **Events emitted:**
 - `communications.room.created` / `.updated`
 - `communications.user.joined` / `.left` (for audit/moderation purposes, not every single message, to avoid stream spam).
+- `communications.dataroom.created`
+- `communications.dataroom.closed`
 
 ---
 
@@ -154,8 +157,8 @@ Deliberately absent: Raw XMPP stanzas or WebRTC SDP handling. The SDK provides t
 
 ## 10. Roadmap
 
-- **P0 (vertical slice)**: `comm_user_mappings` table, ejabberd provisioning on `identity.user.created`, `getMessagingToken` endpoint, basic 1:1 chat working in mobile app via native XMPP SDK.
-- **P1**: Group room creation, `getMediaToken` for LiveKit 1:1 voice/video calls, Commerce/Finance event-to-message bridging (automated receipts/updates).
+- **P0 (vertical slice)**: `comm_user_mappings` table, ejabberd provisioning on `identity.user.created`, `getMessagingToken` endpoint, basic 1:1 chat working in mobile app via native XMPP SDK. (Complete)
+- **P1**: Group room creation, `getMediaToken` for LiveKit 1:1 voice/video calls, Commerce/Finance event-to-message bridging (automated receipts/updates). (Complete)
 - **P2**: Message search indexing (syncing MAM metadata to Postgres/Meilisearch if needed), LiveKit egress to MinIO for call recordings, advanced moderation tools (message deletion, user muting).
 
 ---
@@ -207,11 +210,11 @@ message DataPacket {
 ### 5. Mini App Sandbox Integration (`@project/miniapp-sdk`)
 
 - **Scope Gating:** Requires the `comm:realtime` scope granted by the user during Mini App consent.
-- **Zero Token Exposure:** Raw LiveKit access tokens never enter the Mini App `<WebView>`. The Expo host (`<MiniAppWebViewHost>`) manages the native `@livekit/react-native` `Room` lifecycle and exposes high-level bridge operations on `window.MiniAppBridge`:
+- **Zero Token Exposure:** Raw LiveKit access tokens never enter the Mini App `<WebView>`. The Expo host (`<MiniAppWebViewHost>` via `useMiniAppDataRooms`) manages the native `livekit-client` `Room` lifecycle and exposes high-level bridge operations on `window.MiniAppBridge`:
   - `superapp:createDataRoom` / `superapp:joinDataRoom` / `superapp:listDataRooms`
   - `superapp:sendData` (`{ roomId, topic, schemaId?, payloadBase64, reliable?, targetUserIds? }`)
   - `superapp:leaveDataRoom` (automatically invoked on `superapp:close` or WebView unmount)
-- **Inbound Event Push:** Native `DataReceived` events from LiveKit are decoded by the host and pushed into the WebView via `window.__superAppBridgeEvent('comm:dataReceived', packet)`.
+- **Inbound Event Push:** Native `DataReceived` events from LiveKit are decoded by the host and pushed into the WebView via `window.__miniAppBridgeEvent('comm:dataReceived', packet)`.
 
 ---
 

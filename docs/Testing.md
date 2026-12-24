@@ -45,7 +45,7 @@
 | `finance-ledger-idempotency.e2e-spec.ts` | Finance & Ramp | P2P transfers, `IdempotencyInterceptor` (`400` missing key, `200` cached replay, `409` payload mismatch), `referenceId` persistence, dynamic QR intent lifecycle, and Ramp treasury float settlement (`credit_user` & `refund_user`) | **Implemented & Passing (4 tests)** |
 | `firefly-stablecoin.e2e.spec.ts` | Finance & FireFly / Besu | Settlement token pool verification (`POST /v1/finance/internal/tokens/pool/ensure`), internal Ramp settlement + Blnk wallet crediting, idempotent on-chain stablecoin minting & burning (`tokens/mint`, `tokens/burn`), and compliance account freeze/unfreeze (`tokens/freeze`, `tokens/unfreeze`) | **Implemented & Passing (5 tests)** |
 | `commerce-escrow-saga.e2e-spec.ts` | Commerce & Vendure | Seller onboarding (`BullMQ` + Vendure channel/zone/stock/payment/shipping provisioning), product/variant creation, cart operations, checkout settlement in Blnk, D+1 payout schedule, fulfilment (`shipped`), and return dispute payout freeze (`held_dispute`) | **Implemented & Passing (1 test)** |
-| `miniapp-lifecycle-and-bridge.e2e-spec.ts` | Mini-App Platform | Developer app registration, presigned MinIO `.zip` bundle upload, static security scanner rejection (`eval()`), Ed25519 manifest signing & auto-publish, consumer consent grant/revocation, scoped token minting, and scoped `POST /v1/finance/transfers` | **Implemented & Passing (1 test)** |
+| `miniapp-lifecycle-and-bridge.e2e.spec.ts` | Mini-App Platform & Data Rooms | Developer app registration, presigned MinIO `.zip` bundle upload, static security scanner rejection (`eval()`), Ed25519 manifest signing & auto-publish, consumer consent grant/revocation, scoped token minting, scoped `POST /v1/finance/transfers`, LiveKit Data Room creation/discovery/joining/teardown with `app.comm.v1.DataPacket` Protobuf round-trip framing, and full-stack `manifestVersion: "1.1.0"` `.wasm` bundle validation & `moduleSha256` tamper rejection | **Implemented & Passing (3 tests)** |
 | `identity-provisioning-saga.e2e-spec.ts` | Identity & Saga | Authentik HMAC-SHA256 webhook ingestion (`X-Authentik-Signature`), duplicate `event_id` deduplication, `ProvisioningCoordinatorService` saga across live Blnk, FireFly, Vendure, Pleroma, FalkorDB, ejabberd, and LiveKit, plus `user_updated` KYC tier upgrades | **Implemented & Passing (1 test)** |
 | `social-and-comm-saga.e2e-spec.ts` | Social & Comm | Pleroma post creation/likes/bookmarks/timeline feed, FalkorDB follow graph relationships, ejabberd XMPP credentials + DM & MUC group room creation, and LiveKit call token minting/join/end lifecycle | **Implemented & Passing (1 test)** |
 
@@ -57,7 +57,7 @@
 # 1. Ensure Kubernetes port-forwards / local backing services from server-e2e/.env are reachable
 # (Postgres :5432, Valkey :6379, FalkorDB :6380, NATS :4222, Blnk :5001, FireFly :8000, Vendure :8001, Pleroma :8081, ejabberd :5280, LiveKit :7880, MinIO S3 API :9000)
 
-# 2. Run all live BFF end-to-end integration suites (7 suites, 16 tests)
+# 2. Run all live BFF end-to-end integration suites (8 suites, 23 tests)
 npx nx e2e server-e2e
 ```
 
