@@ -230,6 +230,15 @@ export interface EnqueueEventOptions {
   eventId?: string;
 }
 
+export enum ApplicationDomains {
+  COMMUNICATIONS = 'communications',
+  COMMERCE = 'commerce',
+  FINANCE = 'finance',
+  MINIAPPS = 'miniapps',
+  IDENTITY = 'identity',
+  SOCIAL = 'social',
+}
+
 export enum DomainCommunicationEvents {
   ROOM_CREATED = 'communications.room.created',
   CALL_STARTED = 'communications.call.started',
@@ -275,6 +284,7 @@ export enum DomainIdentityEvents {
 
 export enum DomainMiniappEvents {
   VERSION_PUBLISHED = 'miniapp.version.published',
+  RECEIPT_CARD = 'miniapp.receipt.card',
 }
 
 export interface EventCleanupJobData {

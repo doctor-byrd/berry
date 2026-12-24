@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { Job } from 'bullmq';
 import {
+  ApplicationDomains,
   CommerceJobActions,
   DomainCommerceEvents,
   Seller,
@@ -72,7 +73,7 @@ export class SellerOnboardingProcessor extends WorkerHost {
 
         await this.eventBus.enqueue(manager, {
           type: DomainCommerceEvents.SELLER_PROVISIONED,
-          domain: 'commerce',
+          domain: ApplicationDomains.COMMERCE,
           aggregateId: seller.id,
           actorId: userId,
           traceId,

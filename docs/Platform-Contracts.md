@@ -246,5 +246,5 @@ export interface PlatformClient {
 - **`RequestPaymentPayload`:** `{ amountMinor: string; currency?: string; memo?: string; orderId?: string; referenceId?: string; payeeUserId?: string }` *(note: `payeeUserId` override is permitted only when `app.isOfficial === true`)*
 - **`SendDataBridgePayload`:** `{ roomId: string; topic: string; schemaId?: string; payloadBase64: string; reliable?: boolean; targetUserIds?: string[] }`
 - **`ServerHookSubscription`:** `{ event: string; handler: string; requiredScopes: MiniAppScope[]; mode: 'async' | 'realtime' }`
-- **`ServerHooksManifest`:** `{ runtime: 'wasmtime-v1'; module: string; moduleSha256: string; limits: { maxMemoryMb: number; maxExecutionMs: number; maxFuelInstructions: number }; subscriptions: ServerHookSubscription[] }`
-- **`WasmCallbackRequest`:** `{ appId: string; userId?: string; grantedScopes: MiniAppScope[]; causationDepth: number; action: 'send_receipt_card' | 'broadcast_data_packet' | 'kv_get' | 'kv_set'; payload: Record<string, unknown> }` *(internal service-authenticated endpoint `POST /v1/miniapps/internal/wasm-callback` via `InternalServiceGuard`)*
+- **`ServerHooksManifest`:** `{ runtime: 'wasm-worker-v1'; module: string; moduleSha256: string; limits: { maxMemoryMb: number; maxExecutionMs: number }; subscriptions: ServerHookSubscription[] }`
+- **`WasmHostAction`:** `'send_receipt_card' | 'broadcast_data_packet' | 'kv_get' | 'kv_set' | 'log'` *(in-process `worker_threads` `MessagePort` host bindings executed inside `DomainMiniappsModule`)*

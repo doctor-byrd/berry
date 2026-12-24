@@ -89,6 +89,7 @@ export const ReceiptCardTypeSchema = z.enum([
   'order_placed',
   'order_shipped',
   'dispute_opened',
+  'miniapp_card',
 ]);
 export type ReceiptCardType = z.infer<typeof ReceiptCardTypeSchema>;
 

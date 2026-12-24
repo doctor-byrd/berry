@@ -7,6 +7,7 @@ import { DataSource, In, Repository } from 'typeorm';
 import { Queue } from 'bullmq';
 import { randomUUID } from 'crypto';
 import {
+  ApplicationDomains,
   AuthenticatedUser,
   CommerceDispute,
   CommerceDisputeStatus,
@@ -357,7 +358,7 @@ export class CommerceService {
 
         await this.eventBus.enqueue(manager, {
           type: DomainCommerceEvents.ORDER_PLACED,
-          domain: 'commerce',
+          domain: ApplicationDomains.COMMERCE,
           aggregateId: persistedOrder.id,
           actorId: actor.userId,
           traceId,
@@ -488,7 +489,7 @@ export class CommerceService {
 
       await this.eventBus.enqueue(manager, {
         type: DomainCommerceEvents.DISPUTE_OPENED,
-        domain: 'commerce',
+        domain: ApplicationDomains.COMMERCE,
         aggregateId: persisted.id,
         actorId: userId,
         traceId,
@@ -819,7 +820,7 @@ export class CommerceService {
 
       await this.eventBus.enqueue(manager, {
         type: DomainCommerceEvents.ORDER_SHIPPED,
-        domain: 'commerce',
+        domain: ApplicationDomains.COMMERCE,
         aggregateId: persisted.id,
         actorId: userId,
         traceId,

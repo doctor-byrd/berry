@@ -5,6 +5,7 @@ import {
   CommerceDispute,
   CommerceOrder,
   CommRoom,
+  DomainMiniappEvents,
   EventEnvelope,
   Seller,
 } from '@project/shared-types';

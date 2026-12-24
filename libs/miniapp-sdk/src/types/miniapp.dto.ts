@@ -98,19 +98,17 @@ export const ServerHookSubscriptionSchema = z.object({
 export type ServerHookSubscription = z.infer<typeof ServerHookSubscriptionSchema>;
 
 export const ServerHooksManifestSchema = z.object({
-  runtime: z.literal('wasmtime-v1').default('wasmtime-v1'),
+  runtime: z.literal('wasm-worker-v1').default('wasm-worker-v1'),
   module: z.string().min(1).default('server/hooks.wasm'),
   moduleSha256: z.string().regex(/^[a-f0-9]{64}$/i),
   limits: z
     .object({
       maxMemoryMb: z.number().int().min(1).max(64).default(16),
       maxExecutionMs: z.number().int().min(5).max(500).default(50),
-      maxFuelInstructions: z.number().int().min(10_000).max(50_000_000).default(5_000_000),
     })
     .default({
       maxMemoryMb: 16,
       maxExecutionMs: 50,
-      maxFuelInstructions: 5_000_000,
     }),
   subscriptions: z.array(ServerHookSubscriptionSchema).min(1),
 });

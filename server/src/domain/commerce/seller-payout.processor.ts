@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, LessThanOrEqual, Repository } from 'typeorm';
 import { Job, Queue } from 'bullmq';
 import {
+  ApplicationDomains,
   CommerceJobActions,
   CommercePayout,
   CommercePayoutStatus,
@@ -83,7 +84,7 @@ export class SellerPayoutProcessor
 
           await this.eventBus.enqueue(manager, {
             type: DomainCommerceEvents.PAYOUT_RELEASED,
-            domain: 'commerce',
+            domain: ApplicationDomains.COMMERCE,
             aggregateId: payout.id,
             actorId: seller?.userId ?? payout.sellerId,
             payload: {

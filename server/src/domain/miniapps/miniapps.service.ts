@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { InjectQueue } from '@nestjs/bullmq';
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { Cache } from 'cache-manager';
 import { Repository } from 'typeorm';
 import { Queue } from 'bullmq';
 import {
@@ -12,6 +14,7 @@ import {
     MiniAppVersion,
     MiniAppVersionStatus,
     AuthenticatedUser,
+    DomainMiniappEvents,
 } from '@project/shared-types';
 import { Paged } from '@project/sdk-core';
 import {
@@ -30,12 +33,16 @@ import { ValidateBundleJobData } from './bundle-validator.processor';
 import { MiniappSignerService } from './miniapp-signer.service';
 import { StorageService } from '../../storage/storage.service';
 import { BffException } from '../../bff';
+import { EventBusService } from '../../core/event-bus.service';
 
 @Injectable()
 export class MiniappsService {
     constructor(
         private readonly storageService: StorageService,
         private readonly signerService: MiniappSignerService,
+        private readonly eventBus: EventBusService,
+        @Inject(CACHE_MANAGER) 
+        private readonly cacheManager: Cache,
         @InjectRepository(MiniApp)
         private readonly appRepo: Repository<MiniApp>,
         @InjectRepository(MiniAppVersion)
@@ -307,66 +314,160 @@ export class MiniappsService {
         return (grant?.grantedScopes ?? []) as MiniAppScope[];
     }
 
-    async handleWasmCallback(
-        input: WasmCallbackRequest,
-    ): Promise<{ ok: true; data?: Record<string, unknown> }> {
-        if (input.causationDepth >= 3) {
-        throw new BffException(
-            'WASM_CAUSATION_LIMIT',
-            'Maximum event causation depth (3) exceeded',
-            422,
-        );
-        }
-
-        const app = await this.appRepo.findOne({
-        where: { id: input.appId, status: MiniAppStatus.ACTIVE },
-        });
-        if (!app) {
-        throw new BffException('MINIAPP_NOT_FOUND', 'Active Mini App not found', 404);
-        }
-
-        // Re-verify user grant server-side so wasm-runner cannot escalate scopes
-        const effectiveScopes = input.userId
-        ? await this.resolveEffectiveScopesForUser(app.id, input.userId)
-        : app.isOfficial
-            ? ((app.requestedScopes ?? []) as MiniAppScope[])
-            : [];
-        const scopeSet = new Set<MiniAppScope>(effectiveScopes);
-
-        switch (input.action) {
-        case 'send_receipt_card': {
-            if (!scopeSet.has('comm:notify')) {
-            throw new BffException(
-                'INSUFFICIENT_SCOPE',
-                'Mini App lacks comm:notify scope for send_receipt_card',
-                403,
-            );
-            }
-            // Emits into the Communications receipt projector or returns validated card payload
-            return { ok: true, data: { queued: true } };
-        }
-
-        case 'broadcast_data_packet': {
-            if (!scopeSet.has('comm:realtime') && !app.isOfficial) {
-            throw new BffException(
-                'INSUFFICIENT_SCOPE',
-                'Mini App lacks comm:realtime scope for broadcast_data_packet',
-                403,
-            );
-            }
-            return { ok: true, data: { accepted: true } };
-        }
-
-        case 'kv_get':
-        case 'kv_set': {
-            const key = String(input.payload['key'] ?? '');
-            if (!key || key.length > 128) {
-            throw new BffException('INVALID_KV_KEY', 'KV key must be 1..128 chars', 400);
-            }
-            return { ok: true, data: { namespacedKey: `miniapp:kv:${app.id}:${key}` } };
-        }
-        }
+  async handleWasmCallback(
+    input: WasmCallbackRequest,
+  ): Promise<{ ok: true; data?: Record<string, unknown> }> {
+    if (input.causationDepth >= 3) {
+      throw new BffException(
+        'WASM_CAUSATION_LIMIT',
+        'Maximum event causation depth (3) exceeded',
+        422,
+      );
     }
+
+    const app = await this.appRepo.findOne({
+      where: { id: input.appId, status: MiniAppStatus.ACTIVE },
+    });
+    if (!app) {
+      throw new BffException('MINIAPP_NOT_FOUND', 'Active Mini App not found', 404);
+    }
+
+    const effectiveScopes = input.userId
+      ? await this.resolveEffectiveScopesForUser(app.id, input.userId)
+      : app.isOfficial
+        ? ((app.requestedScopes ?? []) as MiniAppScope[])
+        : [];
+    const scopeSet = new Set<MiniAppScope>(effectiveScopes);
+
+    switch (input.action) {
+      case 'send_receipt_card': {
+        if (!scopeSet.has('comm:notify')) {
+          throw new BffException(
+            'INSUFFICIENT_SCOPE',
+            'Mini App lacks comm:notify scope for send_receipt_card',
+            403,
+          );
+        }
+
+        const roomId = String(input.payload['roomId'] ?? '');
+        const title = String(input.payload['title'] ?? '').slice(0, 140);
+        const body = String(input.payload['body'] ?? '').slice(0, 500);
+        const actionUrl = input.payload['actionUrl']
+          ? String(input.payload['actionUrl']).slice(0, 300)
+          : undefined;
+
+        if (!roomId || !title) {
+          throw new BffException(
+            'INVALID_CARD_PAYLOAD',
+            'roomId and title are required for send_receipt_card',
+            400,
+          );
+        }
+
+        await this.eventBus.enqueueStandalone({
+          type: DomainMiniappEvents.RECEIPT_CARD,
+          domain: 'miniapp',
+          aggregateId: app.id,
+          actorId: input.userId,
+          payload: {
+            appId: app.id,
+            appName: app.name,
+            userId: input.userId,
+            roomId,
+            title,
+            body,
+            actionUrl,
+            causationDepth: input.causationDepth + 1,
+          },
+        });
+
+        return { ok: true, data: { queued: true } };
+      }
+
+      case 'broadcast_data_packet': {
+        if (!scopeSet.has('comm:realtime') && !app.isOfficial) {
+          throw new BffException(
+            'INSUFFICIENT_SCOPE',
+            'Mini App lacks comm:realtime scope for broadcast_data_packet',
+            403,
+          );
+        }
+
+        const roomId = String(input.payload['roomId'] ?? '');
+        const topic = String(input.payload['topic'] ?? '');
+        const payloadBase64 = String(input.payload['payloadBase64'] ?? '');
+        if (!roomId || !topic || !payloadBase64) {
+          throw new BffException(
+            'INVALID_DATAPACKET_PAYLOAD',
+            'roomId, topic, and payloadBase64 are required',
+            400,
+          );
+        }
+
+        await this.eventBus.enqueueStandalone({
+          type: 'miniapp.dataroom.broadcast',
+          domain: 'miniapp',
+          aggregateId: roomId,
+          actorId: input.userId,
+          payload: {
+            appId: app.id,
+            roomId,
+            topic,
+            schemaId: input.payload['schemaId']
+              ? String(input.payload['schemaId'])
+              : undefined,
+            payloadBase64,
+            reliable: input.payload['reliable'] !== false,
+            causationDepth: input.causationDepth + 1,
+          },
+        });
+
+        return { ok: true, data: { queued: true } };
+      }
+
+      case 'kv_get': {
+        const key = String(input.payload['key'] ?? '');
+        if (!key || key.length > 128) {
+          throw new BffException(
+            'INVALID_KV_KEY',
+            'KV key must be 1..128 characters',
+            400,
+          );
+        }
+        const namespacedKey = `miniapp:kv:${app.id}:${key}`;
+        const value = (await this.cacheManager.get<string>(namespacedKey)) ?? null;
+        return { ok: true, data: { key, value } };
+      }
+
+      case 'kv_set': {
+        const key = String(input.payload['key'] ?? '');
+        const value = String(input.payload['value'] ?? '');
+        const ttlSeconds =
+          typeof input.payload['ttlSeconds'] === 'number'
+            ? Math.min(Math.max(input.payload['ttlSeconds'], 60), 30 * 86_400)
+            : 7 * 86_400;
+
+        if (!key || key.length > 128) {
+          throw new BffException(
+            'INVALID_KV_KEY',
+            'KV key must be 1..128 characters',
+            400,
+          );
+        }
+        if (Buffer.byteLength(value, 'utf8') > 65_536) {
+          throw new BffException(
+            'KV_VALUE_TOO_LARGE',
+            'KV value exceeds 64 KiB limit',
+            413,
+          );
+        }
+
+        const namespacedKey = `miniapp:kv:${app.id}:${key}`;
+        await this.cacheManager.set(namespacedKey, value, ttlSeconds * 1000);
+        return { ok: true, data: { key, saved: true } };
+      }
+    }
+  }
 
     // ==========================================================================
     // DEVELOPER SUBMISSION & LIFECYCLE

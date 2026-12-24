@@ -92,8 +92,9 @@ export const DevS3Options = {
 
 export const InternalServiceGuardDefaultOptions = {
   DEFAULT_SERVICE_ID: 'ramp-service',
+  WASM_RUNNER_SERVICE_ID: 'wasm-runner',
   MAX_CLOCK_SKEW_SECONDS: 300,
-}
+};
 
 export const DomainStreamConfigs = [
   GeneralAppStreamConfig,
