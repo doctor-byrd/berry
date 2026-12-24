@@ -56,6 +56,6 @@ import { DomainMiniappsModule } from '../miniapps/miniapps.module';
     CommunicationsService,
     CommReceiptProjectorService,
   ],
-  exports: [CommunicationsService],
+  exports: [CommunicationsService, LivekitTokenService],
 })
 export class DomainCommunicationsModule {}

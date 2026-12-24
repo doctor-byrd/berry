@@ -13,6 +13,7 @@ import { CoreModule } from '../../core/core.module';
 import { StorageModule } from '../../storage/storage.module';
 import { MiniappsController } from './miniapps.controller';
 import { DomainIdentityModule } from '../identity/identity.module';
+import { DomainCommunicationsModule } from '../communications/communications.module';
 import { MiniappSignerService } from './miniapp-signer.service';
 import { MiniappsService } from './miniapps.service';
 import { MiniappScopesGuard } from './miniapp-scopes.guard';
@@ -24,6 +25,7 @@ import { WasmHookRunnerService } from './wasm-hook-runner.service';
     CoreModule,
     StorageModule,
     forwardRef(() => DomainIdentityModule),
+    forwardRef(() => DomainCommunicationsModule),
     JwtModule.register({}),
     TypeOrmModule.forFeature([
       MiniApp,

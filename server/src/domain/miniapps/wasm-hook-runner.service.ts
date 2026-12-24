@@ -3,7 +3,13 @@ import {
   Injectable,
   Logger,
   OnModuleInit,
+  forwardRef,
 } from '@nestjs/common';
+import {
+  Room as LivekitNodeRoom,
+  RoomEvent as LivekitNodeRoomEvent,
+  DataPacketKind,
+} from '@livekit/rtc-node';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
@@ -13,6 +19,9 @@ import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import {
+  DataPacketSchema,
+  decodeDataPacket,
+  encodeDataPacket,
   EventEnvelope,
   HookRequestSchema,
   HookResponseSchema,
@@ -31,6 +40,7 @@ import {
 import { EventBusService } from '../../core/event-bus.service';
 import { StorageService } from '../../storage/storage.service';
 import { MiniappsService } from './miniapps.service';
+import { LivekitTokenService } from '../communications/livekit-token.service';
 
 interface ActiveWasmAppEntry {
   appId: string;
@@ -149,7 +159,10 @@ export class WasmHookRunnerService implements OnModuleInit {
     private readonly eventBus: EventBusService,
     private readonly storageService: StorageService,
     private readonly miniappsService: MiniappsService,
+    private readonly activeDataRooms = new Map<string,{ lkRoom: LivekitNodeRoom; appId: string; sequence: bigint }>(),
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
+    @Inject(forwardRef(() => LivekitTokenService))
+    private readonly livekitTokenService: LivekitTokenService,
     @InjectRepository(MiniApp)
     private readonly appRepo: Repository<MiniApp>,
     @InjectRepository(MiniAppVersion)
