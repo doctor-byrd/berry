@@ -8,8 +8,12 @@ import {
   CallTokenResponseSchema,
   CommCredentials,
   CommCredentialsSchema,
+  CreateDataRoomInput,
   CreateDmInput,
   CreateGroupRoomInput,
+  DataRoomQuery,
+  DataRoomSession,
+  DataRoomSessionSchema,
   PagedRoomsSchema,
   Room,
   RoomSchema,
@@ -83,6 +87,38 @@ export class CommunicationsClient implements CommunicationsContract {
       `/v1/comm/calls/${encodeURIComponent(callId)}/end`,
       {},
       { schema: CallSessionSchema },
+    );
+  }
+
+  createDataRoom(input: CreateDataRoomInput): Promise<DataRoomSession> {
+    return this.http.post('/v1/comm/data-rooms', input, {
+      schema: DataRoomSessionSchema,
+    });
+  }
+
+  listDataRooms(q?: DataRoomQuery): Promise<Paged<Room>> {
+    return this.http.get('/v1/comm/data-rooms', {
+      query: {
+        cursor: q?.cursor,
+        limit: q?.limit,
+        ownerAppId: q?.ownerAppId,
+        mode: q?.mode,
+      },
+      schema: PagedRoomsSchema,
+    });
+  }
+
+  joinDataRoom(roomId: string): Promise<DataRoomSession> {
+    return this.http.post(
+      `/v1/comm/data-rooms/${encodeURIComponent(roomId)}/join`,
+      {},
+      { schema: DataRoomSessionSchema },
+    );
+  }
+
+  async closeDataRoom(roomId: string): Promise<void> {
+    await this.http.delete(
+      `/v1/comm/data-rooms/${encodeURIComponent(roomId)}`,
     );
   }
 }

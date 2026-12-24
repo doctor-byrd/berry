@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package app.comm.v1;
+
+// Standard outer envelope transmitted over LiveKit WebRTC SCTP Data Channels.
+message DataPacket {
+  string topic = 1;            // Routing topic (e.g., "game.state", "game.input", "app.presence")
+  string schema_id = 2;        // Optional developer schema identifier (e.g., "chess.v1.Move")
+  string sender_id = 3;        // Internal userId or "system:<appId>"
+  bool is_authoritative = 4; // True ONLY when emitted by a trusted server participant
+  uint64 sequence = 5;         // Monotonic per-sender counter for ordering/dropping stale frames
+  bytes payload = 6;           // Domain- or MiniApp-specific serialized Protobuf bytes
+}

@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package app.miniapp.v1;
+
+// Input envelope passed into Wasm guest export `handle_hook(ptr, len) -> i64`.
+message HookRequest {
+  string app_id = 1;
+  string handler = 2;
+  string trigger_type = 3;          // "nats_event" | "dataroom_packet"
+  string subject = 4;               // e.g., "commerce.order.placed" or DataPacket topic
+  string user_id = 5;               // Verified subject userId (empty only for room-wide ticks)
+  repeated string granted_scopes = 6;
+  uint32 causation_depth = 7;       // Loop-prevention depth counter
+  bytes payload = 8;                // Event JSON/Protobuf or app.comm.v1.DataPacket bytes
+}
+
+// Output envelope returned from Wasm guest export `handle_hook`.
+message HookResponse {
+  int32 status_code = 1;            // 0 = ok, non-zero = handler error
+  repeated bytes outbound_packets = 2; // Optional app.comm.v1.DataPacket frames for LiveKit broadcast
+  string error_message = 3;
+}
+
+// Host capability request passed from Wasm guest to `app_host.host_call(ptr, len) -> i64`.
+message HostCallRequest {
+  string action = 1;                // "send_receipt_card" | "broadcast_data_packet" | "kv_get" | "kv_set" | "log"
+  bytes payload = 2;                // JSON or action-specific Protobuf payload
+}
+
+// Host capability response returned from `app_host.host_call`.
+message HostCallResponse {
+  int32 status_code = 1;            // 0 = ok, non-zero = error/scope denied
+  bytes payload = 2;                // Response bytes (e.g., kv_get value)
+  string error_message = 3;
+}

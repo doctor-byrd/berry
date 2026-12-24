@@ -5,7 +5,7 @@ import { createPagedSchema, PageOptsSchema } from '@project/sdk-core';
 // ENUMS & VALUE SCHEMAS
 // ============================================================================
 
-export const RoomKindSchema = z.enum(['dm', 'group', 'order', 'support']);
+export const RoomKindSchema = z.enum(['dm', 'group', 'order', 'support', 'data']);
 export type RoomKind = z.infer<typeof RoomKindSchema>;
 
 export const RoomMemberRoleSchema = z.enum(['owner', 'admin', 'member']);
@@ -211,3 +211,53 @@ export const CallTokenResponseSchema = z.object({
   token: z.string(),
 });
 export type CallTokenResponse = z.infer<typeof CallTokenResponseSchema>;
+
+// ============================================================================
+// LIVEKIT DATA ROOMS & PROTOBUF STREAMING
+// ============================================================================
+
+export const DataRoomModeSchema = z.enum(['p2p', 'authoritative']);
+export type DataRoomMode = z.infer<typeof DataRoomModeSchema>;
+
+export const DataRoomVisibilitySchema = z.enum(['public', 'private']);
+export type DataRoomVisibility = z.infer<typeof DataRoomVisibilitySchema>;
+
+export const DataRoomRoleSchema = z.enum(['host', 'player', 'spectator', 'system']);
+export type DataRoomRole = z.infer<typeof DataRoomRoleSchema>;
+
+export const CreateDataRoomInputSchema = z.object({
+  title: z.string().min(1).max(120).optional(),
+  mode: DataRoomModeSchema.default('p2p'),
+  visibility: DataRoomVisibilitySchema.default('private'),
+  ownerAppId: z.string().uuid().optional(),
+  maxParticipants: z.number().int().min(2).max(100).default(16),
+  idleTtlSeconds: z.number().int().min(30).max(86400).default(900),
+});
+export type CreateDataRoomInput = z.infer<typeof CreateDataRoomInputSchema>;
+
+export const DataRoomQuerySchema = PageOptsSchema.extend({
+  ownerAppId: z.string().uuid().optional(),
+  mode: DataRoomModeSchema.optional(),
+});
+export type DataRoomQuery = z.infer<typeof DataRoomQuerySchema>;
+
+export const DataRoomSessionSchema = z.object({
+  room: RoomSchema,
+  /** LiveKit server WebSocket URL */
+  serverUrl: z.string(),
+  /** Short-lived data-scoped JWT (canPublish=false, canSubscribe=true, canPublishData=role !== 'spectator') */
+  token: z.string(),
+  participantIdentity: z.string(),
+  role: DataRoomRoleSchema,
+});
+export type DataRoomSession = z.infer<typeof DataRoomSessionSchema>;
+
+export const DataPacketEnvelopeSchema = z.object({
+  topic: z.string().min(1),
+  schemaId: z.string().optional(),
+  senderId: z.string().min(1),
+  isAuthoritative: z.boolean().default(false),
+  sequence: z.string().regex(/^\d+$/),
+  payloadBase64: z.string(),
+});
+export type DataPacketEnvelope = z.infer<typeof DataPacketEnvelopeSchema>;
