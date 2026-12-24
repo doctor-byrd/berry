@@ -2,13 +2,13 @@ import {
   Inject,
   Injectable,
   Logger,
+  OnModuleDestroy,
   OnModuleInit,
   forwardRef,
 } from '@nestjs/common';
 import {
   Room as LivekitNodeRoom,
   RoomEvent as LivekitNodeRoomEvent,
-  DataPacketKind,
 } from '@livekit/rtc-node';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
@@ -19,7 +19,6 @@ import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import {
-  DataPacketSchema,
   decodeDataPacket,
   encodeDataPacket,
   EventEnvelope,
@@ -52,21 +51,13 @@ interface ActiveWasmAppEntry {
   hooks: ServerHooksManifest;
 }
 
-/**
- * Self-contained worker_threads script (`eval: true`) so Webpack single-file
- * builds (`dist/server/main.js`) require zero extra entrypoints.
- *
- * Uses SharedArrayBuffer + Atomics.wait so guest Wasm `app_host.host_call`
- * can synchronously invoke async NestJS host services (Valkey KV, EventBus)
- * while the parent thread enforces a hard `worker.terminate()` wall-clock limit.
- */
 const WASM_WORKER_SCRIPT = `
 const { parentPort, workerData } = require('node:worker_threads');
 
 (async () => {
   try {
     const { wasmBytes, requestBytes, maxMemoryPages, syncSab } = workerData;
-    const ctrl = new Int32Array(syncSab, 0, 2); // [0]=state (0=idle,1=req,2=done), [1]=byteLen
+    const ctrl = new Int32Array(syncSab, 0, 2);
     const dataBuf = new Uint8Array(syncSab, 8);
 
     const memory = new WebAssembly.Memory({
@@ -93,7 +84,6 @@ const { parentPort, workerData } = require('node:worker_threads');
           Atomics.store(ctrl, 0, 1);
           parentPort.postMessage({ type: 'host_call' });
 
-          // Block worker thread (never main thread) until host resolves action
           Atomics.wait(ctrl, 0, 1);
 
           const resLen = Atomics.load(ctrl, 1);
@@ -143,8 +133,9 @@ const { parentPort, workerData } = require('node:worker_threads');
   }
 })();
 `;
+
 @Injectable()
-export class WasmHookRunnerService implements OnModuleInit {
+export class WasmHookRunnerService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(WasmHookRunnerService.name);
   private readonly encoder = new TextEncoder();
   private readonly decoder = new TextDecoder();
@@ -155,11 +146,16 @@ export class WasmHookRunnerService implements OnModuleInit {
   /** Cached raw `.wasm` bytes keyed by `wasmModuleSha256` */
   private readonly wasmBinaryCache = new Map<string, Uint8Array>();
 
+  /** Active server-authoritative LiveKit Data Rooms keyed by roomId */
+  private readonly activeDataRooms = new Map<
+    string,
+    { lkRoom: LivekitNodeRoom; appId: string; sequence: bigint }
+  >();
+
   constructor(
     private readonly eventBus: EventBusService,
     private readonly storageService: StorageService,
     private readonly miniappsService: MiniappsService,
-    private readonly activeDataRooms = new Map<string,{ lkRoom: LivekitNodeRoom; appId: string; sequence: bigint }>(),
     @Inject(CACHE_MANAGER) private readonly cacheManager: Cache,
     @Inject(forwardRef(() => LivekitTokenService))
     private readonly livekitTokenService: LivekitTokenService,
@@ -172,7 +168,6 @@ export class WasmHookRunnerService implements OnModuleInit {
   async onModuleInit(): Promise<void> {
     await this.reloadActiveWasmApps();
 
-    // Hot-reload newly published Mini App versions containing serverHooks
     await this.eventBus.subscribe<{
       appId: string;
       wasmModuleSha256?: string | null;
@@ -187,7 +182,6 @@ export class WasmHookRunnerService implements OnModuleInit {
       },
     });
 
-    // Subscribe to core platform event streams (COMMERCE, FINANCE, SOCIAL)
     const streams: Array<{ stream: string; subject: string; group: string }> = [
       { stream: 'COMMERCE', subject: 'commerce.>', group: 'cg-wasm-commerce' },
       { stream: 'FINANCE', subject: 'finance.>', group: 'cg-wasm-finance' },
@@ -204,8 +198,44 @@ export class WasmHookRunnerService implements OnModuleInit {
         },
       });
     }
+
+    await this.eventBus.subscribe<{
+      roomId: string;
+      livekitRoomName: string;
+      ownerAppId?: string | null;
+      mode?: string | null;
+    }>({
+      stream: 'COMMUNICATIONS',
+      subject: 'communications.dataroom.created',
+      consumerGroup: 'cg-wasm-datarooms',
+      handler: async (envelope) => {
+        const { roomId, livekitRoomName, ownerAppId, mode } = envelope.payload;
+        if (mode !== 'authoritative' || !ownerAppId || !livekitRoomName) {
+          return;
+        }
+        await this.attachAuthoritativeDataRoom(
+          roomId,
+          livekitRoomName,
+          ownerAppId,
+        );
+      },
+    });
+
+    await this.eventBus.subscribe<{ roomId: string }>({
+      stream: 'COMMUNICATIONS',
+      subject: 'communications.dataroom.closed',
+      consumerGroup: 'cg-wasm-datarooms-close',
+      handler: async (envelope) => {
+        await this.detachAuthoritativeDataRoom(envelope.payload.roomId);
+      },
+    });
   }
 
+  async onModuleDestroy(): Promise<void> {
+    for (const roomId of Array.from(this.activeDataRooms.keys())) {
+      await this.detachAuthoritativeDataRoom(roomId);
+    }
+  }
   async reloadActiveWasmApps(): Promise<void> {
     const apps = await this.appRepo.find({
       where: { status: MiniAppStatus.ACTIVE },
@@ -281,7 +311,6 @@ export class WasmHookRunnerService implements OnModuleInit {
         : 0;
     if (causationDepth >= 3) return;
 
-    // Extract subject actor userId from envelope or payload
     const subjectUserId =
       envelope.actorId ||
       (typeof envelope.payload['buyerId'] === 'string'
@@ -296,7 +325,6 @@ export class WasmHookRunnerService implements OnModuleInit {
       );
       if (matchingSubs.length === 0) continue;
 
-      // Enforce per-user consent grant before executing third-party hooks
       if (!subjectUserId && !entry.isOfficial) continue;
 
       const effectiveScopes = subjectUserId
@@ -331,7 +359,110 @@ export class WasmHookRunnerService implements OnModuleInit {
       }
     }
   }
+  private async attachAuthoritativeDataRoom(
+    roomId: string,
+    livekitRoomName: string,
+    ownerAppId: string,
+  ): Promise<void> {
+    if (this.activeDataRooms.has(roomId)) return;
 
+    const entry = this.activeApps.get(ownerAppId);
+    if (!entry) return;
+
+    const realtimeSub = entry.hooks.subscriptions.find(
+      (sub) => sub.mode === 'realtime',
+    );
+    if (!realtimeSub) return;
+
+    const systemIdentity = `system:${ownerAppId}`;
+    const token = await this.livekitTokenService.mintDataRoomToken({
+      roomName: livekitRoomName,
+      participantIdentity: systemIdentity,
+      participantName: `${entry.slug} (Authoritative)`,
+      canPublishData: true,
+    });
+
+    const lkRoom = new LivekitNodeRoom();
+    const state = { lkRoom, appId: ownerAppId, sequence: BigInt(0) };
+
+    lkRoom.on(
+      LivekitNodeRoomEvent.DataReceived,
+      async (payloadBytes: Uint8Array, participant) => {
+        if (participant?.identity?.startsWith('system:')) return;
+
+        try {
+          const incoming = decodeDataPacket(payloadBytes);
+          const senderUserId = participant?.identity || incoming.senderId;
+
+          const effectiveScopes = senderUserId
+            ? await this.miniappsService.resolveEffectiveScopesForUser(
+                entry.appId,
+                senderUserId,
+              )
+            : [];
+          const scopeSet = new Set<MiniAppScope>(effectiveScopes);
+          if (!realtimeSub.requiredScopes.every((s) => scopeSet.has(s))) {
+            return;
+          }
+
+          const outboundFrames = await this.runInWorker(entry, {
+            handler: realtimeSub.handler,
+            triggerType: 'dataroom_packet',
+            subject: incoming.topic,
+            userId: senderUserId,
+            grantedScopes: effectiveScopes,
+            causationDepth: 0,
+            payload: payloadBytes,
+          });
+
+          for (const rawFrame of outboundFrames) {
+            const decodedOut = decodeDataPacket(rawFrame);
+            state.sequence += BigInt(1);
+            const signedBytes = encodeDataPacket({
+              topic: decodedOut.topic || incoming.topic,
+              schemaId: decodedOut.schemaId ?? '',
+              senderId: systemIdentity,
+              isAuthoritative: true,
+              sequence: state.sequence,
+              payload: decodedOut.payload,
+            });
+
+            await lkRoom.localParticipant?.publishData(signedBytes, {
+              reliable: true,
+              topic: decodedOut.topic || incoming.topic,
+            });
+          }
+        } catch (err) {
+          this.logger.warn(
+            `Authoritative DataRoom [${roomId}] packet error: ${
+              err instanceof Error ? err.message : err
+            }`,
+          );
+        }
+      },
+    );
+
+    lkRoom.on(LivekitNodeRoomEvent.Disconnected, () => {
+      this.activeDataRooms.delete(roomId);
+    });
+
+    await lkRoom.connect(this.livekitTokenService.serverUrl, token, {
+      autoSubscribe: true,
+      dynacast: false,
+    });
+
+    this.activeDataRooms.set(roomId, state);
+    this.logger.log(
+      `Attached authoritative Wasm runner [${entry.slug}] to DataRoom [${roomId}]`,
+    );
+  }
+
+  private async detachAuthoritativeDataRoom(roomId: string): Promise<void> {
+    const existing = this.activeDataRooms.get(roomId);
+    if (!existing) return;
+    this.activeDataRooms.delete(roomId);
+    await existing.lkRoom.disconnect().catch(() => undefined);
+  }
   private async runInWorker(
     entry: ActiveWasmAppEntry,
     input: {
@@ -343,7 +474,7 @@ export class WasmHookRunnerService implements OnModuleInit {
       causationDepth: number;
       payload: Uint8Array;
     },
-  ): Promise<void> {
+  ): Promise<Uint8Array[]> {
     const wasmBytes = await this.getWasmBinary(entry);
     const reqMsg = create(HookRequestSchema, {
       appId: entry.appId,
@@ -357,7 +488,6 @@ export class WasmHookRunnerService implements OnModuleInit {
     });
     const requestBytes = toBinary(HookRequestSchema, reqMsg);
 
-    // 128 KiB SharedArrayBuffer for synchronous host_call RPCs
     const syncSab = new SharedArrayBuffer(8 + 131_072);
     const ctrl = new Int32Array(syncSab, 0, 2);
     const dataBuf = new Uint8Array(syncSab, 8);
@@ -366,7 +496,7 @@ export class WasmHookRunnerService implements OnModuleInit {
       Math.floor((entry.hooks.limits.maxMemoryMb * 1024 * 1024) / 65_536),
     );
 
-    await new Promise<void>((resolve, reject) => {
+    return new Promise<Uint8Array[]>((resolve, reject) => {
       let settled = false;
       const worker = new Worker(WASM_WORKER_SCRIPT, {
         eval: true,
@@ -390,13 +520,13 @@ export class WasmHookRunnerService implements OnModuleInit {
         }
       }, entry.hooks.limits.maxExecutionMs);
 
-      const finish = (err?: Error) => {
+      const finish = (err?: Error, outboundPackets: Uint8Array[] = []) => {
         if (settled) return;
         settled = true;
         clearTimeout(killTimer);
         void worker.terminate();
         if (err) reject(err);
-        else resolve();
+        else resolve(outboundPackets);
       };
 
       worker.on(
@@ -428,6 +558,7 @@ export class WasmHookRunnerService implements OnModuleInit {
               msg.responseBytes,
             ) as unknown as {
               statusCode: number;
+              outboundPackets?: Uint8Array[];
               errorMessage: string;
             };
             if (hookRes.statusCode !== 0) {
@@ -438,7 +569,7 @@ export class WasmHookRunnerService implements OnModuleInit {
                 ),
               );
             } else {
-              finish();
+              finish(undefined, hookRes.outboundPackets ?? []);
             }
             return;
           }
@@ -468,7 +599,10 @@ export class WasmHookRunnerService implements OnModuleInit {
     rawCallBytes: Uint8Array,
   ): Promise<Uint8Array> {
     try {
-      const callReq = fromBinary(HostCallRequestSchema, rawCallBytes) as unknown as {
+      const callReq = fromBinary(
+        HostCallRequestSchema,
+        rawCallBytes,
+      ) as unknown as {
         action: string;
         payload: Uint8Array;
       };
@@ -490,7 +624,7 @@ export class WasmHookRunnerService implements OnModuleInit {
         );
       }
 
-      const scopeSet = new Set(ctx.grantedScopes);
+      const scopeSet = new Set<MiniAppScope>(ctx.grantedScopes);
 
       if (callReq.action === 'kv_get') {
         const key = String(payloadJson['key'] ?? '');

@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { forwardRef, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import {
   CommCallSession,
@@ -29,8 +29,8 @@ import { DomainMiniappsModule } from '../miniapps/miniapps.module';
 @Module({
   imports: [
     CoreModule,
-    DomainIdentityModule,
-    DomainMiniappsModule,
+    forwardRef(() => DomainMiniappsModule),
+    forwardRef(() => DomainIdentityModule),
     StorageModule,
     TypeOrmModule.forFeature([
       CommIdentity,
