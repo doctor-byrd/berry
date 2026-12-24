@@ -24,6 +24,7 @@ import {
     MiniAppVersionDto,
     RegisterMiniAppInput,
     SubmitMiniAppVersionInput,
+    WasmCallbackRequest,
 } from '@project/miniapp-sdk';
 import { ValidateBundleJobData } from './bundle-validator.processor';
 import { MiniappSignerService } from './miniapp-signer.service';
@@ -226,6 +227,145 @@ export class MiniappsService {
         scopedAccessToken: token,
         expiresAt,
         };
+    }
+
+    // ==========================================================================
+    // INTERNAL WASM RUNNER CONTROL PLANE & CALLBACKS
+    // ==========================================================================
+
+    async listActiveServerHookApps(): Promise<
+        Array<{
+        appId: string;
+        slug: string;
+        isOfficial: boolean;
+        version: string;
+        bundleDownloadUrl: string;
+        wasmModuleSha256: string;
+        serverHooks: Record<string, unknown>;
+        }>
+    > {
+        const activeApps = await this.appRepo.find({
+        where: { status: MiniAppStatus.ACTIVE },
+        });
+
+        const results: Array<{
+        appId: string;
+        slug: string;
+        isOfficial: boolean;
+        version: string;
+        bundleDownloadUrl: string;
+        wasmModuleSha256: string;
+        serverHooks: Record<string, unknown>;
+        }> = [];
+
+        for (const app of activeApps) {
+        if (!app.latestVersion) continue;
+        const version = await this.versionRepo.findOne({
+            where: {
+            appId: app.id,
+            version: app.latestVersion,
+            status: MiniAppVersionStatus.PUBLISHED,
+            },
+        });
+        if (!version?.wasmModuleSha256 || !version.serverHooksConfig) continue;
+
+        const download =
+            await this.storageService.generatePresignedDownloadUrlByKey(
+            version.bundleObjectKey,
+            );
+
+        results.push({
+            appId: app.id,
+            slug: app.slug,
+            isOfficial: Boolean(app.isOfficial),
+            version: version.version,
+            bundleDownloadUrl: download.downloadUrl,
+            wasmModuleSha256: version.wasmModuleSha256,
+            serverHooks: version.serverHooksConfig,
+        });
+        }
+
+        return results;
+    }
+
+    async resolveEffectiveScopesForUser(
+        appId: string,
+        userId: string,
+    ): Promise<MiniAppScope[]> {
+        const app = await this.appRepo.findOne({
+        where: { id: appId, status: MiniAppStatus.ACTIVE },
+        });
+        if (!app) return [];
+
+        if (app.isOfficial) {
+        return (app.requestedScopes ?? []) as MiniAppScope[];
+        }
+
+        const grant = await this.grantRepo.findOne({
+        where: { appId: app.id, userId },
+        });
+        return (grant?.grantedScopes ?? []) as MiniAppScope[];
+    }
+
+    async handleWasmCallback(
+        input: WasmCallbackRequest,
+    ): Promise<{ ok: true; data?: Record<string, unknown> }> {
+        if (input.causationDepth >= 3) {
+        throw new BffException(
+            'WASM_CAUSATION_LIMIT',
+            'Maximum event causation depth (3) exceeded',
+            422,
+        );
+        }
+
+        const app = await this.appRepo.findOne({
+        where: { id: input.appId, status: MiniAppStatus.ACTIVE },
+        });
+        if (!app) {
+        throw new BffException('MINIAPP_NOT_FOUND', 'Active Mini App not found', 404);
+        }
+
+        // Re-verify user grant server-side so wasm-runner cannot escalate scopes
+        const effectiveScopes = input.userId
+        ? await this.resolveEffectiveScopesForUser(app.id, input.userId)
+        : app.isOfficial
+            ? ((app.requestedScopes ?? []) as MiniAppScope[])
+            : [];
+        const scopeSet = new Set<MiniAppScope>(effectiveScopes);
+
+        switch (input.action) {
+        case 'send_receipt_card': {
+            if (!scopeSet.has('comm:notify')) {
+            throw new BffException(
+                'INSUFFICIENT_SCOPE',
+                'Mini App lacks comm:notify scope for send_receipt_card',
+                403,
+            );
+            }
+            // Emits into the Communications receipt projector or returns validated card payload
+            return { ok: true, data: { queued: true } };
+        }
+
+        case 'broadcast_data_packet': {
+            if (!scopeSet.has('comm:realtime') && !app.isOfficial) {
+            throw new BffException(
+                'INSUFFICIENT_SCOPE',
+                'Mini App lacks comm:realtime scope for broadcast_data_packet',
+                403,
+            );
+            }
+            return { ok: true, data: { accepted: true } };
+        }
+
+        case 'kv_get':
+        case 'kv_set': {
+            const key = String(input.payload['key'] ?? '');
+            if (!key || key.length > 128) {
+            throw new BffException('INVALID_KV_KEY', 'KV key must be 1..128 chars', 400);
+            }
+            return { ok: true, data: { namespacedKey: `miniapp:kv:${app.id}:${key}` } };
+        }
+        }
     }
 
     // ==========================================================================

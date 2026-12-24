@@ -136,6 +136,54 @@ export class BundleValidatorProcessor extends WorkerHost {
         }
       }
 
+      // Validate optional server-side WebAssembly module (`serverHooks`)
+      let wasmModuleSha256: string | null = null;
+      let serverHooksConfig: Record<string, unknown> | null = null;
+
+      if (manifest.serverHooks) {
+        const wasmBytes = entries[manifest.serverHooks.module];
+        if (!wasmBytes) {
+          throw new Error(
+            `Declared serverHooks module "${manifest.serverHooks.module}" not found in bundle`,
+          );
+        }
+
+        if (!WebAssembly.validate(wasmBytes)) {
+          throw new Error(
+            `Invalid WebAssembly binary at "${manifest.serverHooks.module}"`,
+          );
+        }
+
+        const actualWasmSha = createHash('sha256')
+          .update(wasmBytes)
+          .digest('hex');
+        if (
+          actualWasmSha.toLowerCase() !==
+          manifest.serverHooks.moduleSha256.toLowerCase()
+        ) {
+          throw new Error(
+            `serverHooks.moduleSha256 mismatch (expected ${manifest.serverHooks.moduleSha256}, got ${actualWasmSha})`,
+          );
+        }
+
+        const topLevelScopes = new Set(manifest.scopes);
+        for (const sub of manifest.serverHooks.subscriptions) {
+          for (const reqScope of sub.requiredScopes) {
+            if (!topLevelScopes.has(reqScope)) {
+              throw new Error(
+                `Subscription "${sub.event}" requires scope "${reqScope}" not declared in manifest.scopes`,
+              );
+            }
+          }
+        }
+
+        wasmModuleSha256 = actualWasmSha;
+        serverHooksConfig = manifest.serverHooks as unknown as Record<
+          string,
+          unknown
+        >;
+      }
+
       const manifestSignature = this.signerService.signManifest({
         appId: app.id,
         version: version.version,
@@ -145,6 +193,8 @@ export class BundleValidatorProcessor extends WorkerHost {
       await this.dataSource.transaction(async (manager) => {
         version.bundleSha256 = bundleSha256;
         version.manifestSignature = manifestSignature;
+        version.wasmModuleSha256 = wasmModuleSha256;
+        version.serverHooksConfig = serverHooksConfig;
         version.status = MiniAppVersionStatus.PUBLISHED;
         version.rejectionReason = null;
         await manager.save(MiniAppVersion, version);
@@ -166,6 +216,9 @@ export class BundleValidatorProcessor extends WorkerHost {
             versionId: version.id,
             version: version.version,
             bundleSha256,
+            bundleObjectKey: version.bundleObjectKey,
+            wasmModuleSha256,
+            serverHooks: serverHooksConfig,
           },
         });
       });
