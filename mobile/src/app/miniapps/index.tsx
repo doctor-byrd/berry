@@ -33,6 +33,7 @@ const SCOPE_LABELS: Record<MiniAppScope, string> = {
   'commerce:read': 'Store & Orders',
   'social:share': 'Share to Feed',
   'comm:notify': 'Inbox Notifications',
+  'comm:realtime': 'Send data',
 };
 
 export default function MiniAppStoreScreen() {

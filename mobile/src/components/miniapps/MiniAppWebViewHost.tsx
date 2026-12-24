@@ -18,6 +18,7 @@ import {
   handleMiniAppBridgeMessage,
   MiniAppHostCallbacks,
 } from '../../lib/bridge-handler';
+import { useMiniAppDataRooms } from '../../lib/use-miniapp-datarooms';
 import { colors, tw } from '../../lib/design';
 
 export interface MiniAppWebViewHostProps {
@@ -39,12 +40,22 @@ export function MiniAppWebViewHost({
 
   const injectedBridgeScript = useMemo(() => buildMiniAppBridgeScript(), []);
 
+  const injectScript = useCallback((js: string) => {
+    webViewRef.current?.injectJavaScript(js);
+  }, []);
+
+  const mergedCallbacks = useMiniAppDataRooms({
+    launch,
+    baseCallbacks: callbacks,
+    injectScript,
+  });
+
   const handleMessage = useCallback(
     async (event: WebViewMessageEvent) => {
       const response = await handleMiniAppBridgeMessage(
         event.nativeEvent.data,
         launch,
-        callbacks,
+        mergedCallbacks,
       );
 
       if (response && webViewRef.current) {
@@ -53,7 +64,7 @@ export function MiniAppWebViewHost({
         );
       }
     },
-    [launch, callbacks],
+    [launch, mergedCallbacks],
   );
 
   const handleShouldStartLoad = useCallback(

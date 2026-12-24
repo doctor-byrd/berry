@@ -1,11 +1,14 @@
-import { BridgeResponseMessage } from '@project/miniapp-sdk';
+import {
+  BridgeEventMessage,
+  BridgeResponseMessage,
+} from '@project/miniapp-sdk';
 
 /**
  * Generates the bootstrap JavaScript injected into the Mini App WebView
  * before any page script runs (`injectedJavaScriptBeforeContentLoaded`).
  *
- * Exposes an immutable `window.MiniAppBridge.invoke(topic, payload)` API
- * backed by `window.ReactNativeWebView.postMessage`.
+ * Exposes an immutable `window.MiniAppBridge` API for request/response RPCs
+ * (`invoke`) and host -> guest push event subscriptions (`on` / `off`).
  */
 export function buildMiniAppBridgeScript(opts?: {
   timeoutMs?: number;
@@ -19,6 +22,7 @@ export function buildMiniAppBridgeScript(opts?: {
   }
 
   var pending = new Map();
+  var listeners = new Map();
   var defaultTimeoutMs = ${timeoutMs};
 
   function generateRequestId() {
@@ -50,6 +54,44 @@ export function buildMiniAppBridgeScript(opts?: {
     }
   }
 
+  function receiveEvent(evt) {
+    if (!evt || typeof evt.event !== 'string') {
+      return;
+    }
+    var set = listeners.get(evt.event);
+    if (!set) {
+      return;
+    }
+    set.forEach(function (fn) {
+      try {
+        fn(evt.data);
+      } catch (e) {
+        console.error('[MiniAppBridge] listener error:', e);
+      }
+    });
+  }
+
+  function on(event, handler) {
+    if (typeof handler !== 'function') {
+      return function () {};
+    }
+    var set = listeners.get(event);
+    if (!set) {
+      set = new Set();
+      listeners.set(event, set);
+    }
+    set.add(handler);
+    return function unsubscribe() {
+      set.delete(handler);
+    };
+  }
+
+  function off(event, handler) {
+    var set = listeners.get(event);
+    if (set) {
+      set.delete(handler);
+    }
+  }
   function invoke(topic, payload) {
     return new Promise(function (resolve, reject) {
       if (
@@ -97,8 +139,17 @@ export function buildMiniAppBridgeScript(opts?: {
     enumerable: false,
   });
 
+  Object.defineProperty(window, '__miniAppBridgeEvent', {
+    value: receiveEvent,
+    writable: false,
+    configurable: false,
+    enumerable: false,
+  });
+
   var bridge = Object.freeze({
     invoke: invoke,
+    on: on,
+    off: off,
     getContext: function () {
       return invoke('superapp:getContext');
     },
@@ -107,6 +158,21 @@ export function buildMiniAppBridgeScript(opts?: {
     },
     shareToFeed: function (payload) {
       return invoke('superapp:shareToFeed', payload);
+    },
+    createDataRoom: function (payload) {
+      return invoke('superapp:createDataRoom', payload);
+    },
+    joinDataRoom: function (payload) {
+      return invoke('superapp:joinDataRoom', payload);
+    },
+    listDataRooms: function (payload) {
+      return invoke('superapp:listDataRooms', payload);
+    },
+    sendData: function (payload) {
+      return invoke('superapp:sendData', payload);
+    },
+    leaveDataRoom: function (payload) {
+      return invoke('superapp:leaveDataRoom', payload);
     },
     close: function () {
       return invoke('superapp:close');
@@ -135,4 +201,15 @@ export function serializeBridgeResponseScript(
 ): string {
   const serialized = JSON.stringify(response).replace(/</g, '\\u003c');
   return `window.__miniAppBridgeReceive && window.__miniAppBridgeReceive(${serialized}); true;`;
+}
+
+/**
+ * Formats a host -> guest JavaScript snippet to deliver a push
+ * `BridgeEventMessage` (e.g. `comm:dataReceived`) into `window.__miniAppBridgeEvent`.
+ */
+export function serializeBridgeEventScript(
+  event: BridgeEventMessage,
+): string {
+  const serialized = JSON.stringify(event).replace(/</g, '\\u003c');
+  return `window.__miniAppBridgeEvent && window.__miniAppBridgeEvent(${serialized}); true;`;
 }
