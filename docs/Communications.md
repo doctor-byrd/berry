@@ -199,7 +199,7 @@ message DataPacket {
 | Mode | Topology | Use Case |
 | :--- | :--- | :--- |
 | **`p2p`** | Participants publish `DataPacket` frames directly to all peers (or targeted `destinationIdentities`) via the LiveKit SFU with zero BFF hop. | Live cursors, typing/presence indicators, co-browsing, casual peer-to-peer games. |
-| **`authoritative`** | Clients publish input frames (`topic: "input.*"`) to `system-host`; a trusted server-side LiveKit participant (or sandboxed Mini App WASM worker) processes inputs and broadcasts `is_authoritative = true` state snapshots (`topic: "state.*"`). | Competitive multiplayer games, shared state machines, anti-cheat rule enforcement. |
+| **`authoritative`** | Clients publish input frames (`topic: "input.*"`) to `system-host`; `WasmHookRunnerService` joins the room via `@livekit/rtc-node` as `system:<appId>`, runs the Mini App's `mode: 'realtime'` Wasm hook, and broadcasts `is_authoritative = true` state snapshots (`topic: "state.*"`). | Competitive multiplayer games, live auctions, shared state machines, anti-cheat rule enforcement. |
 
 ### 4. Data Room Lifecycle & Cleanup
 

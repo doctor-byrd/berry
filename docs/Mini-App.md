@@ -344,7 +344,7 @@ To allow third-party developers and first-party Mini Apps to run custom server-s
 
 - **Control Plane (`MiniappsService` & `BundleValidatorProcessor`):** Owns developer bundle upload, static validation, Ed25519 signing, consent grant storage (`MiniAppGrant`), event subscription routing, and scope-enforced host bindings.
 - **Worker-Thread Compute Sandbox (`WasmHookRunnerService`):** Runs inside `DomainMiniappsModule` with zero additional Kubernetes pods or external services:
-  - Subscribes to domain events via `EventBusService` (NATS JetStream) and connects as a trusted `system:<appId>` participant to **LiveKit Data Rooms** (`mode: 'authoritative'`).
+  - Subscribes to domain events via `EventBusService` (NATS JetStream) and connects via `@livekit/rtc-node` as a trusted `system:<appId>` participant to **LiveKit Data Rooms** (`mode: 'authoritative'`), executing `mode: 'realtime'` hooks on incoming `DataPacket` frames and broadcasting `isAuthoritative = true` `outboundPackets`.
   - Fetches Ed25519-verified `.wasm` binaries from **MinIO** on cache miss and caches compiled `WebAssembly.Module` artifacts in memory keyed by `moduleSha256`.
   - Executes each hook inside an isolated `node:worker_threads` `Worker` with a bounded `WebAssembly.Memory` ceiling (`maxMemoryMb`) and a hard parent-thread wall-clock kill timer (`worker.terminate()` at `maxExecutionMs`) so infinite loops (`while (true) {}`) cannot stall the main NestJS event loop.
   - Because `WasmHookRunnerService` lives directly inside `DomainMiniappsModule`, guest host calls (`app_host.host_call`) communicate synchronously/asynchronously over the `Worker` `MessagePort` directly into `MiniappsService` (with Valkey `CACHE_MANAGER` and `EventBusService`) without extra internal HTTP round-trips.
