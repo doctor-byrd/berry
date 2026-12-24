@@ -222,21 +222,6 @@ export interface BridgeEventMessage<TData = unknown> {
   data: TData;
 }
 
-export const WasmCallbackRequestSchema = z.object({
-  appId: z.string().uuid(),
-  userId: z.string().uuid().optional(),
-  grantedScopes: z.array(MiniAppScopeSchema).default([]),
-  causationDepth: z.number().int().min(0).max(10).default(0),
-  action: z.enum([
-    'send_receipt_card',
-    'broadcast_data_packet',
-    'kv_get',
-    'kv_set',
-  ]),
-  payload: z.record(z.string(), z.unknown()),
-});
-export type WasmCallbackRequest = z.infer<typeof WasmCallbackRequestSchema>;
-
 export interface BridgeRequestMessage<TPayload = unknown> {
   requestId: string;
   topic: BridgeTopic;

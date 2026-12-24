@@ -11,7 +11,6 @@ import { InternalServiceGuardDefaultOptions } from '../common/general';
 
 const ALLOWED_SERVICE_IDS = new Set([
   InternalServiceGuardDefaultOptions.DEFAULT_SERVICE_ID,
-  InternalServiceGuardDefaultOptions.WASM_RUNNER_SERVICE_ID,
 ]);
 const MAX_CLOCK_SKEW_SECONDS = InternalServiceGuardDefaultOptions.MAX_CLOCK_SKEW_SECONDS; // 5 minutes
 
