@@ -154,6 +154,16 @@ export class BundleValidatorProcessor extends WorkerHost {
           );
         }
 
+        const compiled = await WebAssembly.compile(wasmBytes);
+        const exportNames = new Set(
+          WebAssembly.Module.exports(compiled).map((e) => e.name),
+        );
+        if (!exportNames.has('alloc') || !exportNames.has('handle_hook')) {
+          throw new Error(
+            'serverHooks Wasm module must export alloc(i32)->i32 and handle_hook(i32,i32)->i64',
+          );
+        }
+
         const actualWasmSha = createHash('sha256')
           .update(wasmBytes)
           .digest('hex');

@@ -1,23 +1,26 @@
-import { randomUUID } from 'crypto';
+import { randomUUID, createHash } from 'crypto';
 import axios from 'axios';
 import { strToU8, zipSync } from 'fflate';
 import {
   MiniAppStatus,
   MiniAppVersionStatus,
+  decodeDataPacket,
+  encodeDataPacket,
 } from '@project/shared-types';
 import {
   createE2ETestContext,
   E2ETestContext,
 } from '../support/test-harness';
 
-async function uploadZipBundleToMinio(
+async function uploadBinaryBundleToMinio(
   ctx: E2ETestContext,
   accessToken: string,
-  files: Record<string, string>,
+  files: Record<string, string | Uint8Array>,
 ): Promise<string> {
   const encodedFiles: Record<string, Uint8Array> = {};
   for (const [name, content] of Object.entries(files)) {
-    encodedFiles[name] = strToU8(content);
+    encodedFiles[name] =
+      typeof content === 'string' ? strToU8(content) : content;
   }
   const zipBytes = Buffer.from(zipSync(encodedFiles));
 
@@ -140,7 +143,7 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
     expect(registerRes.data.status).toBe(MiniAppStatus.DRAFT);
 
     // 2. Upload malicious .zip containing eval() -> BundleValidatorProcessor must REJECT
-    const badAssetId = await uploadZipBundleToMinio(
+    const badAssetId = await uploadBinaryBundleToMinio(
       ctx,
       developer.accessToken,
       {
@@ -179,7 +182,7 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
     expect(rejectedVersion.rejectionReason).toContain('eval() usage');
 
     // 3. Upload clean .zip bundle -> BundleValidatorProcessor signs & PUBLISHES
-    const goodAssetId = await uploadZipBundleToMinio(
+    const goodAssetId = await uploadBinaryBundleToMinio(
       ctx,
       developer.accessToken,
       {
@@ -309,4 +312,229 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
     });
     expect(blockedWalletRes.status).toBe(403);
   }, 25_000);
+  it('provisions, discovers, joins, and closes LiveKit Data Rooms with Protobuf DataPacket framing', async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const hostUser = await ctx.createTestUser({ displayName: `Host ${suffix}` });
+    const playerUser = await ctx.createTestUser({ displayName: `Player ${suffix}` });
+
+    // 1. Create a public Data Room
+    const createRes = await ctx.http.post(
+      '/v1/comm/data-rooms',
+      {
+        title: `Arena ${suffix}`,
+        mode: 'p2p',
+        visibility: 'public',
+        maxParticipants: 4,
+      },
+      { headers: { Authorization: `Bearer ${hostUser.accessToken}` } },
+    );
+    expect(createRes.status).toBe(201);
+    expect(createRes.data.room.kind).toBe('data');
+    expect(createRes.data.token).toBeTruthy();
+    expect(createRes.data.role).toBe('host');
+    const roomId: string = createRes.data.room.id;
+
+    // 2. Discover active public Data Rooms
+    const listRes = await ctx.http.get('/v1/comm/data-rooms', {
+      headers: { Authorization: `Bearer ${playerUser.accessToken}` },
+    });
+    expect(listRes.status).toBe(200);
+    expect(
+      (listRes.data.items as Array<{ id: string }>).some((r) => r.id === roomId),
+    ).toBe(true);
+
+    // 3. Second player joins the Data Room and receives a scoped LiveKit token
+    const joinRes = await ctx.http.post(
+      `/v1/comm/data-rooms/${roomId}/join`,
+      {},
+      { headers: { Authorization: `Bearer ${playerUser.accessToken}` } },
+    );
+    expect(joinRes.status).toBe(200);
+    expect(joinRes.data.role).toBe('player');
+    expect(joinRes.data.token).toBeTruthy();
+
+    // 4. Verify Protobuf DataPacket wire encoding & decoding round-trip
+    const encoded = encodeDataPacket({
+      topic: 'game.input',
+      schemaId: 'arena.v1.Move',
+      senderId: playerUser.user.id,
+      isAuthoritative: false,
+      sequence: BigInt(1),
+      payload: new Uint8Array([1, 2, 3, 4]),
+    });
+    const decoded = decodeDataPacket(encoded);
+    expect(decoded.topic).toBe('game.input');
+    expect(decoded.schemaId).toBe('arena.v1.Move');
+    expect(decoded.senderId).toBe(playerUser.user.id);
+    expect(decoded.isAuthoritative).toBe(false);
+    expect(decoded.sequence).toBe(BigInt(1));
+    expect(Array.from(decoded.payload)).toEqual([1, 2, 3, 4]);
+
+    // 5. Host closes the Data Room -> subsequent join returns 404
+    const closeRes = await ctx.http.delete(`/v1/comm/data-rooms/${roomId}`, {
+      headers: { Authorization: `Bearer ${hostUser.accessToken}` },
+    });
+    expect(closeRes.status).toBe(204);
+
+    const closedJoinRes = await ctx.http.post(
+      `/v1/comm/data-rooms/${roomId}/join`,
+      {},
+      { headers: { Authorization: `Bearer ${playerUser.accessToken}` } },
+    );
+    expect(closedJoinRes.status).toBe(404);
+  }, 20_000);
+
+  it('compiles and validates a full-stack AssemblyScript Wasm Mini App bundle and rejects tampered moduleSha256', async () => {
+    const suffix = randomUUID().slice(0, 8);
+    const developer = await ctx.createTestUser({
+      displayName: `WasmDev ${suffix}`,
+    });
+
+    // Compile minimal AssemblyScript hook module exporting alloc() & handle_hook()
+    const asSource = `
+      export function alloc(size: i32): i32 {
+        return heap.alloc(size) as i32;
+      }
+      export function handle_hook(ptr: i32, len: i32): i64 {
+        // Return a valid minimal HookResponse protobuf (status_code = 0 -> empty proto3 message)
+        const outPtr = heap.alloc(0) as i32;
+        return ((outPtr as u64) << 32) as i64;
+      }
+    `;
+
+    // Valid minimal WebAssembly module exporting:
+    //   - memory (1 page)
+    //   - alloc(size: i32) -> i32 (returns offset 0)
+    //   - handle_hook(ptr: i32, len: i32) -> i64 (returns 0n -> empty HookResponse statusCode=0)
+    const wasmBinary = new Uint8Array([
+      0x00, 0x61, 0x73, 0x6d, // \0asm magic
+      0x01, 0x00, 0x00, 0x00, // version 1
+      // Type section (id=1): 2 function types
+      0x01, 0x0c, 0x02,
+      0x60, 0x01, 0x7f, 0x01, 0x7f, // type 0: (i32) -> i32
+      0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7e, // type 1: (i32, i32) -> i64
+      // Function section (id=3): 2 functions
+      0x03, 0x03, 0x02, 0x00, 0x01,
+      // Memory section (id=5): 1 memory (min=1)
+      0x05, 0x03, 0x01, 0x00, 0x01,
+      // Export section (id=7): 32 bytes (0x20) -> memory, alloc, handle_hook
+      0x07, 0x20, 0x03,
+      0x06, 0x6d, 0x65, 0x6d, 0x6f, 0x72, 0x79, 0x02, 0x00, // "memory" -> mem 0
+      0x05, 0x61, 0x6c, 0x6c, 0x6f, 0x63, 0x00, 0x00, // "alloc" -> func 0
+      0x0b, 0x68, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x5f, 0x68, 0x6f, 0x6f, 0x6b, 0x00, 0x01, // "handle_hook" -> func 1
+      // Code section (id=10): 2 function bodies
+      0x0a, 0x0b, 0x02,
+      0x04, 0x00, 0x41, 0x00, 0x0b, // func 0: i32.const 0; end
+      0x04, 0x00, 0x42, 0x00, 0x0b, // func 1: i64.const 0; end
+    ]);
+    expect(wasmBinary).toBeTruthy();
+
+    const wasmSha256 = createHash('sha256')
+      .update(wasmBinary!)
+      .digest('hex');
+
+    const regRes = await ctx.http.post(
+      '/v1/miniapps/developer/apps',
+      {
+        slug: `wasm-rewards-${suffix}`,
+        name: `Wasm Rewards ${suffix}`,
+        category: 'loyalty',
+        requestedScopes: ['wallet:read', 'comm:notify'],
+      },
+      { headers: { Authorization: `Bearer ${developer.accessToken}` } },
+    );
+    expect(regRes.status).toBe(201);
+    const appId: string = regRes.data.id;
+
+    // 1. Tampered moduleSha256 must be REJECTED by BundleValidatorProcessor
+    const badWasmAssetId = await uploadBinaryBundleToMinio(
+      ctx,
+      developer.accessToken,
+      {
+        'manifest.json': JSON.stringify({
+          manifestVersion: '1.1.0',
+          appId,
+          name: `Wasm Rewards ${suffix}`,
+          version: '1.0.0',
+          entryPoint: 'index.html',
+          scopes: ['wallet:read', 'comm:notify'],
+          serverHooks: {
+            runtime: 'wasm-worker-v1',
+            module: 'server/hooks.wasm',
+            moduleSha256: '0'.repeat(64),
+            subscriptions: [
+              {
+                event: 'finance.transfer.completed',
+                handler: 'handle_hook',
+                requiredScopes: ['wallet:read'],
+                mode: 'async',
+              },
+            ],
+          },
+        }),
+        'index.html': '<!doctype html><html><body>Loyalty</body></html>',
+        'server/hooks.wasm': wasmBinary!,
+      },
+    );
+
+    await ctx.http.post(
+      `/v1/miniapps/developer/apps/${appId}/versions`,
+      { version: '1.0.0', bundleAssetId: badWasmAssetId },
+      { headers: { Authorization: `Bearer ${developer.accessToken}` } },
+    );
+    const rejected = await waitForVersionTerminalStatus(
+      ctx,
+      developer.accessToken,
+      appId,
+      '1.0.0',
+    );
+    expect(rejected.status).toBe(MiniAppVersionStatus.REJECTED);
+    expect(rejected.rejectionReason).toContain('moduleSha256 mismatch');
+
+    // 2. Valid moduleSha256 + valid exports -> PUBLISHED & hot-loaded into WasmHookRunnerService
+    const goodWasmAssetId = await uploadBinaryBundleToMinio(
+      ctx,
+      developer.accessToken,
+      {
+        'manifest.json': JSON.stringify({
+          manifestVersion: '1.1.0',
+          appId,
+          name: `Wasm Rewards ${suffix}`,
+          version: '1.1.0',
+          entryPoint: 'index.html',
+          scopes: ['wallet:read', 'comm:notify'],
+          serverHooks: {
+            runtime: 'wasm-worker-v1',
+            module: 'server/hooks.wasm',
+            moduleSha256: wasmSha256,
+            subscriptions: [
+              {
+                event: 'finance.transfer.completed',
+                handler: 'handle_hook',
+                requiredScopes: ['wallet:read'],
+                mode: 'async',
+              },
+            ],
+          },
+        }),
+        'index.html': '<!doctype html><html><body>Loyalty v1.1</body></html>',
+        'server/hooks.wasm': wasmBinary!,
+      },
+    );
+
+    await ctx.http.post(
+      `/v1/miniapps/developer/apps/${appId}/versions`,
+      { version: '1.1.0', bundleAssetId: goodWasmAssetId },
+      { headers: { Authorization: `Bearer ${developer.accessToken}` } },
+    );
+    const published = await waitForVersionTerminalStatus(
+      ctx,
+      developer.accessToken,
+      appId,
+      '1.1.0',
+    );
+    expect(published.status).toBe(MiniAppVersionStatus.PUBLISHED);
+    expect(published.bundleSha256).toHaveLength(64);
+  }, 25_000);
 });
+

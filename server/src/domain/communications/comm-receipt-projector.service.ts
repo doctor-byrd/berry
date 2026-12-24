@@ -278,4 +278,42 @@ export class CommReceiptProjectorService implements OnModuleInit {
       { lastActivityAt: new Date() },
     );
   }
+
+  private async projectMiniAppReceiptCard(
+    envelope: EventEnvelope<{
+      appId: string;
+      appName: string;
+      userId?: string;
+      roomId: string;
+      title: string;
+      body?: string;
+      actionUrl?: string;
+    }>,
+  ): Promise<void> {
+    const { appId, appName, roomId, title, body, actionUrl } = envelope.payload;
+
+    const room = await this.roomRepo.findOne({ where: { id: roomId } });
+    if (!room || !room.roomJid) {
+      this.logger.warn(
+        `Skipping miniapp.receipt.card: target XMPP room [${roomId}] not found`,
+      );
+      return;
+    }
+
+    await this.ejabberdClient.sendReceiptCardToRoom(room.roomJid, {
+      cardType: 'miniapp_card',
+      referenceId: `${appId}:${envelope.id}`,
+      title,
+      subtitle: body || appName,
+      amountMinor: null,
+      currency: null,
+      deepLink: actionUrl || `superapp://miniapps/${appId}`,
+      timestamp: envelope.occurredAt,
+    });
+
+    await this.roomRepo.update(
+      { id: room.id },
+      { lastActivityAt: new Date() },
+    );
+  }
 }

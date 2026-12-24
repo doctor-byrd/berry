@@ -7,7 +7,11 @@ export class LivekitTokenService {
   private readonly roomService: RoomServiceClient;
 
   constructor() {
-    const httpUrl = environment.LIVEKIT_URL.replace(/^ws(s?):\/\//, 'http$1://');
+    const httpUrl =
+      environment.ENVIRONMENT === 'development'
+        ? environment.LIVEKIT_URL.replace(/^ws(s?):\/\//, 'http://')
+        : environment.LIVEKIT_URL.replace(/^ws(s?):\/\//, 'http$1://');
+
     this.roomService = new RoomServiceClient(
       httpUrl,
       environment.LIVEKIT_API_KEY,

@@ -17,6 +17,7 @@ import { MiniappSignerService } from './miniapp-signer.service';
 import { MiniappsService } from './miniapps.service';
 import { MiniappScopesGuard } from './miniapp-scopes.guard';
 import { BundleValidatorProcessor } from './bundle-validator.processor';
+import { WasmHookRunnerService } from './wasm-hook-runner.service';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { BundleValidatorProcessor } from './bundle-validator.processor';
   providers: [
     MiniappSignerService,
     MiniappsService,
+    WasmHookRunnerService,
     MiniappScopesGuard,
     BundleValidatorProcessor,
   ],
