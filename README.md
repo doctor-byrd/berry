@@ -261,5 +261,5 @@ npx nx build platform-sdk
 npx nx serve server
 
 # 3. Start the web version of the Expo client
-npx nx start mobile --web --clear
+npx nx start mobile --web
 ```
