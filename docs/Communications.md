@@ -160,6 +160,61 @@ Deliberately absent: Raw XMPP stanzas or WebRTC SDP handling. The SDK provides t
 
 ---
 
+## Addendum: Data Rooms & Binary Protobuf Streaming (LiveKit Data Channels)
+
+To support low-latency, general-purpose real-time data synchronization across both first-party platform features (live presence, reactions, collaborative state) and third-party Mini Apps (e.g., multiplayer `@galacean/engine` games), the Communications domain extends **LiveKit** with dedicated **Data Rooms** over WebRTC SCTP data channels.
+
+### 1. Control Plane vs. Data Plane Separation
+
+- **Control Plane (Nest BFF & `@project/domain-communications`):** Governs Data Room creation, participant authorization, role scoping (`host`, `player`, `spectator`, `system`), TTL/idle eviction, and explicit room teardown.
+- **Data Plane (LiveKit WebRTC Data Channels + `@bufbuild/protobuf`):** Clients connect directly to the LiveKit SFU using short-lived, data-scoped access tokens (`canPublish: false`, `canSubscribe: true`, `canPublishData: role !== 'spectator'`). Payloads are serialized as binary **Protocol Buffer** frames (`Uint8Array`) rather than JSON to keep individual SCTP packets compact (under LiveKit's recommended **15 KiB** per-packet threshold) and minimize serialization overhead on Hermes and Web.
+
+### 2. Standard Platform Protobuf Envelope (`app.comm.v1.DataPacket`)
+
+All binary messages transmitted across LiveKit Data Channels are wrapped in a standardized outer Protobuf envelope so the native Expo host, LiveKit SFU, and server-side workers can inspect routing metadata without decoding third-party application payloads:
+
+```protobuf
+syntax = "proto3";
+package app.comm.v1;
+
+message DataPacket {
+  string topic = 1;            // Routing topic (e.g., "game.state", "game.input", "app.presence")
+  string schema_id = 2;        // Optional developer schema identifier (e.g., "chess.v1.Move")
+  string sender_id = 3;        // Internal userId or "system:<appId>"
+  bool is_authoritative = 4; // True ONLY when emitted by a trusted server participant
+  uint64 sequence = 5;         // Monotonic per-sender counter for ordering/dropping stale frames
+  bytes payload = 6;           // Domain- or MiniApp-specific serialized Protobuf bytes
+}
+```
+
+**Security & Anti-Spoofing Invariants:**
+- **Authoritative Flag Enforcement:** Any frame originating from a client `participantIdentity` has `is_authoritative` forced to `false` by the Expo host and server bridge; only server-side `system:*` participants may emit `is_authoritative = true`.
+- **Delivery Modes:** Senders specify `reliable: true` (ordered, guaranteed SCTP delivery for discrete actions/turns) or `reliable: false` (unordered, low-latency delivery for high-frequency 20–60 Hz state/physics ticks) per packet.
+
+### 3. Execution Modes (Peer-to-Peer vs. Server-Authoritative)
+
+| Mode | Topology | Use Case |
+| :--- | :--- | :--- |
+| **`p2p`** | Participants publish `DataPacket` frames directly to all peers (or targeted `destinationIdentities`) via the LiveKit SFU with zero BFF hop. | Live cursors, typing/presence indicators, co-browsing, casual peer-to-peer games. |
+| **`authoritative`** | Clients publish input frames (`topic: "input.*"`) to `system-host`; a trusted server-side LiveKit participant (or sandboxed Mini App WASM worker) processes inputs and broadcasts `is_authoritative = true` state snapshots (`topic: "state.*"`). | Competitive multiplayer games, shared state machines, anti-cheat rule enforcement. |
+
+### 4. Data Room Lifecycle & Cleanup
+
+- **Creation (`createDataRoom`):** Persists a `CommRoom` row with `kind = 'data'`, optional `ownerAppId` (binding the room to a Mini App or `null` for first-party platform rooms), `mode` (`'p2p' | 'authoritative'`), `visibility` (`'public' | 'private'`), and `maxParticipants`. Provisions the backing LiveKit room via `LivekitClient` and schedules an idle-reap delayed job in BullMQ.
+- **Discovery & Joining (`listDataRooms` / `joinDataRoom`):** Supports matchmaking for open rooms scoped by `appId` or direct join by `roomId` / invite code, minting a short-lived LiveKit token scoped to the caller's role.
+- **Teardown (`closeDataRoom`):** Invokes `LivekitClient.deleteRoom(livekitRoomName)` to immediately disconnect all WebRTC peers and release SFU resources, marks `CommRoom.status = 'closed'`, and emits `communications.dataroom.closed` via NATS JetStream.
+
+### 5. Mini App Sandbox Integration (`@project/miniapp-sdk`)
+
+- **Scope Gating:** Requires the `comm:realtime` scope granted by the user during Mini App consent.
+- **Zero Token Exposure:** Raw LiveKit access tokens never enter the Mini App `<WebView>`. The Expo host (`<MiniAppWebViewHost>`) manages the native `@livekit/react-native` `Room` lifecycle and exposes high-level bridge operations on `window.MiniAppBridge`:
+  - `superapp:createDataRoom` / `superapp:joinDataRoom` / `superapp:listDataRooms`
+  - `superapp:sendData` (`{ roomId, topic, schemaId?, payloadBase64, reliable?, targetUserIds? }`)
+  - `superapp:leaveDataRoom` (automatically invoked on `superapp:close` or WebView unmount)
+- **Inbound Event Push:** Native `DataReceived` events from LiveKit are decoded by the host and pushed into the WebView via `window.__superAppBridgeEvent('comm:dataReceived', packet)`.
+
+---
+
 ## Addendum: Resolved Architectural Decisions (v1)
 
 The following decisions resolve the initial open questions for the Communications domain, prioritizing **v1 pragmatism**, shared Postgres IOPS preservation, and seamless cross-domain event integration:
