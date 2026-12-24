@@ -12,6 +12,7 @@ export const MiniAppScopeSchema = z.enum([
   'commerce:read',
   'social:share',
   'comm:notify',
+  'comm:realtime',
 ]);
 export type MiniAppScope = z.infer<typeof MiniAppScopeSchema>;
 
@@ -30,17 +31,6 @@ export const MiniAppVersionStatusSchema = z.enum([
   'deprecated',
 ]);
 export type MiniAppVersionStatus = z.infer<typeof MiniAppVersionStatusSchema>;
-
-export const MiniAppManifestSchema = z.object({
-  appId: z.string().min(3).max(80),
-  name: z.string().min(2).max(100),
-  version: z.string().regex(/^\d+\.\d+\.\d+$/, 'Must be semver (e.g. 1.0.0)'),
-  entryPoint: z.string().default('index.html'),
-  scopes: z.array(MiniAppScopeSchema).default([]),
-  iconPath: z.string().optional(),
-  allowedDomains: z.array(z.string()).default([]),
-});
-export type MiniAppManifest = z.infer<typeof MiniAppManifestSchema>;
 
 // ============================================================================
 // CATALOG, BUNDLE LAUNCH & USER CONSENT GRANTS
@@ -99,6 +89,46 @@ export const MiniAppLaunchBundleSchema = z.object({
 });
 export type MiniAppLaunchBundle = z.infer<typeof MiniAppLaunchBundleSchema>;
 
+export const ServerHookSubscriptionSchema = z.object({
+  event: z.string().min(1),
+  handler: z.string().min(1),
+  requiredScopes: z.array(MiniAppScopeSchema).default([]),
+  mode: z.enum(['async', 'realtime']).default('async'),
+});
+export type ServerHookSubscription = z.infer<typeof ServerHookSubscriptionSchema>;
+
+export const ServerHooksManifestSchema = z.object({
+  runtime: z.literal('wasmtime-v1').default('wasmtime-v1'),
+  module: z.string().min(1).default('server/hooks.wasm'),
+  moduleSha256: z.string().regex(/^[a-f0-9]{64}$/i),
+  limits: z
+    .object({
+      maxMemoryMb: z.number().int().min(1).max(64).default(16),
+      maxExecutionMs: z.number().int().min(5).max(500).default(50),
+      maxFuelInstructions: z.number().int().min(10_000).max(50_000_000).default(5_000_000),
+    })
+    .default({
+      maxMemoryMb: 16,
+      maxExecutionMs: 50,
+      maxFuelInstructions: 5_000_000,
+    }),
+  subscriptions: z.array(ServerHookSubscriptionSchema).min(1),
+});
+export type ServerHooksManifest = z.infer<typeof ServerHooksManifestSchema>;
+
+export const MiniAppManifestSchema = z.object({
+  manifestVersion: z.string().default('1.0.0'),
+  appId: z.string().min(3).max(80),
+  name: z.string().min(2).max(100),
+  version: z.string().regex(/^\d+\.\d+\.\d+$/, 'Must be semver (e.g. 1.0.0)'),
+  entryPoint: z.string().default('index.html'),
+  scopes: z.array(MiniAppScopeSchema).default([]),
+  iconPath: z.string().optional(),
+  allowedDomains: z.array(z.string()).default([]),
+  serverHooks: ServerHooksManifestSchema.optional(),
+});
+export type MiniAppManifest = z.infer<typeof MiniAppManifestSchema>;
+
 // ============================================================================
 // DEVELOPER PORTAL / BUNDLE SUBMISSION DTOs
 // ============================================================================
@@ -147,6 +177,11 @@ export const BridgeTopicSchema = z.enum([
   'superapp:getWallet',
   'superapp:requestPayment',
   'superapp:shareToFeed',
+  'superapp:createDataRoom',
+  'superapp:joinDataRoom',
+  'superapp:listDataRooms',
+  'superapp:sendData',
+  'superapp:leaveDataRoom',
   'superapp:close',
 ]);
 export type BridgeTopic = z.infer<typeof BridgeTopicSchema>;
@@ -172,6 +207,37 @@ export const RequestPaymentPayloadSchema = z.object({
   payeeUserId: z.string().uuid().optional(),
 });
 export type RequestPaymentPayload = z.infer<typeof RequestPaymentPayloadSchema>;
+
+export const SendDataBridgePayloadSchema = z.object({
+  roomId: z.string().uuid(),
+  topic: z.string().min(1).max(120),
+  schemaId: z.string().max(120).optional(),
+  /** Base64-encoded Protobuf bytes (`Uint8Array`) */
+  payloadBase64: z.string(),
+  reliable: z.boolean().default(true),
+  targetUserIds: z.array(z.string().uuid()).optional(),
+});
+export type SendDataBridgePayload = z.infer<typeof SendDataBridgePayloadSchema>;
+
+export interface BridgeEventMessage<TData = unknown> {
+  event: 'comm:dataReceived' | 'comm:dataRoomClosed';
+  data: TData;
+}
+
+export const WasmCallbackRequestSchema = z.object({
+  appId: z.string().uuid(),
+  userId: z.string().uuid().optional(),
+  grantedScopes: z.array(MiniAppScopeSchema).default([]),
+  causationDepth: z.number().int().min(0).max(10).default(0),
+  action: z.enum([
+    'send_receipt_card',
+    'broadcast_data_packet',
+    'kv_get',
+    'kv_set',
+  ]),
+  payload: z.record(z.string(), z.unknown()),
+});
+export type WasmCallbackRequest = z.infer<typeof WasmCallbackRequestSchema>;
 
 export interface BridgeRequestMessage<TPayload = unknown> {
   requestId: string;
