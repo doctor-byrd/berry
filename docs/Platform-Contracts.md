@@ -192,6 +192,11 @@ export interface PlatformClient {
 | `startCall(input)` | `StartCallInput` | `Promise<CallTokenResponse>` |
 | `joinCall(callId)` | `string` | `Promise<CallTokenResponse>` |
 | `endCall(callId)` | `string` | `Promise<CallSession>` |
+| `createDataRoom(input)` | `CreateDataRoomInput` | `Promise<DataRoomSession>` |
+| `listDataRooms(q?)` | `DataRoomQuery` | `Promise<Paged<Room>>` |
+| `joinDataRoom(roomId)` | `string` | `Promise<DataRoomSession>` |
+| `closeDataRoom(roomId)` | `string` | `Promise<void>` |
+
 
 ### Key DTOs (`@project/domain-communications`)
 - **`CommCredentials`:** `{ userId: string; jid: string; password: string; websocketUrl: string; conferenceDomain: string }`
@@ -202,6 +207,13 @@ export interface PlatformClient {
 - **`StartCallInput`:** `{ roomId: string; kind?: 'audio' | 'video' }`
 - **`CallSession`:** `{ id: string; roomId: string; livekitRoomName: string; kind: 'audio' | 'video'; status: 'ringing' | 'active' | 'ended'; initiatedBy: string; startedAt: string; endedAt: string | null }`
 - **`CallTokenResponse`:** `{ session: CallSession; serverUrl: string; token: string }`
+- **`RoomKind`:** `'dm' | 'group' | 'order' | 'support' | 'data'`
+- **`DataRoomMode`:** `'p2p' | 'authoritative'`
+- **`DataRoomRole`:** `'host' | 'player' | 'spectator' | 'system'`
+- **`CreateDataRoomInput`:** `{ title?: string; mode: DataRoomMode; visibility?: 'public' | 'private'; ownerAppId?: string; maxParticipants?: number; idleTtlSeconds?: number }`
+- **`DataRoomQuery`:** `PageOpts & { ownerAppId?: string; mode?: DataRoomMode }`
+- **`DataRoomSession`:** `{ room: Room; serverUrl: string; token: string; participantIdentity: string; role: DataRoomRole }`
+- **`DataPacketEnvelope`:** `{ topic: string; schemaId?: string; senderId: string; isAuthoritative: boolean; sequence: string; payloadBase64: string }` *(wire-encoded as `app.comm.v1.DataPacket` Protobuf `Uint8Array` over LiveKit SCTP)*
 
 ---
 
@@ -223,12 +235,16 @@ export interface PlatformClient {
 | `listAppVersions(appId)` | `string` | `Promise<MiniAppVersionDto[]>` |
 
 ### Key DTOs (`@project/miniapp-sdk`)
-- **`MiniAppScope`:** `'profile:read' | 'wallet:read' | 'finance:pay' | 'commerce:read' | 'social:share' | 'comm:notify'`
+- **`MiniAppScope`:** `'profile:read' | 'wallet:read' | 'finance:pay' | 'commerce:read' | 'social:share' | 'comm:notify' | 'comm:realtime'`
 - **`MiniAppSummary`:** `{ id: string; slug: string; developerUserId: string; name: string; tagline: string | null; description: string | null; iconUrl: string | null; category: string; status: 'draft' | 'active' | 'suspended' | 'archived'; isOfficial: boolean; latestVersion: string | null; requestedScopes: MiniAppScope[]; createdAt: string }`
 - **`MiniAppQuery`:** `PageOpts & { category?: string; search?: string }`
 - **`MiniAppGrant`:** `{ appId: string; grantedScopes: MiniAppScope[]; grantedAt: string }`
 - **`GrantConsentInput`:** `{ scopes: MiniAppScope[] }`
 - **`MiniAppLaunchBundle`:** `{ app: MiniAppSummary; version: string; bundleDownloadUrl: string; bundleSha256: string; manifestSignature: string; signingPublicKey: string; grantedScopes: MiniAppScope[]; scopedAccessToken: string; expiresAt: string }`
-- **`BridgeTopic`:** `'superapp:getContext' | 'superapp:getWallet' | 'superapp:requestPayment' | 'superapp:shareToFeed' | 'superapp:close'`
+- **`BridgeTopic`:** `'superapp:getContext' | 'superapp:getWallet' | 'superapp:requestPayment' | 'superapp:shareToFeed' | 'superapp:createDataRoom' | 'superapp:joinDataRoom' | 'superapp:listDataRooms' | 'superapp:sendData' | 'superapp:leaveDataRoom' | 'superapp:close'`
 - **`GetWalletResponse`:** `{ ownerId: string; availableMinor: string; reservedMinor: string; currency: string; decimals: number; status: 'active' | 'frozen' | 'provisioning' }`
 - **`RequestPaymentPayload`:** `{ amountMinor: string; currency?: string; memo?: string; orderId?: string; referenceId?: string; payeeUserId?: string }` *(note: `payeeUserId` override is permitted only when `app.isOfficial === true`)*
+- **`SendDataBridgePayload`:** `{ roomId: string; topic: string; schemaId?: string; payloadBase64: string; reliable?: boolean; targetUserIds?: string[] }`
+- **`ServerHookSubscription`:** `{ event: string; handler: string; requiredScopes: MiniAppScope[]; mode: 'async' | 'realtime' }`
+- **`ServerHooksManifest`:** `{ runtime: 'wasmtime-v1'; module: string; moduleSha256: string; limits: { maxMemoryMb: number; maxExecutionMs: number; maxFuelInstructions: number }; subscriptions: ServerHookSubscription[] }`
+- **`WasmCallbackRequest`:** `{ appId: string; userId?: string; grantedScopes: MiniAppScope[]; causationDepth: number; action: 'send_receipt_card' | 'broadcast_data_packet' | 'kv_get' | 'kv_set'; payload: Record<string, unknown> }` *(internal service-authenticated endpoint `POST /v1/miniapps/internal/wasm-callback` via `InternalServiceGuard`)*

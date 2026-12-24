@@ -326,6 +326,111 @@ mobile/src/
   - Attach `@RequireScopes(...)` / `MiniappScopesGuard` to target Finance (`wallet:read`, `finance:pay`), Commerce (`commerce:read`), Social (`social:share`), and Communications (`comm:notify`) endpoints.
   - Wire `superapp:requestPayment` (with mandatory `MiniAppPaymentSheet` biometric/PIN confirmation) and `superapp:shareToFeed` in `bridge-handler.ts`, plus Valkey immediate-revocation checks on `DELETE /v1/miniapps/:appId/grant`.
 
+---
+
+## Server-Side WebAssembly Hooks (`apps/wasm-runner` + AssemblyScript)
+
+To allow third-party developers and first-party Mini Apps to run custom server-side business logic, react to platform events, and drive authoritative real-time multiplayer state without risking the stability or security of the NestJS BFF, the Mini App platform supports optional **server-side WebAssembly (`.wasm`) hooks** compiled from **AssemblyScript** (or any Wasm-targeting language).
+
+### 1. Execution Architecture (`apps/wasm-runner`)
+
+- **Control Plane (`DomainMiniappsModule` in NestJS):** Owns developer bundle upload, static validation, Ed25519 signing, consent grant storage (`MiniAppGrant`), event subscription routing, and scope-enforced internal host callbacks.
+- **Compute Sandbox (`apps/wasm-runner` Kubernetes Deployment):** A lightweight, stateless Rust worker service built on the Bytecode Alliance **`wasmtime`** engine.
+  - Consumes event jobs from **NATS JetStream** (`cg-wasm-runner`) and connects as a trusted `system:<appId>` participant to **LiveKit Data Rooms** (`mode: 'authoritative'`).
+  - Downloads Ed25519-verified `.wasm` binaries from **MinIO** on cache miss and caches pre-compiled `wasmtime::Module` artifacts in memory keyed by `moduleSha256`.
+  - Has **zero direct access** to Postgres, Valkey, Blnk, or downstream secrets. Whenever a `.wasm` hook invokes a platform capability, `wasm-runner` calls back to `POST /v1/miniapps/internal/wasm-callback` on the NestJS BFF authenticated via `InternalServiceGuard` (HMAC-SHA256) + the target user's verified `grantedScopes`.
+
+### 2. Extended Full-Stack `manifest.json` (`manifestVersion: "1.1.0"`)
+
+Developers package both their client WebView assets (`client/`) and optional compiled server module (`server/hooks.wasm`) inside a single `.zip` archive signed atomically by `MiniappSignerService`:
+
+```json
+{
+  "manifestVersion": "1.1.0",
+  "appId": "app_loyalty_spin_99",
+  "name": "Spin & Earn Rewards",
+  "version": "1.2.0",
+  "description": "Automatic purchase cashback and provably fair prize wheel for community shops.",
+  "client": {
+    "entry": "client/index.html",
+    "icon": "assets/icon.png",
+    "offlineCapable": true
+  },
+  "scopes": [
+    "profile:read",
+    "finance:pay",
+    "commerce:read",
+    "comm:notify",
+    "comm:realtime"
+  ],
+  "serverHooks": {
+    "runtime": "wasmtime-v1",
+    "module": "server/hooks.wasm",
+    "moduleSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "limits": {
+      "maxMemoryMb": 16,
+      "maxExecutionMs": 50,
+      "maxFuelInstructions": 5000000
+    },
+    "subscriptions": [
+      {
+        "event": "commerce.order.placed",
+        "handler": "onOrderPlaced",
+        "requiredScopes": ["commerce:read", "comm:notify"],
+        "mode": "async"
+      },
+      {
+        "event": "comm.dataroom.packet",
+        "handler": "onDataRoomTick",
+        "requiredScopes": ["comm:realtime"],
+        "mode": "realtime"
+      }
+    ]
+  }
+}
+```
+
+### 3. Language-Agnostic Protobuf ABI (`app.miniapp.v1`)
+
+To avoid coupling `wasm-runner` to AssemblyScript's internal UTF-16 heap layout, all host ↔ guest calls cross the WebAssembly linear memory boundary exclusively as serialized **Protocol Buffer** byte buffers (`Uint8Array`):
+
+- **Guest Exports:**
+  - `alloc(size: i32) -> i32`: Allocates input buffer space inside linear memory.
+  - `handle_hook(ptr: i32, len: i32) -> i64`: Executes the target handler on `app.miniapp.v1.HookRequest` bytes and returns packed `(outPtr << 32) | outLen` pointing to serialized `app.miniapp.v1.HookResponse` bytes.
+- **Host Imports (`app_host` namespace):**
+  - `host_call(ptr: i32, len: i32) -> i64`: Invokes a scope-checked platform capability (`app.miniapp.v1.HostCallRequest` → `HostCallResponse`, e.g., `send_receipt_card`, `broadcast_data_packet`, `kv_get`, `kv_set`, `log`).
+
+```protobuf
+syntax = "proto3";
+package app.miniapp.v1;
+
+message HookRequest {
+  string app_id = 1;
+  string handler = 2;
+  string trigger_type = 3;         // "nats_event" | "dataroom_packet"
+  string subject = 4;              // e.g., "commerce.order.placed" or DataPacket topic
+  string user_id = 5;              // Verified subject userId (empty only for room-wide ticks)
+  repeated string granted_scopes = 6;
+  uint32 causation_depth = 7;      // Loop-prevention depth counter
+  bytes payload = 8;               // Event JSON/Protobuf or app.comm.v1.DataPacket bytes
+}
+
+message HookResponse {
+  int32 status_code = 1;           // 0 = ok, non-zero = handler error
+  repeated bytes outbound_packets = 2; // Optional app.comm.v1.DataPacket frames for LiveKit broadcast
+  string error_message = 3;
+}
+```
+
+### 4. Sandbox Security, Consent Filtering & Loop Prevention
+
+- **Deterministic Resource Metering (`wasmtime`):** Every invocation configures `Store` linear memory limits (`maxMemoryMb`, default `16 MB`), instruction fuel metering (`maxFuelInstructions`, default `5,000,000`), and epoch interruption (`maxExecutionMs`, default `50 ms`). Exceeding any ceiling traps and terminates the instance immediately without affecting other executions or the NestJS BFF.
+- **Actor-Scoped Consent Filtering:** Global NATS JetStream events (such as `commerce.order.placed`) are **never** broadcast blindly to subscribed Mini Apps. Before dispatching a `HookRequest`, the NestJS event router verifies that the event's subject actor (`userId`) holds an active `MiniAppGrant` for `appId` covering all `subscription.requiredScopes`.
+- **Event Loop & Cascade Guard:** Every NATS envelope tracks `causationDepth` and `originAppId`. The BFF callback endpoint (`POST /v1/miniapps/internal/wasm-callback`) rejects any state-mutating host call when `causationDepth >= 3` or when a Mini App attempts to emit an event type it is already subscribed to in the same causal chain.
+- **Scoped Mini App KV Storage:** `wasm-runner` exposes a namespaced Valkey key-value store (`miniapp:kv:{appId}:{key}`, max 64 KiB per value, capped quota per app) so server hooks can persist lightweight game state or spin counters without direct database access.
+
+---
+
 ## Addendum: Resolved Architectural Decisions (v1)
 
 The following decisions resolve the open architectural questions for the Mini App domain with a hardened **`react-native-webview` + `expo-file-system`** runtime while preserving all existing BFF validation, signing, and scope contracts:
