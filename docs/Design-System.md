@@ -1,7 +1,7 @@
 # Design System
 
 **Target Stack:** Expo (React Native) + NativeWind + `react-native-gifted-chat`  
-**Source Tokens:** `mobile/src/lib/design.ts` & `tailwind.config.js`  
+**Source Tokens:** `mobile/src/lib/design.ts` & `tailwind.config.ts`  
 **UI Primitives:** `mobile/src/components/ui/index.ts`
 
 ---
