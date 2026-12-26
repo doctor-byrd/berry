@@ -28,3 +28,4 @@ export * from './Pagination';
 export * from './Tooltip';
 export * from './ImageGrid';
 export * from './AppChat';
+export * from './VideoPlayer';
