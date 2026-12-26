@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../components/auth/AuthContext';
-import { BoxButton } from '../components/ui';
+import { BoxButton, TextButton } from '../components/ui';
 import { colors, platform_name } from '../lib/design';
 
 export default function LoginScreen() {
@@ -14,9 +14,10 @@ export default function LoginScreen() {
       <View className="flex-1 w-full max-w-[440px] self-center justify-between px-4 py-8">
         <View />
 
+        {/* Centered App Mark & Tagline */}
         <View className="items-center">
-          <View className="mb-5 h-20 w-20 items-center justify-center rounded-2xl border border-brand-100 bg-brand-50">
-            <Text className="text-[32px] font-bold text-brand-700">
+          <View className="mb-5 h-20 w-20 items-center justify-center rounded-squircle bg-brand-700">
+            <Text className="text-[34px] font-bold text-text-inverse">
               {platform_name.charAt(0)}
             </Text>
           </View>
@@ -30,9 +31,10 @@ export default function LoginScreen() {
           </Text>
         </View>
 
-        <View className="gap-3">
+        {/* Bottom Primary CTA + Low-Emphasis Sign Up */}
+        <View className="gap-2.5">
           {authError ? (
-            <View className="flex-row items-center justify-center gap-2 rounded-lg border border-status-danger/30 bg-status-danger/10 px-3.5 py-3">
+            <View className="mb-1 flex-row items-center justify-center gap-2 rounded-lg border border-status-danger/30 bg-status-danger/10 px-3.5 py-3">
               <Ionicons
                 name="alert-circle"
                 size={18}
@@ -58,13 +60,12 @@ export default function LoginScreen() {
             onPress={() => void signIn()}
           />
 
-          <BoxButton
+          <TextButton
             label="Create an Account"
-            variant="tinted"
-            size="lg"
-            fullWidth
+            variant="brand"
             disabled={isSigningIn}
             onPress={() => void signIn({ screenHint: 'signup' })}
+            className="self-center"
           />
 
           <View className="mt-2 flex-row items-center justify-center gap-1.5">
