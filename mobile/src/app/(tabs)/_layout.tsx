@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { BottomNavigation, type BottomNavItem } from '../../components/ui';
+import { platform } from '../../lib/api';
 import { colors } from '../../lib/design';
+import { useChatUnreadCounts } from '../../lib/unread-store';
+import { xmppSession } from '../../lib/xmpp-client';
 
 const TAB_CONFIG: Record<
   string,
@@ -35,8 +38,28 @@ const TAB_CONFIG: Record<
 };
 
 export default function TabsLayout() {
-  // Later we can pass live unread count from TanStack Query (platform.comm)
-  const unreadChatCount = 0;
+  const { totalUnread } = useChatUnreadCounts();
+
+  // Connect XMPP session as soon as user enters authenticated tabs so badges update on any tab
+  useEffect(() => {
+    let active = true;
+
+    async function ensureXmppConnected() {
+      try {
+        if (xmppSession.getConnectionState() !== 'offline') return;
+        const creds = await platform.comm.getCredentials();
+        if (!active) return;
+        await xmppSession.connect(creds);
+      } catch {
+        // Offline or credentials unavailable — REST queries continue working
+      }
+    }
+
+    void ensureXmppConnected();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <Tabs
@@ -54,7 +77,7 @@ export default function TabsLayout() {
           return {
             key: route.name,
             label: config.label,
-            badgeCount: route.name === 'chats' ? unreadChatCount : undefined,
+            badgeCount: route.name === 'chats' ? totalUnread : undefined,
             icon: (active) => (
               <Ionicons
                 name={active ? config.activeIcon : config.inactiveIcon}

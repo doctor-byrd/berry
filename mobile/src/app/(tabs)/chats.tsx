@@ -28,6 +28,7 @@ import {
 } from '../../lib/xmpp-client';
 import { platform } from '../../lib/api';
 import { colors } from '../../lib/design';
+import { useChatUnreadCounts } from '../../lib/unread-store';
 
 type ChatFolderFilter = 'all' | 'unread' | 'dm' | 'group';
 
@@ -49,7 +50,7 @@ export default function ChatsScreen() {
   const [isNewChatOpen, setIsNewChatOpen] = useState(false);
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [livePreviews, setLivePreviews] = useState<Record<string, string>>({});
-  const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+  const { unreadByRoom: unreadCounts, clearRoomUnread } = useChatUnreadCounts();
 
   const openNewChatSheet = useCallback(() => {
     setIsNewChatOpen(true);
@@ -95,14 +96,6 @@ export default function ChatsScreen() {
           ...prev,
           [msg.roomJid]: previewText,
         }));
-
-        const myJid = xmppSession.getCredentials()?.jid;
-        if (myJid && msg.senderJid !== myJid) {
-          setUnreadCounts((prev) => ({
-            ...prev,
-            [msg.roomJid]: (prev[msg.roomJid] ?? 0) + 1,
-          }));
-        }
       },
     );
 
@@ -164,15 +157,10 @@ export default function ChatsScreen() {
 
   const handleOpenRoom = useCallback(
     (room: Room) => {
-      setUnreadCounts((prev) => {
-        if (!prev[room.roomJid]) return prev;
-        const next = { ...prev };
-        delete next[room.roomJid];
-        return next;
-      });
+      clearRoomUnread(room.roomJid);
       router.push(`/chats/${room.id}` as never);
     },
-    [router],
+    [clearRoomUnread, router],
   );
 
   const candidateUsers: SocialProfile[] =

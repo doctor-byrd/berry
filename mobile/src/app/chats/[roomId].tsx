@@ -5,6 +5,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { GiftedChat, IMessage } from 'react-native-gifted-chat';
 import GorhomBottomSheet from '@gorhom/bottom-sheet';
 import { Ionicons } from '@expo/vector-icons';
+import { chatUnreadStore } from '../../lib/unread-store';
 import { CallKind, StickerStanzaPayload } from '@project/platform-sdk';
 import {
   AppGiftedMessage,
@@ -103,6 +104,13 @@ export default function ChatThreadScreen() {
 
   const room = roomQuery.data;
 
+  // Clear unread badge as soon as the thread opens (covers deep links & push notifications)
+  useEffect(() => {
+    if (room?.roomJid) {
+      chatUnreadStore.clearRoom(room.roomJid);
+    }
+  }, [room?.roomJid]);
+
   // Subscribe to XMPP connection state + incoming stanzas for this room
   useEffect(() => {
     const unsubState = xmppSession.subscribeState(setConnState);
@@ -141,6 +149,8 @@ export default function ChatThreadScreen() {
           if (prev.some((m) => m._id === giftedMsg._id)) return prev;
           return GiftedChat.append(prev, [giftedMsg]);
         });
+
+        chatUnreadStore.clearRoom(room.roomJid);
 
         if (isScrolledUpRef.current) {
           setHasNewUnreadWhileScrolled(true);
