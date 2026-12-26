@@ -1,7 +1,7 @@
-/** @type {import('tailwindcss').Config} */
-const { colors, spacing, radius, motion } = require('./src/lib/design');
+import type { Config } from 'tailwindcss';
+import { colors, spacing, radius, motion } from './src/lib/design';
 
-module.exports = {
+const config: Config = {
   content: [
     './src/**/*.{js,jsx,ts,tsx}',
     './App.{js,jsx,ts,tsx}',
@@ -37,7 +37,6 @@ module.exports = {
         'bubble-tail': `${radius.bubbleTail}px`,
       },
       fontFamily: {
-        // Bilingual Latin + CJK stack inspired by the WeChat open-design spec
         sans: [
           '-apple-system',
           'BlinkMacSystemFont',
@@ -63,3 +62,5 @@ module.exports = {
   },
   plugins: [],
 };
+
+export default config;
