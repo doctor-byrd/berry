@@ -169,8 +169,7 @@ Layout: The basic view can be set to a range between 0% and 100%, excluding the 
     - If a floating button is being used in the button area, its location must be fixed regardless of mode conversion or scrolling, according to the characteristics of buttons with a fixed location.
 
 ### Box Button
-The Box Button is the most general button in the form of a box.
-It is placed in the content area or the bottom area of the screen to be used as the button for executing important actions on the screen.
+The Box Button is the most general button in the form of a box. It is placed in the content area or the bottom area of the screen to be used as the button for executing important actions on the screen.
 
 #### Anatomy
 1. Button container
@@ -312,4 +311,82 @@ Placement
  - Capsule buttons are located above ordinary plane components.
  - Top Placement: If the position to be scrolled is at the top of the current scroll position, place the button at the uppermost part of the content area and at the bottom of fixed components, such as Top Navigation. Design QA is required because the margin is not included in the component.
  - Bottom Placement: If the position to be scrolled is at the bottom of the current scroll position, place the button at the bottommost part of the content area and at the top of fixed components, such as Bottom Navigation or toolbar. Design QA is required because the margin is not included in the component.
+
+### Floating Action Button (FAB)
+Floating Action Button (FAB) performs the most basic and common tasks on the screen. It is displayed in front of all contents on the screen, and is, in general, shaped circular including an icon at the center.
+
+#### Anatomy
+1. Button background
+    - This is the background area that covers the largest area, and it displays the characteristics of the button.
+2. Icon
+    - This displays the content of the button.
+3. Text (Optional)
+    - Use this only for subordinate buttons displayed when an expandable button is touched.
+
+#### Usage
+This is a floating action button that performs a single action. Use a circle button with the representative icon if you want the FAB to perform a specific action. Use the ‘+’ icon only for expansion to avoid confusion.
+
+Use the FAB for the main task to allow maximum space on the screen and provide additional controls for secondary actions, if necessary.
+
+Expandable case with the FAB of Depth 2 when touched. Use for grouping single FABs for display. e. g. Adding content - Write / Camera / Relay
+
+
+States
+ - Active: This is in an enabled status.
+ - Pressed: This is a status in which a user is pressing the button.
+
+Types
+ - Base: This is the basic type used for 1Depth FAB.
+ - Mono: This is primarily used for 2Depth FAB. It may be used for 1Depth FAB under special circumstances.
+
+Dos:
+ - Provide 3-6 actions related to the main task.
+Donts:
+ - Do not expand the menu into deeper depth or provide tasks irrelevant to the main task.
+
+- Constructive action for Lists & Cards
+ - The purpose of the FAB is to create new content in the list. Therefore, the floating action button is inherently constructive. It can be displayed and accessed when the content is added to the screen.
+ - Caution:
+  - Take caution of the overlay with low contrast. The FAB may not be visible if the overlay and background have similar colors or low contrast.
+
+Placement
+ - The FAB is always on top of everything on the screen.
+ - Place the FAB at the bottom right with a certain margin. It is recommended to place it with a spacing of 16 pts. Design QA is required as it is not included in the bottom and margin components.
+ - When there is bottom navigation, the FAB is placed on top of the bottom tab navigation. Design QA is required as it is not included in the bottom and margin components.
+
+### Icon Button
+Icon button uses an icon as a button. If the space is not enough or the icon is a metaphor intuitive enough for users to understand, you can use the icon button along without any label.
+
+#### Anatomy
+1. Icon
+    - This is an icon area representing the content and nature of the button.
+2. Text (Optional)
+    - If it is difficult to impart the content of the button with an icon alone, you may additionally display the text.
+
+Dos:
+- Use simple text so that everyone can understand easily.
+Caution:
+- Pay close attention whether the icon delivers the message well, especially if it is used alone as a button.
+
+#### Usage
+
+States
+ - Active: This is an enabled status.
+ - Inactive: This is a disabled status.
+
+Types
+ - Icon type
+    - Dos: It is recommended to put the text below for accurate delivery of the message.
+ - Single Action & Toggle Type
+    - Single Action: Button performing a single action.
+    - Toggle: It can be used as a toggle button to select or unselect a single item.
+
+Caution: It should clearly indicate the status of the toggle button so that users can recognize the status right away.
+
+Placement
+ - Place icon buttons as per need.
+ - Top Navigation: Icon buttons should be placed with an internal margin on the left and right in Top Navigation.
+ - Bottom Navigation: There should be the same spacing between buttons in Bottom Navigation.
+ - List / List Header: Icon buttons should be placed with a margin on the right in the List and List Header.
+ - Toolbar: There should be the same spacing between buttons in Toolbar.
 
