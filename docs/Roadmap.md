@@ -10,7 +10,7 @@ Guiding constraint: **v1 pragmatism** — ship vertical slices end-to-end (BFF �
 
 Complete Platform Inventory
 
-Our backend BFF, all 8 framework-free TypeScript SDK libraries, all 22 Expo mobile/web screens, and all 8 live `server-e2e` integration test suites (`23/23` passing against Kubernetes) are now built, compiled, and verified—putting us at **100% backend/SDK/E2E completion** for v1, with only final signed-in mobile UI smoke walkthroughs remaining.
+Our backend BFF, all 8 framework-free TypeScript SDK libraries, all 22 Expo mobile/web screens, and all 8 live `server-e2e` integration test suites (`23/23` passing against Kubernetes) are now built, compiled, and verified—putting us at **100% backend/SDK/E2E completion** for v1, the final signed-in mobile UI smoke walkthrough has been completed. We are now ready for onboarding users for a small scale pilot.
 
 Layer / Phase	Modules & Libraries	Status	What's Built & Running
 1. Core Infrastructure & E2E	CoreModule, StorageModule, @project/shared-types, server-e2e	100% Done	Postgres (25+ entities), Outbox poller, 9 NATS JetStream streams, FalkorDB graph, Valkey cache, BullMQ, MinIO storage (auto-bucket init + S3 API :9000), multi-pod Socket.IO, `@bufbuild/protobuf` schemas (`app.comm.v1` / `app.miniapp.v1`), and 8 live `server-e2e` suites (`23/23` tests passing).
@@ -22,7 +22,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	Pleroma Mastodon client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
 7. Communications Domain	DomainCommunicationsModule (/v1/comm/*)	100% Done	ejabberd HTTP API + LiveKit token/SFU service, auto XMPP/LiveKit provisioning, DMs & group rooms, LiveKit Data Rooms (`/v1/comm/data-rooms/*` supporting `p2p` & `authoritative` binary Protobuf `DataPacket` channels), NATS receipt projectors (`payment_receipt`, `order_placed`, `order_shipped`, `dispute_opened`, `miniapp_card`).
 8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	100% Done	BFF: MinIO `.zip` bundle hosting, `fflate` static validator worker, Ed25519 manifest signing, `isOfficial` first-party app support, consent grants, `MiniappScopesGuard` + `@RequireScopes(...)` wired across all 5 domains. Mobile: `bundle-manager.ts`, `bridge-script.ts`, `bridge-handler.ts` (`getContext`, `getWallet`, `requestPayment`, `shareToFeed`, `close`), `MiniAppWebViewHost`, `MiniAppConsentSheet`, `MiniAppPaymentSheet`, Mini App Store (`miniapps/index.tsx`), Runtime (`miniapps/[appId].tsx`), and Developer Portal (`miniapps/developer.tsx`).
-9. Mobile App (mobile/)	Expo SDK 56 + expo-router + NativeWind v4 + `@ant-design/react-native` + `@tanstack/react-query`	99% Done (Live & Bundling)	All 22 routes across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + platform-split LiveKit Calls (`[callId].native.tsx` + `[callId].tsx`), Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Deposit`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps implemented with `@ant-design/react-native` verified live with user signup + full-stack provisioning. Remaining: Signed-in E2E feature smoke testing.
+9. Mobile App (mobile/)	Expo SDK 56 + expo-router + NativeWind v4 + `@ant-design/react-native` + `@tanstack/react-query`	99% Done (Live & Bundling)	All 22 routes across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + platform-split LiveKit Calls (`[callId].native.tsx` + `[callId].tsx`), Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Deposit`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps implemented with `@ant-design/react-native` verified live with user signup + full-stack provisioning.
 
 ---
 
@@ -194,7 +194,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 - [x] Verify Metro Web & NativeWind v4 CSS compilation (`metro.config.js`, `tailwind.config.js`, `nativewind-env.d.ts`), environment-derived BFF CORS (`CorsOptions`), and `/login` startup rendering.
 - [x] Verify live end-to-end user signup & multi-service provisioning saga across Postgres, NATS JetStream, FalkorDB, Blnk, FireFly, Vendure, ejabberd, LiveKit, and Pleroma.
 - [x] Build comprehensive backend integration test suite (`server-e2e/`, 8 suites / 23 tests) covering provisioning sagas, ledger idempotency, Ramp treasury float settlements, FireFly + Besu stablecoin token pool/mint/burn/freeze lifecycles, Vendure checkout & escrow splits, LiveKit Data Rooms + Protobuf `DataPacket` framing, full-stack `.wasm` Mini App bundle validation/signing/scopes, Social/Comm workflows, and internal service guards (`docs/Testing.md`).
-- [ ] Execute signed-in mobile UI end-to-end feature smoke walkthrough across Kubernetes services (XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
+- [x] Execute signed-in mobile UI end-to-end feature smoke walkthrough across Kubernetes services (XMPP/LiveKit, Wallet P2P/QR, Commerce Escrow, Social, and Mini App bundle launch).
 
 ---
 

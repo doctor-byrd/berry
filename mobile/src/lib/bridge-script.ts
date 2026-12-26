@@ -5,7 +5,7 @@ import {
 
 /**
  * Generates the bootstrap JavaScript injected into the Mini App WebView
- * before any page script runs (`injectedJavaScriptBeforeContentLoaded`).
+ * (and sandboxed web iframe) before any page script runs.
  *
  * Exposes an immutable `window.MiniAppBridge` API for request/response RPCs
  * (`invoke`) and host -> guest push event subscriptions (`on` / `off`).
@@ -19,6 +19,20 @@ export function buildMiniAppBridgeScript(opts?: {
 (function () {
   if (window.MiniAppBridge) {
     return;
+  }
+
+  // Web iframe shim: forward ReactNativeWebView.postMessage to window.parent
+  if (
+    (!window.ReactNativeWebView ||
+      typeof window.ReactNativeWebView.postMessage !== 'function') &&
+    window.parent &&
+    window.parent !== window
+  ) {
+    window.ReactNativeWebView = {
+      postMessage: function (data) {
+        window.parent.postMessage(data, '*');
+      },
+    };
   }
 
   var pending = new Map();
@@ -184,6 +198,19 @@ export function buildMiniAppBridgeScript(opts?: {
     writable: false,
     configurable: false,
     enumerable: true,
+  });
+
+  // Web iframe host -> guest listener for RPC responses & push events
+  window.addEventListener('message', function (e) {
+    var msg = e && e.data;
+    if (!msg || typeof msg !== 'object') {
+      return;
+    }
+    if (typeof msg.requestId === 'string') {
+      receiveResponse(msg);
+    } else if (typeof msg.event === 'string') {
+      receiveEvent(msg);
+    }
   });
 
   window.dispatchEvent(new Event('miniapp:bridge-ready'));

@@ -1,5 +1,5 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Image, Platform, Text, View } from 'react-native';
 import WebView, {
   WebViewMessageEvent,
   WebViewNavigation,
@@ -34,12 +34,20 @@ export function MiniAppWebViewHost({
   onClose,
 }: MiniAppWebViewHostProps) {
   const webViewRef = useRef<WebView>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const injectedBridgeScript = useMemo(() => buildMiniAppBridgeScript(), []);
 
   const injectScript = useCallback((js: string) => {
+    if (Platform.OS === 'web') {
+      iframeRef.current?.contentWindow?.postMessage(
+        { __superapp_eval: js },
+        '*',
+      );
+      return;
+    }
     webViewRef.current?.injectJavaScript(js);
   }, []);
 
@@ -48,6 +56,32 @@ export function MiniAppWebViewHost({
     baseCallbacks: callbacks,
     injectScript,
   });
+
+  // Web postMessage bridge listener for sandboxed iframe
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+
+    const onWindowMessage = async (event: MessageEvent) => {
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      const rawData =
+        typeof event.data === 'string'
+          ? event.data
+          : JSON.stringify(event.data);
+
+      const response = await handleMiniAppBridgeMessage(
+        rawData,
+        launch,
+        mergedCallbacks,
+      );
+
+      if (response && iframeRef.current?.contentWindow) {
+        iframeRef.current.contentWindow.postMessage(response, '*');
+      }
+    };
+
+    window.addEventListener('message', onWindowMessage);
+    return () => window.removeEventListener('message', onWindowMessage);
+  }, [launch, mergedCallbacks]);
 
   const handleMessage = useCallback(
     async (event: WebViewMessageEvent) => {
@@ -70,17 +104,14 @@ export function MiniAppWebViewHost({
     (request: WebViewNavigation) => {
       const { url } = request;
 
-      // Allow initial and internal navigation strictly inside this bundle's directory
       if (url.startsWith(bundle.bundleDirUri) || url === 'about:blank') {
         return true;
       }
 
-      // Block navigation to sibling local files outside this Mini App's folder
       if (url.startsWith('file://')) {
         return false;
       }
 
-      // Open external http(s) links in the OS in-app browser if domain is allowlisted
       if (url.startsWith('https://') || url.startsWith('http://')) {
         try {
           const hostname = new URL(url).hostname;
@@ -105,7 +136,6 @@ export function MiniAppWebViewHost({
 
   return (
     <View className="flex-1 bg-surface-primary">
-      {/* Native 56px Top Header Bar (always host-controlled so guest cannot trap user) */}
       <TopNavigation
         variant="sub"
         bordered
@@ -162,7 +192,6 @@ export function MiniAppWebViewHost({
         }
       />
 
-      {/* Hardened Local Bundle WebView */}
       <View className="relative flex-1 bg-surface-secondary">
         {loadError ? (
           <Empty
@@ -177,6 +206,27 @@ export function MiniAppWebViewHost({
             description={loadError}
             actionLabel="Close Mini App"
             onAction={onClose}
+          />
+        ) : Platform.OS === 'web' ? (
+          <iframe
+            ref={(el) => {
+              iframeRef.current = el;
+            }}
+            src={bundle.entryPointUri}
+            title={launch.app.name}
+            sandbox="allow-scripts allow-forms allow-popups"
+            onLoad={() => setIsLoading(false)}
+            onError={() => {
+              setIsLoading(false);
+              setLoadError('Unable to load Mini App sandbox frame.');
+            }}
+            style={{
+              flex: 1,
+              width: '100%',
+              height: '100%',
+              border: 'none',
+              backgroundColor: colors.surface.primary,
+            }}
           />
         ) : (
           <WebView
