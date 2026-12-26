@@ -22,13 +22,19 @@ module.exports = {
         'card-p': `${spacing.cardPadding}px`,
         header: `${spacing.headerHeight}px`,
         'tab-bar': `${spacing.tabBarHeight}px`,
+        touch: `${spacing.touchMin}px`,
         'row-chat': `${spacing.rowHeight.chat}px`,
         'row-compact': `${spacing.rowHeight.compact}px`,
       },
       borderRadius: {
+        xs: `${radius.xs}px`,
+        sm: `${radius.sm}px`,
+        md: `${radius.md}px`,
+        lg: `${radius.lg}px`,
+        squircle: `${radius.xl}px`,
+        sheet: `${radius.sheet}px`,
         bubble: `${radius.bubble}px`,
         'bubble-tail': `${radius.bubbleTail}px`,
-        squircle: `${radius.xl}px`,
       },
       fontFamily: {
         // Bilingual Latin + CJK stack inspired by the WeChat open-design spec

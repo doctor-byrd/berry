@@ -1,6 +1,4 @@
-import type { Theme } from '@ant-design/react-native/lib/style';
-
-export const platform_name = "Berry";
+export const platform_name = 'Berry';
 
 export const colors = {
   brand: {
@@ -27,34 +25,37 @@ export const colors = {
     inverse: '#FFFFFF',   // Text on brand-700/900 buttons and sent bubbles
   },
   status: {
-    success: '#10B981',   // Online presence dots, completed states
-    danger: '#EF4444',    // Unread count badges, destructive actions
+    success: '#10B981',   // Online presence dots, verified badges, completed states
+    danger: '#EF4444',    // Unread count badges, destructive actions, error states
     warning: '#F59E0B',   // Pending states, service alerts
   },
 } as const;
 
 export const spacing = {
-  screenX: 16,      // Standard horizontal screen padding (px-4)
-  sectionGap: 12,   // Vertical gap between grouped cards (gap-3)
-  cardPadding: 16,  // Standard internal card padding (p-4)
-  headerHeight: 56, // Top navigation bar height
-  tabBarHeight: 60, // Bottom tab bar height (excluding safe area)
+  screenX: 16,      // Standard horizontal screen padding (px-screen-x / px-4)
+  sectionGap: 12,   // Vertical gap between grouped cards (gap-section-gap / gap-3)
+  cardPadding: 16,  // Standard internal card padding (p-card-p / p-4)
+  headerHeight: 56, // Top navigation bar height (h-header)
+  tabBarHeight: 60, // Bottom tab bar height excluding safe area (h-tab-bar)
+  touchMin: 44,     // Minimum accessible tap target (min-h-touch min-w-touch)
   rowHeight: {
-    chat: 68,       // Standard LINE-style chat list row
-    compact: 52,    // Settings / menu row
+    chat: 68,       // Standard chat list row (h-row-chat)
+    compact: 52,    // Settings / menu row (h-row-compact)
   },
 } as const;
 
 export const radius = {
   none: 0,
-  sm: 6,
-  md: 10,
-  lg: 12,     // Buttons & inputs (rounded-xl)
-  xl: 14,     // Mini App / Official Account squircle avatars
-  '2xl': 16,  // Cards & section containers (rounded-2xl)
-  bubble: 18, // Chat bubbles (use 4px on the tail corner)
+  xs: 4,      // Checkboxes, inline tags
+  sm: 6,      // Compact badges, small thumbnails
+  md: 10,     // Inputs, Search Bars, Snackbars
+  lg: 12,     // Cards, Image Grids, Video Player, Box Buttons (rounded-xl)
+  xl: 14,     // Mini App / Official Account squircle avatars (rounded-squircle)
+  sheet: 14,  // Strict, non-modifiable Bottom Sheet top radius (rounded-t-sheet)
+  '2xl': 16,  // Popups & large section containers (rounded-2xl)
+  bubble: 18, // Chat bubbles (rounded-bubble)
   bubbleTail: 4,
-  full: 9999, // User avatars, pills, search bars (rounded-full)
+  full: 9999, // User avatars, Capsule Buttons, Chips, Switches (rounded-full)
 } as const;
 
 export const typography = {
@@ -110,7 +111,8 @@ export const typography = {
 } as const;
 
 /**
- * Cross-platform elevation & shadow presets (iOS shadow* + Android elevation) whisper-quiet surface lift so cards and bubbles stay calm.
+ * Cross-platform elevation & shadow presets (iOS shadow* + Android elevation)
+ * Whisper-quiet surface lift so cards and bubbles stay calm.
  */
 export const elevation = {
   flat: {
@@ -141,7 +143,7 @@ export const elevation = {
     elevation: 4,
   },
   modal: {
-    // Bottom sheets, ActionSheets, and dialogs
+    // Bottom sheets, Popups, and dialogs
     shadowColor: '#111827',
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.14,
@@ -158,14 +160,11 @@ export const motion = {
     instant: 75,  // Micro-taps, icon toggles
     fast: 100,    // Button press feedback, hover states
     base: 200,    // Chat bubble entry, tab transitions, fades
-    sheet: 280,   // Bottom sheets, ActionSheet, modal slides
+    sheet: 280,   // Bottom sheets, modal slides
   },
   easing: {
-    // Standard browser/platform ease: cubic-bezier(0.25, 0.1, 0.25, 1)
     standard: [0.25, 0.1, 0.25, 1] as const,
-    // Snappy deceleration for incoming messages & sheets
     decelerate: [0, 0, 0.2, 1] as const,
-    // Quick exit for dismissed toasts/modals
     accelerate: [0.4, 0, 1, 1] as const,
   },
   css: {
@@ -176,20 +175,20 @@ export const motion = {
 } as const;
 
 /**
- * Reusable NativeWind / Tailwind class strings mapped to our hex tokens.
+ * Reusable NativeWind / Tailwind semantic class strings.
  * Keeps Storybook web prototypes and Expo NativeWind components aligned.
  */
 export const tw = {
   surface: {
-    primary: 'bg-[#FFFFFF]',
-    secondary: 'bg-[#F5F6F8]',
-    tertiary: 'bg-[#EBEDF0]',
-    brandTint: 'bg-[#F6EBFE]',
+    primary: 'bg-surface-primary',
+    secondary: 'bg-surface-secondary',
+    tertiary: 'bg-surface-tertiary',
+    brandTint: 'bg-brand-50',
   },
   border: {
-    hairline: 'border border-[#E5E7EB]',
-    dividerBottom: 'border-b border-[#E5E7EB]',
-    dividerTop: 'border-t border-[#E5E7EB]',
+    hairline: 'border border-border-hairline',
+    dividerBottom: 'border-b border-border-hairline',
+    dividerTop: 'border-t border-border-hairline',
   },
   elevation: {
     flat: 'shadow-none',
@@ -198,49 +197,19 @@ export const tw = {
     modal: 'shadow-xl',
   },
   button: {
-    primary: 'bg-[#7214B8] active:bg-[#560591] rounded-xl h-12 px-4 items-center justify-center',
-    primaryText: 'text-[#FFFFFF] font-semibold text-[15px]',
-    secondary: 'bg-[#F6EBFE] active:bg-[#D49EFC]/40 rounded-xl h-12 px-4 items-center justify-center',
-    secondaryText: 'text-[#560591] font-semibold text-[15px]',
-    ghost: 'bg-[#FFFFFF] border border-[#E5E7EB] active:bg-[#F5F6F8] rounded-xl h-11 px-4 items-center justify-center',
-    ghostText: 'text-[#111827] font-semibold text-[15px]',
+    primary: 'bg-brand-700 active:bg-brand-900 rounded-xl h-12 px-4 items-center justify-center',
+    primaryText: 'text-text-inverse font-semibold text-[15px]',
+    secondary: 'bg-brand-50 active:bg-brand-100 rounded-xl h-12 px-4 items-center justify-center',
+    secondaryText: 'text-brand-700 font-semibold text-[15px]',
+    destructive: 'bg-status-danger active:opacity-90 rounded-xl h-12 px-4 items-center justify-center',
+    destructiveText: 'text-text-inverse font-semibold text-[15px]',
+    outline: 'bg-surface-primary border border-border-hairline active:bg-surface-tertiary rounded-xl h-11 px-4 items-center justify-center',
+    outlineText: 'text-text-primary font-semibold text-[15px]',
   },
   input: {
-    searchPill: 'bg-[#F5F6F8] rounded-full h-9 px-3.5 flex-row items-center',
+    searchPill: 'bg-surface-secondary rounded-full h-9 px-3.5 flex-row items-center',
   },
 } as const;
-
-/**
- * Ant Design React Native Provider theme overrides mapped to design tokens.
- */
-export const antTheme: Partial<Theme> = {
-  // Brand Indigo Scale
-  brand_primary: colors.brand[700],       // '#7214B8'
-  brand_primary_tap: colors.brand[900],   // '#560591'
-
-  // Status Colors
-  brand_success: colors.status.success,   // '#10B981'
-  brand_warning: colors.status.warning,   // '#F59E0B'
-  brand_error: colors.status.danger,      // '#EF4444'
-
-  // Neutral Surfaces & Borders
-  fill_base: colors.surface.primary,      // '#FFFFFF'
-  fill_body: colors.surface.secondary,    // '#F5F6F8'
-  fill_tap: colors.surface.tertiary,      // '#EBEDF0'
-  border_color_base: colors.border.hairline, // '#E5E7EB'
-
-  // Typography
-  color_text_base: colors.text.primary,         // '#111827'
-  color_text_caption: colors.text.secondary,    // '#6B7280'
-  color_text_placeholder: colors.text.muted,    // '#9CA3AF'
-  color_text_base_inverse: colors.text.inverse, // '#FFFFFF'
-
-  // Radii & Spacing
-  radius_sm: radius.sm,          // 6
-  radius_md: radius.lg,          // 12 (Buttons & Inputs)
-  radius_lg: radius['2xl'],      // 16 (Cards & Containers)
-  h_spacing_lg: spacing.screenX, // 16 (WingBlank lg)
-};
 
 export const design = {
   colors,
