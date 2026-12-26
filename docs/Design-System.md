@@ -1,6 +1,6 @@
 # Design System
 
-**Target Stack:**: Expo (React Native) + NativeWind + `@ant-design/react-native` + `react-native-gifted-chat`
+**Target Stack:**: Expo (React Native) + NativeWind + `react-native-gifted-chat`
 
 ## Color System & Design Tokens
 
@@ -167,4 +167,149 @@ Layout: The basic view can be set to a range between 0% and 100%, excluding the 
     - When the height of the content is altered due to differences in the width of devices (when the device does not have a standard resolution), the height of the bottom sheet may also vary.
     - Where the height of the bottom sheet exceeds the maximum height of the screen, a scroll is created when it is converted into horizontal mode. When this occurs, the scroll perspective is set to "0" and the uppermost part of the content will be displayed first.
     - If a floating button is being used in the button area, its location must be fixed regardless of mode conversion or scrolling, according to the characteristics of buttons with a fixed location.
+
+### Box Button
+The Box Button is the most general button in the form of a box.
+It is placed in the content area or the bottom area of the screen to be used as the button for executing important actions on the screen.
+
+#### Anatomy
+1. Button container
+    - This shows the form of the button.
+    - You can distinguish the button's attribute with the color applied to the button's background.
+2. Button label area
+    - This shows the button's content.
+    - You can apply the text, icon, and the text+icon format using the center alignment by default.
+
+#### Usage
+Solid Button
+ - States
+    - Active: The user can select the button.
+    - Inactive: The user cannot select the button.
+    - Pressed: This is a status in which a user is pressing the button to execute an action.
+    - Loading: You can notify the progress status inside the button when a user has pressed the button. This is used when a button is highly related to switching, such as download and save.
+
+Outline Button
+ - States
+    - Active: The user can select the button.
+    - Inactive: The user cannot select the button.
+    - Pressed: This is a status in which a user is pressing the button to execute an action.
+    - Loading: You can notify the progress status inside the button when a user has pressed the button. This is used when a button is highly related to switching, such as download and save.
+
+On/Off states
+- On: These buttons are turned ON because the user has tapped them. Users can turn off the buttons by re-tapping once again.
+- Off: These buttons are turned OFF, yet they are able to be selected.
+
+General actions
+- Solid Green and Outline Gray buttons can trigger independent actions when used by itself. However, if you want to use them with on/off features, Solid buttons are only for turned-on state while Outline ones are only for turned-off state.
+
+Destructive actions
+- Red buttons can trigger independent actions only by Solid type. Outline types cannot be used independently. When red buttons are used to show on/off states, Solid buttons are for turned-on state and Outline buttons are for turned-off state.
+
+Sizes
+- XSmall
+- Small
+- Medium
+- Large
+- XLarge
+
+Horizontal Button usage
+ - Primary action and secondary action buttons can be aligned parallel.
+ - The primary action button is placed on the right.
+ - If the primary action is a destructive action, use a red button indicating error.
+ - Using the red button, the user can think again whether the task is a mistake before selecting the final action. (Examples of destruction action: Deletem Replace, Remove, etc)
+ - Dos:
+    - Use a left/right horizontal button as shown in the example when guiding a stepped process.
+    - Use an outline button for placing a button with equal importance, even if it is not a primary action, in the bottom area.
+ - Donts:
+    - The primary action must be placed on the right when you provide a left/right horizontal button in the bottom area.
+    - Since green and red buttons are primary buttons, only one button can be placed per screen.
+
+Vertical Button usage
+ - Use a single button at the bottom of the screen.
+ - This button is the most important CTA as it is the primary action on the screen.
+ - When using an up/down vertical alignment on the primary action and the secondary action, place the primary button at the top.
+ - Caution:
+    - When arranging single buttons vertically, consider the length of the label displayed on the button. If the labels are short and concise, such as OK, Cancel, a horizontal arrangement may be more appropriate.
+ - Do:
+    - Consider the label length when applying a left/right horizontal button. You must select the button’s alignment considering the situation where the label is long or translated into many languages. In the case of example, a vertical alignment with a spacious label area.
+
+Sticky Button usage
+ - Sticky Buttons are fixed at the bottom of the screen and can always be accessed in the same position regardless of the scroll.
+ - It is placed in a layer above the scrolled content to have the highest hierarchy on the screen except for dialogues and sheets.
+
+Active & Disabled state usage
+ - The button is disabled before entering the information, and becomes enabled after the information is entered.
+ - There is no response even after pressing the button in a disabled state, and it proceeds to the next step if you press a button that is in an enabled state.
+ - If the button state has changed, provide an indication of such changes inside the button using a text label or icon.
+ - Purchased and downloaded stickers cannot be repurchased or re-downloaded. Therefore, indicate the status inside the button using text in order for the status to be recognized even when the button is disabled.
+
+Contents usage
+ - It can be used by aligning many buttons in a column. (Excluding extra large buttons)
+ - In case multiple buttons are being provided in the same column as a set, using just one most important solid button is recommended.
+
+List usage
+ - Use a toggle type button to turn the feature on/off from the list.(Examples of destruction action: Delete, Replace, Remove, etc)
+
+Empty usage
+- When it is an empty state without any created content, you can apply box buttons in the center of an area.
+
+Placement
+- Box Buttons are placed in the content area or the bottom area of the screen to be used as the button for executing important actions on the screen.
+- Apply buttons based on the purpose of the content and their surrounding components.
+    - Bottom Area:
+        - This button placed in the screen's button area is used for the purpose of executing the most important action.
+        - Use one full-single button to fill up the screen’s width or the double-button type to align two same sized buttons on both sides.
+
+### Capsule Button
+The Capsule button moves the content to the scroll position when there is new content. It disappears when tapped.
+
+#### Anatomy
+1. Button background
+    - This is the background that covers the largest area, and it displays the characteristics of the button.
+2. Text area
+    - This shows the content of the button.
+3. Image area (Optional)
+    - You can display related images, icons, or profiles.
+
+#### Usage
+You can use Capsule buttons in the content areas of various services. Use for services where the content area is scrolled vertically. Keep in mind that Capsule buttons have different spacing between the UI elements inside the button depending on the type.
+
+General Use Cases
+ - You can use together with an avatar image.
+ - This is used to show the user profile in most cases.
+ - You can use it together with an thumbnail image.
+ - In most cases, this is used if related to image content
+
+States
+ - Active: This is an active state.
+ - Pressed: This is a status in which a user is pressing the button to execute an action.
+
+Types
+ - Two types of capsule buttons, Base and Mono, are provided based on the highlighting status.
+    - Base: Use a conspicuous highlighting color.
+    - Mono: Use a weaker highlighting color than the Base type. Or use a strong highlighting color with a dark background.
+
+ - Dos:
+    - Select the type based on the highlighting status of the button to provide.
+    - The Base type is used as a strong highlighting color if used on a normal white background.
+    - The Mono type is used as a stronger highlighting color if it is placed in a dark background or image.
+    - Place Capsule buttons above ordinary plane components.
+ - Donts:
+    - Do not place Capsule buttons in the center area, except for at the top and bottom of the content area.
+
+Interaction
+ - Tap the Capsule button to be scrolled to the area to check the content.
+    - When placed above contents
+        - The Capsule button is at the top, and the screen is scrolled up to check the content when tapped.
+        - The Capsule button disappears right after scrolling is complete.
+        - The Capsule button disappears if a user reaches the content corresponding to the Capsule button by scrolling directly.
+    - When placed below contents
+        - The Capsule button is at the bottom, and the screen is scrolled to the bottom to check the content when tapped.
+        - The Capsule button disappears right after scrolling is complete.
+        - The Capsule button disappears if a user reaches the content corresponding to the Capsule button by scrolling directly.
+
+Placement
+ - Capsule buttons are located above ordinary plane components.
+ - Top Placement: If the position to be scrolled is at the top of the current scroll position, place the button at the uppermost part of the content area and at the bottom of fixed components, such as Top Navigation. Design QA is required because the margin is not included in the component.
+ - Bottom Placement: If the position to be scrolled is at the bottom of the current scroll position, place the button at the bottommost part of the content area and at the top of fixed components, such as Bottom Navigation or toolbar. Design QA is required because the margin is not included in the component.
 
