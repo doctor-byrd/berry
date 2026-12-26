@@ -1,392 +1,261 @@
 # Design System
 
-**Target Stack:**: Expo (React Native) + NativeWind + `react-native-gifted-chat`
+**Target Stack:** Expo (React Native) + NativeWind + `react-native-gifted-chat`
 
-## Color System & Design Tokens
+---
+
+## 1. Color System & Design Tokens
 
 ### Brand Indigo Scale (`#560591` – `#F6EBFE`)
-Used for primary actions, active navigation states, sent chat bubbles, active filter chips, and Ant Design `Provider` theme overrides (`brand_primary` / `brand_primary_tap`).
+Used for primary actions, active navigation states, sent chat bubbles, active filter chips, and focus indicators.
 
-| Token | Hex | Semantic Mapping | Usage |
+| Token | Hex | NativeWind Utility | Usage |
 | :--- | :--- | :--- | :--- |
-| `brand-900` | `#560591` | `brand_primary_tap` | Deep Indigo — Pressed button states, high-contrast accents |
-| `brand-700` | `#7214B8` | `brand_primary` | Primary Brand — Primary CTAs, active tab icons, outgoing chat bubbles |
-| `brand-500` | `#9333EA` | `--ring` | Interactive Accent — Links, toggles, active indicators, focus rings |
-| `brand-300` | `#B86DF5` | `--primary-soft` | Soft Highlight — Dark-mode primary accents, subtle highlights |
-| `brand-100` | `#D49EFC` | `--secondary-hover` | Light Lavender — Selected row tints, active pill borders |
-| `brand-50`  | `#F6EBFE` | `--secondary` | Ultra-Light Tint — Tinted buttons, Mini App icon containers, soft banners |
+| `brand-900` | `#560591` | `bg-brand-900` / `text-brand-900` | Deep Indigo — Pressed button states, high-contrast accents |
+| `brand-700` | `#7214B8` | `bg-brand-700` / `text-brand-700` | Primary Brand — Primary CTAs, active tab icons, outgoing chat bubbles |
+| `brand-500` | `#9333EA` | `bg-brand-500` / `ring-brand-500` | Interactive Accent — Links, toggles, active indicators, focus rings |
+| `brand-300` | `#B86DF5` | `bg-brand-300` / `text-brand-300` | Soft Highlight — Dark-mode primary accents, subtle highlights |
+| `brand-100` | `#D49EFC` | `bg-brand-100` / `border-brand-100` | Light Lavender — Selected row tints, active pill borders |
+| `brand-50` | `#F6EBFE` | `bg-brand-50` | Ultra-Light Tint — Tinted buttons, Mini App icon containers, soft banners |
 
 ### Neutral Canvas & Surfaces
 
-| Token | Hex | Semantic Mapping | Usage |
+| Token | Hex | NativeWind Utility | Usage |
 | :--- | :--- | :--- | :--- |
-| `surface-primary` | `#FFFFFF` | `fill_base` | Main screen background, cards, incoming chat bubbles, tab & header bars |
-| `surface-secondary` | `#F5F6F8` | `fill_body` | Grouped section canvases, search inputs, chat thread canvas |
-| `surface-tertiary` | `#EBEDF0` | `fill_tap` | Pressed states on neutral rows, skeleton loaders, inactive chips |
-| `border-hairline` | `#E5E7EB` | `border_color_base` | list dividers, card outlines, incoming bubble borders |
+| `surface-primary` | `#FFFFFF` | `bg-surface-primary` | Main screen background, cards, incoming chat bubbles, tab & header bars |
+| `surface-secondary` | `#F5F6F8` | `bg-surface-secondary` | Grouped section canvases, search inputs, chat thread canvas |
+| `surface-tertiary` | `#EBEDF0` | `bg-surface-tertiary` | Pressed states on neutral rows, skeleton loaders, inactive chips |
+| `border-hairline` | `#E5E7EB` | `border-border-hairline` | List dividers, card outlines, incoming bubble borders |
 
 ### Typography & Status Colors
 
-| Token | Hex | Semantic Mapping | Usage |
+| Token | Hex | NativeWind Utility | Usage |
 | :--- | :--- | :--- | :--- |
-| `text-primary` | `#111827` | `color_text_base` | Primary titles, sender names, incoming & general body text |
-| `text-secondary` | `#6B7280` | `color_text_caption` | Message previews, timestamps, subtitles, inactive tab labels |
-| `text-muted` | `#9CA3AF` | `color_text_placeholder` | Input placeholders, disabled states, metadata |
-| `text-inverse` | `#FFFFFF` | `color_text_base_inverse` | Text on `brand-700` / `brand-900` buttons and outgoing chat bubbles |
-| `status-success` | `#10B981` | `brand_success` | Online presence dots, verified badges, completed states |
-| `status-danger` | `#EF4444` | `brand_error` | Unread count pills, destructive actions, error states |
-| `status-warning` | `#F59E0B` | `brand_warning` | Pending states, service alerts |
+| `text-primary` | `#111827` | `text-text-primary` | Primary titles, sender names, incoming & general body text |
+| `text-secondary` | `#6B7280` | `text-text-secondary` | Message previews, timestamps, subtitles, inactive tab labels |
+| `text-muted` | `#9CA3AF` | `text-text-muted` | Input placeholders, disabled states, metadata |
+| `text-inverse` | `#FFFFFF` | `text-text-inverse` | Text on `brand-700` / `brand-900` buttons and outgoing chat bubbles |
+| `status-success` | `#10B981` | `bg-status-success` / `text-status-success` | Online presence dots, verified badges, completed states, constructive CTAs |
+| `status-danger` | `#EF4444` | `bg-status-danger` / `text-status-danger` | Unread count pills, destructive actions, error states |
+| `status-warning` | `#F59E0B` | `bg-status-warning` / `text-status-warning` | Pending states, service alerts |
 
-## Components
+---
 
-- Banner: A banner is an image component Used to highlight a specific event or promotion.
-- Bottom Navigation: A bottom navigation is made up of key features, making it easy and fast for users to access.
-- Bottom Sheet: Bottom sheet is a surface fixed at the bottom of the screen which includes content related to the previous screen.
-- Box Button: Use the Box button when you have a task targeted at the entire screen and need to provide it through a button.
-- Capsule Button: The Capsule button moves the content to the scroll position when there is new content. It disappears when tapped.
-- Floating Action Button: Floating Action Button(FAB) performs the most basic and common tasks on the screen.
-- Icon Button: Icon button uses an icon as a button.
-- Text Button: If the task of the button is not largely related to the overall content of the screen or if it attracts low attention, use the Text button.
-- Chips: A small component that can display an input, state, or action.
-- Checkbox: The Checkbox is a selection control used to select elements.
-- Radio Button: The radio button is used when a single selection is required.
-- Switch: Control interface for turning on/off certain options.
-- Snackbar: Snackbar provides feedback for actions performed by users. It is provided at the top/bottom, and it may include auxiliary actions.
-- Toast Overlay: In general, the Toast overlay is used to provide feedback for actions that alter the system’s status.
-- Tooltip: A tooltip is used to provide additional descriptive information for areas containing certain functions.
-- Empty: An empty state occurs when contents cannot be properly displayed.
-- Input: Input is a component used to enter important information for service such as sign-up or login.
-- List Header: The List Header represents the List section.
-- Search Bar: Search Bar is used to quickly find information provided by the app
-- Pagination: Pagination is a control used to move pages or to show which page you are on.
-- Popup: Pop-ups are a type of modal window that appear in front of app content to provide important information or request a decision.
-- Profile: Profile refers to a circular component that means a user on the screen.
-- Progress Indicator: A progress indicator is a component to show users the progress of an upload or download in real time.
-- Spinner: A spinner is used as a general loading animation when the state of the running process is unknown.
-- Tabs: A tab is used to organize contents by grouping similar information on the page.
-- Top Navigation: A top navigation shows the title and the main action buttons of the current screen.
-- Video Player: Video Player is used to control, such as playing video.
-- Card: Used to show content in a card-shaped container.
-- Image Grid: Used to show images in a list format.
-- List: A list is a continuous, vertical index of texts or images.
+## 2. Component Directory
+
+| Category | Component | Purpose |
+| :--- | :--- | :--- |
+| **Navigation** | **Top Navigation** | Displays the screen title and primary screen-level action buttons. |
+| | **Bottom Navigation** | Fixed bar providing fast access to 3–5 core app destinations. |
+| | **Tabs** | Organizes and groups related content views within a single screen. |
+| | **Pagination** | Controls page transitions or indicates the current page index. |
+| **Actions** | **Box Button** | Standard rectangular button for primary, secondary, or toggle actions. |
+| | **Capsule Button** | Floating pill button that scrolls to new content and dismisses on tap/scroll. |
+| | **Floating Action Button (FAB)** | Circular overlay button for the primary constructive action on a screen. |
+| | **Icon Button** | Compact action or toggle button represented primarily by an icon. |
+| | **Text Button** | Low-emphasis button for secondary tasks unrelated to main screen content. |
+| **Selection & Inputs** | **Input** | Text field for entering critical user data (e.g., login, sign-up). |
+| | **Search Bar** | Input control for querying and filtering app content. |
+| | **Chips** | Compact element representing an input, attribute, filter state, or action. |
+| | **Checkbox** | Selection control allowing users to choose multiple items from a set. |
+| | **Radio Button** | Selection control enforcing a single choice from mutually exclusive options. |
+| | **Switch** | Immediate on/off toggle control for system or feature settings. |
+| **Overlays & Feedback** | **Bottom Sheet** | Fixed bottom surface presenting contextual tasks or content (modal or interactive). |
+| | **Popup** | Modal dialog appearing over screen content for critical alerts or decisions. |
+| | **Banner** | Prominent inline message highlighting events, updates, or promotions. |
+| | **Snackbar** | Temporary top/bottom message providing action feedback with optional actions. |
+| | **Toast Overlay** | Brief, non-interactive overlay confirming system status changes. |
+| | **Tooltip** | Contextual popover explaining a specific UI element or function. |
+| | **Progress Indicator** | Real-time visual indicator of upload, download, or task completion. |
+| | **Spinner** | Indeterminate loading animation when process duration is unknown. |
+| | **Empty** | Placeholder view displayed when a list or screen has no content to show. |
+| **Data & Media** | **Card** | Contained surface grouping related information and actions. |
+| | **List** | Continuous vertical index of text, avatars, or media rows. |
+| | **List Header** | Section header introducing and categorizing a group of list items. |
+| | **Profile** | Circular avatar component representing a user or entity. |
+| | **Image Grid** | Structured multi-column grid for displaying visual media. |
+| | **Video Player** | Inline or fullscreen media player with playback controls. |
+## 3. Component Specifications
 
 ### Banner
-The banner is used as a guiding role by indicating brief, important messages for certain functions or updated services.
-It is used to send messages to users and provide related selectable actions. With minimized functions, it can be used for advertisements, promotions, etc.
+**Overview:** Guides users with brief, high-visibility messages about updated services, features, events, or promotions, paired with optional selectable actions.
 
 #### Anatomy
-1. Background
-    - The background container area of Banner.
-2. Content Area
-    - You can display text, such as titles or descriptions.
-    - You can also display the Text button, Caption, Label, or apply Action Button.
-3. Image area(Optional)
-    - An area where the image related to the banner content is displayed.
-4. Optional button area (Optional)
-    - An area where the Close button or More button, to navigate additional functions, is displayed.
+1. **Background Container:** Outer banner surface.
+2. **Content Area:** Primary title, description text, caption/label, and optional action button (Text Button or Box Button).
+3. **Image Area (Optional):** Visual asset illustrating the banner message.
+4. **Control Area (Optional):** Close (`X`) or More (`...`) button for dismissing or expanding options.
 
-#### Usage
-Banner is normally placed below top navigation by default, but can be placed in the content area depending on the usage or the applied environment.
+#### Placement & Layout
+* **Default:** Placed directly beneath **Top Navigation**.
+* **Contextual:** May be placed inline within the main content area depending on screen hierarchy.
 
-Do: 
-- Use of pagination is recommended for providing multiple banners on one screen.
+#### Do's & Don'ts
+* **Do:** Use **Pagination** (carousel/pager) when displaying multiple banners on one screen.
+* **Don't:** Stack multiple banners vertically on the same page.
 
-Dont:
-- Stacking multiple banners on one page is not recommended.
+---
 
 ### Bottom Navigation
-Bottom Navigation is configured as the key features in the app for fast and easy user access.
+**Overview:** Fixed bottom bar providing fast, persistent access to the core top-level destinations of the app.
 
 #### Anatomy
-1. Icon
-    - Display content of the tab as an icon.
-    - Unselected icons can be classified into solid and stroke types.
+1. **Container Area:** Full-width bottom surface (`surface-primary`) anchored above the device safe area.
+2. **Icon:** Visual indicator for each destination (supports `solid` for active and `stroke` for inactive states).
+3. **Text Label (Optional):** Short destination title beneath the icon.
+4. **Badge Area (Optional):** Status dot or unread count pill (`status-danger`) anchored to the icon.
 
-2. Text Label (Optional)
-    - Display the text label on the tab.
-3. Badge area
-    - Display badge if there is new content in the tab.
-4. Container area
-    - This is the background area of the bottom navigation.
+#### Placement & Layout
+* Fixed to the very bottom edge of the screen; remains visible and stationary during vertical scrolling.
 
-#### Usage
-Place at the very bottom section of the app screen. It is fixed to the screen and does not disappear even after scrolling.
+#### Do's & Don'ts
+* **Do:** Configure **3 to 5** navigation destinations.
+* **Do:** Keep text labels concise so they never truncate with an ellipsis or wrap onto two lines.
+* **Do:** Use badges on menu icons to surface unread counts or update states.
+* **Don't:** Exceed 5 destinations in Bottom Navigation. Use **Tabs** if more than 5 views are required.
 
-Do: 
-- It is recommended to configure three to five bottom navigation menus.
-- You can expose the update status using badge on the menu icon of the bottom navigation.
-- Text label must be brief to prevent displaying as ellipsis or two lines.
-
-Dont:
-- Menus accessible from the bottom navigation must not exceed five. Use tab if it must exceed five.
+---
 
 ### Bottom Sheet
-Bottom sheet is a surface fixed at the bottom of the screen which includes content related to the previous screen. 
+**Overview:** A surface anchored to the bottom edge of the screen displaying contextual tasks, pickers, or secondary content related to the underlying screen.
 
 #### Anatomy
-1. Sheet
-    - Is a surface containing content related to the previous screen.
-2. Scrim (Optional)
-    - Is a dark background that emphasizes the tasks on the bottom sheet, it is divided into Modal / Non-Modal depending on the scrim.
-    - Scrim (U+2705) = Modal
-    - Scrim (U+274E) = Non-Modal (Interactive)
-3. Header area (Optional)
-    - Serves as a navigating bar and its space is divided into Left / Center / Right.
-    - Left: Text, Icon Button
-    - Center: Title
-    - Right: Text, Icon Button
-4. Contents area
-    - Can be freely configured like an ordinary screen. If the content exceeds the height of the sheet, scrolling becomes possible.
-5. Button area (Optional)
-    - Is an area where the Floating Fullpage Button can be displayed.
-6. Handlebar (Optional)
-    - If a handlebar exists, the "Expandable Sheet" will be displayed for users.
+1. **Sheet Surface:** Main container with full screen width (`0px` horizontal margin) and a **strict, non-modifiable `14px` top corner radius** (`rounded-t-[14px]`).
+2. **Scrim (Conditional):** Darkened backdrop overlay behind the sheet.
+   * **Modal Sheet:** Includes scrim (`enabled`). Blocks interaction with the underlying screen until completed or dismissed.
+   * **Interactive (Non-Modal) Sheet:** Omits scrim (`disabled`). Allows users to view and interact with the underlying screen simultaneously.
+3. **Handlebar (Optional):** Top drag indicator enabling users to expand the sheet to full height.
+4. **Header Area (Optional):** Configurable navigation bar, search bar, or tabs divided into `Left`, `Center` (Title), and `Right` slots. May be omitted to start directly with content.
+5. **Content Area:** Scrollable container holding arbitrary layouts, lists, or pickers.
+6. **Button Area (Optional):** Fixed footer area housing primary actions and up to 3 confirmation checkboxes.
 
-#### Usage
-It is divided into the modal type and interactive type depending on the scrim.
-The width value should be set so that it is identical to the screen width without any margin. The value of the corner radius is 14 and cannot be modified.
+#### Variants & Sub-Component Rules
+* **Navigation Bar Header:**
+  * Place the Back (`<`) button on the far left.
+  * Place the Close (`X`) button on the far right by default. If a task-progression button occupies the right slot, move `X` to the far left. When grouping two or more buttons on either side, always place `X` at the outermost edge.
+* **Search Bar / Tabs Header:**
+  * Search queries entered in the header filter the Content Area live.
+  * Tapping `X` or `Cancel` on the right clears the search/tab filter and restores the pre-search state.
+* **Date Picker Usage:**
+  * Either render the native OS date picker at the bottom or embed it inside the Content Area with a clear back/depth control to return to the previous step.
+* **Button Area:**
+  * Supports Box Buttons and up to **3 Checkboxes** with descriptions placed above the button.
+  * **Never use a Switch** inside a sheet footer that has a confirmation button, as Switches execute immediately upon toggle.
 
-Modal Type: This type cannot execute other tasks until those on the bottom sheet are completed or canceled. A scrim needs to be used behind the bottom sheet.
-Interactive Type: This type can interact with the previous screen, unlike the modal type. Do not use a scrim to check the previous screen even if the tasks on the bottom sheet are not complete.
-Interaction: You can use the handlebar to expand the bottom sheet.
-General: You can omit the header area and immediately start configuring the content area.
-Date picker case: When selecting date picker, the system’s default date picker can be displayed at the bottom or the content area can be displayed in the date picker area. In the latter case, a button that has depth in the sheet and that can be moved to the previous depth should be provided.
-Header area usage: The header area can include a navigation bar by default. Additionally, the header area may include components such as a search bar or tabs that can control the content area depending on user intervention.
- - Navigation Bar: The header area can include a navigation bar.
-     - An "X" button is placed on the right by default. However, if it is used in conjunction with a button that progresses the tasks on the right, move it to the left. Therefore, the "X" button can be placed anywhere in terms of design. However, if it is to be located directionally with two or more buttons, irrespective of whether it is on the left or the right, it should be placed in the most peripheral area.
-     - The <"(Back) button must be placed in the far left.
- - Search Bar: The header area can include a search bar. The content searched in the header area are displayed in the content area.
-    - If the "X" or "Cancel" button is placed on the right, pressing this button will end the searched task and return to the pre-search state.
- - Tabs: If the "X" or "Cancel" button is placed on the right, pressing this button will end the searched task and return to the pre-search state.
-Button Area usage: The button area can include buttons and checkboxes by default. The “Switch” component has the UX of being immediately executed upon selection and thus it is not appropriate for sheets that have a provided action button.
- - Button: Buttons follow the general guidelines for the “Button” component by default.
- - Button & Checkbox: Checkboxes and descriptions can be provided at the top of the button. It is recommended that you do not exceed three checkboxes.
-Layout: The basic view can be set to a range between 0% and 100%, excluding the safe area such as status bar. The height of the bottom sheet is determined depending on the height of the content by default. The expanded view is fixed at a 100% height, excluding the safe area such as the status bar. Where the height of the bottom sheet exceeds the maximum height of the device, the height will not expand any more and internal scrolling will be enabled.
- - Landscape mode:
-    - By default, the height of the entire bottom sheet is set depending on the height of the content, and the same applies to the horizontal mode.
-    - When the height of the content is altered due to differences in the width of devices (when the device does not have a standard resolution), the height of the bottom sheet may also vary.
-    - Where the height of the bottom sheet exceeds the maximum height of the screen, a scroll is created when it is converted into horizontal mode. When this occurs, the scroll perspective is set to "0" and the uppermost part of the content will be displayed first.
-    - If a floating button is being used in the button area, its location must be fixed regardless of mode conversion or scrolling, according to the characteristics of buttons with a fixed location.
+#### Placement & Layout
+* **Default Height:** Hugs content height dynamically (`0%–100%` excluding top status bar safe area).
+* **Expanded Height:** Locks at `100%` height (excluding status bar safe area) when expanded via Handlebar. If content exceeds max screen height, internal vertical scrolling activates.
+* **Landscape Mode:**
+  * Adapts height to content width changes across device resolutions.
+  * If content exceeds landscape screen height, internal scroll initializes at offset `0` (topmost content visible first).
+  * Any fixed/floating action button in the Button Area remains pinned regardless of orientation change or scroll position.
+
+---
 
 ### Box Button
-The Box Button is the most general button in the form of a box. It is placed in the content area or the bottom area of the screen to be used as the button for executing important actions on the screen.
+**Overview:** Primary rectangular button used inside content areas or fixed screen footers to trigger key actions or toggle binary states.
 
 #### Anatomy
-1. Button container
-    - This shows the form of the button.
-    - You can distinguish the button's attribute with the color applied to the button's background.
-2. Button label area
-    - This shows the button's content.
-    - You can apply the text, icon, and the text+icon format using the center alignment by default.
+1. **Button Container:** Rectangular background surface defining visual hierarchy and state.
+2. **Label Area:** Center-aligned content supporting `Text`, `Icon`, or `Icon + Text`.
 
-#### Usage
-Solid Button
- - States
-    - Active: The user can select the button.
-    - Inactive: The user cannot select the button.
-    - Pressed: This is a status in which a user is pressing the button to execute an action.
-    - Loading: You can notify the progress status inside the button when a user has pressed the button. This is used when a button is highly related to switching, such as download and save.
+#### Variants & States
+* **Visual Variants:**
+  * **Solid:** High-emphasis filled container (`brand-700` for primary brand, `status-success` for constructive, `status-danger` for destructive).
+  * **Outline:** Medium-emphasis bordered container (`border-hairline` / neutral gray or state color) for secondary or "Off" toggle states.
+* **Sizes:** `XSmall` | `Small` | `Medium` | `Large` | `XLarge`
+* **Interactive States:**
+  * **Active:** Default enabled state ready for user input.
+  * **Inactive (Disabled):** Non-interactive state (e.g., before required form fields are filled, or for already purchased/downloaded items). Must display clear status text/icon (e.g., *"Downloaded"*) so the reason is clear while disabled.
+  * **Pressed:** Active touch feedback state (`brand-900` for brand primary).
+  * **Loading:** Displays an inline progress/spinner indicator inside the button during async tasks (e.g., saving, downloading).
+* **On/Off Toggle Mode:**
+  * **On:** Rendered as **Solid**; tapping turns the option Off.
+  * **Off:** Rendered as **Outline**; tapping turns the option On.
 
-Outline Button
- - States
-    - Active: The user can select the button.
-    - Inactive: The user cannot select the button.
-    - Pressed: This is a status in which a user is pressing the button to execute an action.
-    - Loading: You can notify the progress status inside the button when a user has pressed the button. This is used when a button is highly related to switching, such as download and save.
+#### Placement & Layout
+* **Horizontal Pair (Side-by-Side):** Place the **Primary Action on the right** and the Secondary/Outline action on the left. Best for short labels (e.g., *Cancel* / *OK*) or stepped flows.
+* **Vertical Stack:** Place the **Primary Action on top** and Secondary Action below. Preferred when button labels are long or localized into verbose languages.
+* **Sticky Bottom Button:** Pinned above scrolled content at the bottom of the screen; sits above all page layers except **Popups** and **Bottom Sheets**.
+* **Content / Empty / List Usage:** Can be stacked in columns (excluding `XLarge`), centered inside **Empty** states, or used as On/Off toggles inside **List** rows.
 
-On/Off states
-- On: These buttons are turned ON because the user has tapped them. Users can turn off the buttons by re-tapping once again.
-- Off: These buttons are turned OFF, yet they are able to be selected.
+#### Do's & Don'ts
+* **Do:** Use **Solid Red (`status-danger`)** for destructive actions (*Delete*, *Replace*, *Remove*) to prompt user caution.
+* **Don't:** Use an Outline Red button as a standalone action—Outline Red is reserved strictly for the "Off" state of a destructive toggle.
+* **Don't:** Place more than one primary Solid CTA button on a single screen or column group.
 
-General actions
-- Solid Green and Outline Gray buttons can trigger independent actions when used by itself. However, if you want to use them with on/off features, Solid buttons are only for turned-on state while Outline ones are only for turned-off state.
-
-Destructive actions
-- Red buttons can trigger independent actions only by Solid type. Outline types cannot be used independently. When red buttons are used to show on/off states, Solid buttons are for turned-on state and Outline buttons are for turned-off state.
-
-Sizes
-- XSmall
-- Small
-- Medium
-- Large
-- XLarge
-
-Horizontal Button usage
- - Primary action and secondary action buttons can be aligned parallel.
- - The primary action button is placed on the right.
- - If the primary action is a destructive action, use a red button indicating error.
- - Using the red button, the user can think again whether the task is a mistake before selecting the final action. (Examples of destruction action: Deletem Replace, Remove, etc)
- - Dos:
-    - Use a left/right horizontal button as shown in the example when guiding a stepped process.
-    - Use an outline button for placing a button with equal importance, even if it is not a primary action, in the bottom area.
- - Donts:
-    - The primary action must be placed on the right when you provide a left/right horizontal button in the bottom area.
-    - Since green and red buttons are primary buttons, only one button can be placed per screen.
-
-Vertical Button usage
- - Use a single button at the bottom of the screen.
- - This button is the most important CTA as it is the primary action on the screen.
- - When using an up/down vertical alignment on the primary action and the secondary action, place the primary button at the top.
- - Caution:
-    - When arranging single buttons vertically, consider the length of the label displayed on the button. If the labels are short and concise, such as OK, Cancel, a horizontal arrangement may be more appropriate.
- - Do:
-    - Consider the label length when applying a left/right horizontal button. You must select the button’s alignment considering the situation where the label is long or translated into many languages. In the case of example, a vertical alignment with a spacious label area.
-
-Sticky Button usage
- - Sticky Buttons are fixed at the bottom of the screen and can always be accessed in the same position regardless of the scroll.
- - It is placed in a layer above the scrolled content to have the highest hierarchy on the screen except for dialogues and sheets.
-
-Active & Disabled state usage
- - The button is disabled before entering the information, and becomes enabled after the information is entered.
- - There is no response even after pressing the button in a disabled state, and it proceeds to the next step if you press a button that is in an enabled state.
- - If the button state has changed, provide an indication of such changes inside the button using a text label or icon.
- - Purchased and downloaded stickers cannot be repurchased or re-downloaded. Therefore, indicate the status inside the button using text in order for the status to be recognized even when the button is disabled.
-
-Contents usage
- - It can be used by aligning many buttons in a column. (Excluding extra large buttons)
- - In case multiple buttons are being provided in the same column as a set, using just one most important solid button is recommended.
-
-List usage
- - Use a toggle type button to turn the feature on/off from the list.(Examples of destruction action: Delete, Replace, Remove, etc)
-
-Empty usage
-- When it is an empty state without any created content, you can apply box buttons in the center of an area.
-
-Placement
-- Box Buttons are placed in the content area or the bottom area of the screen to be used as the button for executing important actions on the screen.
-- Apply buttons based on the purpose of the content and their surrounding components.
-    - Bottom Area:
-        - This button placed in the screen's button area is used for the purpose of executing the most important action.
-        - Use one full-single button to fill up the screen’s width or the double-button type to align two same sized buttons on both sides.
+---
 
 ### Capsule Button
-The Capsule button moves the content to the scroll position when there is new content. It disappears when tapped.
+**Overview:** Floating pill-shaped button that jumps the user to new or unread scroll positions (e.g., *"New messages"*) and automatically disappears once tapped or scrolled past.
 
 #### Anatomy
-1. Button background
-    - This is the background that covers the largest area, and it displays the characteristics of the button.
-2. Text area
-    - This shows the content of the button.
-3. Image area (Optional)
-    - You can display related images, icons, or profiles.
+1. **Pill Container:** Rounded capsule background floating above scrollable content.
+2. **Text Area:** Concise action or status label.
+3. **Media Area (Optional):** Leading icon, user avatar, or content thumbnail.
 
-#### Usage
-You can use Capsule buttons in the content areas of various services. Use for services where the content area is scrolled vertically. Keep in mind that Capsule buttons have different spacing between the UI elements inside the button depending on the type.
+#### Variants & States
+* **Variants:**
+  * **Base:** High-contrast highlight fill (`brand-700` or `brand-50`) for standard light surfaces (`surface-primary` / `surface-secondary`).
+  * **Mono:** Neutral/high-contrast monochrome fill designed for dark backgrounds or overlaid directly on images.
+* **States:** `Active` | `Pressed`
 
-General Use Cases
- - You can use together with an avatar image.
- - This is used to show the user profile in most cases.
- - You can use it together with an thumbnail image.
- - In most cases, this is used if related to image content
+#### Placement & Layout
+* Floats above standard scrollable lists/feeds (`z-index` above content, below fixed bars).
+* **Top Placement:** Anchored at the top edge of the scrollable content area directly beneath **Top Navigation** (scrolls up when tapped).
+* **Bottom Placement:** Anchored at the bottom edge of the scrollable content area directly above **Bottom Navigation** or chat composer (scrolls down when tapped).
+* *Note: External margins are excluded from the component bounds and must be verified during Design QA.*
 
-States
- - Active: This is an active state.
- - Pressed: This is a status in which a user is pressing the button to execute an action.
+#### Do's & Don'ts
+* **Do:** Dismiss the button immediately after the scroll animation finishes OR if the user manually scrolls to the target content.
+* **Don't:** Place Capsule Buttons in the middle of the screen; restrict placement strictly to the top or bottom edges of a scrollable container.
 
-Types
- - Two types of capsule buttons, Base and Mono, are provided based on the highlighting status.
-    - Base: Use a conspicuous highlighting color.
-    - Mono: Use a weaker highlighting color than the Base type. Or use a strong highlighting color with a dark background.
-
- - Dos:
-    - Select the type based on the highlighting status of the button to provide.
-    - The Base type is used as a strong highlighting color if used on a normal white background.
-    - The Mono type is used as a stronger highlighting color if it is placed in a dark background or image.
-    - Place Capsule buttons above ordinary plane components.
- - Donts:
-    - Do not place Capsule buttons in the center area, except for at the top and bottom of the content area.
-
-Interaction
- - Tap the Capsule button to be scrolled to the area to check the content.
-    - When placed above contents
-        - The Capsule button is at the top, and the screen is scrolled up to check the content when tapped.
-        - The Capsule button disappears right after scrolling is complete.
-        - The Capsule button disappears if a user reaches the content corresponding to the Capsule button by scrolling directly.
-    - When placed below contents
-        - The Capsule button is at the bottom, and the screen is scrolled to the bottom to check the content when tapped.
-        - The Capsule button disappears right after scrolling is complete.
-        - The Capsule button disappears if a user reaches the content corresponding to the Capsule button by scrolling directly.
-
-Placement
- - Capsule buttons are located above ordinary plane components.
- - Top Placement: If the position to be scrolled is at the top of the current scroll position, place the button at the uppermost part of the content area and at the bottom of fixed components, such as Top Navigation. Design QA is required because the margin is not included in the component.
- - Bottom Placement: If the position to be scrolled is at the bottom of the current scroll position, place the button at the bottommost part of the content area and at the top of fixed components, such as Bottom Navigation or toolbar. Design QA is required because the margin is not included in the component.
+---
 
 ### Floating Action Button (FAB)
-Floating Action Button (FAB) performs the most basic and common tasks on the screen. It is displayed in front of all contents on the screen, and is, in general, shaped circular including an icon at the center.
+**Overview:** Circular overlay button anchored at the bottom-right corner to trigger the primary constructive action on a screen (e.g., creating a post or starting a chat).
 
 #### Anatomy
-1. Button background
-    - This is the background area that covers the largest area, and it displays the characteristics of the button.
-2. Icon
-    - This displays the content of the button.
-3. Text (Optional)
-    - Use this only for subordinate buttons displayed when an expandable button is touched.
+1. **Circular Container:** Elevated round surface (`rounded-full`) floating above all screen content.
+2. **Center Icon:** Single representative glyph (use `+` exclusively when the FAB expands into sub-actions).
+3. **Sub-Action Label (Optional):** Text label displayed next to secondary buttons only when a 2-Depth FAB is expanded.
 
-#### Usage
-This is a floating action button that performs a single action. Use a circle button with the representative icon if you want the FAB to perform a specific action. Use the ‘+’ icon only for expansion to avoid confusion.
+#### Variants & States
+* **Hierarchy & Types:**
+  * **1-Depth FAB (`Base`):** Triggers a single immediate constructive action using a specific icon (e.g., compose, camera).
+  * **2-Depth Expandable FAB (`Base` trigger + `Mono` sub-actions):** Uses a `+` icon that expands on tap to reveal **3 to 6** related constructive sub-actions (e.g., *Write*, *Camera*, *Relay*).
+* **States:** `Active` | `Pressed`
 
-Use the FAB for the main task to allow maximum space on the screen and provide additional controls for secondary actions, if necessary.
+#### Placement & Layout
+* Anchored to the **bottom-right corner** with a **`16px` margin** from screen edges.
+* When **Bottom Navigation** is present, position the FAB `16px` above the top edge of the Bottom Navigation bar.
+* *Note: Outer positioning margins are applied by the parent screen layout and require Design QA.*
 
-Expandable case with the FAB of Depth 2 when touched. Use for grouping single FABs for display. e. g. Adding content - Write / Camera / Relay
+#### Do's & Don'ts
+* **Do:** Ensure strong visual contrast between the FAB and underlying content overlays.
+* **Don't:** Nest expandable FAB menus deeper than 2 levels, include more than 6 sub-actions, or include destructive/unrelated tasks.
 
-
-States
- - Active: This is in an enabled status.
- - Pressed: This is a status in which a user is pressing the button.
-
-Types
- - Base: This is the basic type used for 1Depth FAB.
- - Mono: This is primarily used for 2Depth FAB. It may be used for 1Depth FAB under special circumstances.
-
-Dos:
- - Provide 3-6 actions related to the main task.
-Donts:
- - Do not expand the menu into deeper depth or provide tasks irrelevant to the main task.
-
-- Constructive action for Lists & Cards
- - The purpose of the FAB is to create new content in the list. Therefore, the floating action button is inherently constructive. It can be displayed and accessed when the content is added to the screen.
- - Caution:
-  - Take caution of the overlay with low contrast. The FAB may not be visible if the overlay and background have similar colors or low contrast.
-
-Placement
- - The FAB is always on top of everything on the screen.
- - Place the FAB at the bottom right with a certain margin. It is recommended to place it with a spacing of 16 pts. Design QA is required as it is not included in the bottom and margin components.
- - When there is bottom navigation, the FAB is placed on top of the bottom tab navigation. Design QA is required as it is not included in the bottom and margin components.
+---
 
 ### Icon Button
-Icon button uses an icon as a button. If the space is not enough or the icon is a metaphor intuitive enough for users to understand, you can use the icon button along without any label.
+**Overview:** Compact button utilizing an icon (with an optional caption label) for space-constrained toolbars, navigation bars, and list rows.
 
 #### Anatomy
-1. Icon
-    - This is an icon area representing the content and nature of the button.
-2. Text (Optional)
-    - If it is difficult to impart the content of the button with an icon alone, you may additionally display the text.
+1. **Icon:** Clear glyph representing the action.
+2. **Text Label (Optional):** Short descriptive label placed below the icon when the glyph alone may be ambiguous.
 
-Dos:
-- Use simple text so that everyone can understand easily.
-Caution:
-- Pay close attention whether the icon delivers the message well, especially if it is used alone as a button.
+#### Variants & States
+* **Types:**
+  * **Single Action:** Triggers an immediate command on tap.
+  * **Toggle:** Switches between selected and unselected states; must visually distinguish active vs. inactive state immediately (e.g., `brand-700` solid vs. `text-secondary` stroke).
+* **States:** `Active` | `Inactive (Disabled)`
 
-#### Usage
+#### Placement & Layout
+* **Top Navigation:** Positioned with consistent internal horizontal padding on the left and right slots.
+* **Bottom Navigation / Toolbars:** Distributed with equal spacing between adjacent buttons.
+* **List / List Header:** Aligned to the right side with standard trailing margin.
 
-States
- - Active: This is an enabled status.
- - Inactive: This is a disabled status.
-
-Types
- - Icon type
-    - Dos: It is recommended to put the text below for accurate delivery of the message.
- - Single Action & Toggle Type
-    - Single Action: Button performing a single action.
-    - Toggle: It can be used as a toggle button to select or unselect a single item.
-
-Caution: It should clearly indicate the status of the toggle button so that users can recognize the status right away.
-
-Placement
- - Place icon buttons as per need.
- - Top Navigation: Icon buttons should be placed with an internal margin on the left and right in Top Navigation.
- - Bottom Navigation: There should be the same spacing between buttons in Bottom Navigation.
- - List / List Header: Icon buttons should be placed with a margin on the right in the List and List Header.
- - Toolbar: There should be the same spacing between buttons in Toolbar.
+#### Do's & Don'ts
+* **Do:** Add a brief text label beneath the icon whenever the icon metaphor is not universally self-explanatory.
+* **Don't:** Rely on subtle color shifts alone for Toggle Icon Buttons—make the selected state unmistakable.
 
