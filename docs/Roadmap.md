@@ -22,7 +22,7 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 6. Social Domain	DomainSocialModule (/v1/social/*)	100% Done	Pleroma Mastodon client, auto account provisioning, shoppable posts, FalkorDB social graph + friend-of-friend suggestions, Valkey trending hashtags.
 7. Communications Domain	DomainCommunicationsModule (/v1/comm/*)	100% Done	ejabberd HTTP API + LiveKit token/SFU service, auto XMPP/LiveKit provisioning, DMs & group rooms, LiveKit Data Rooms (`/v1/comm/data-rooms/*` supporting `p2p` & `authoritative` binary Protobuf `DataPacket` channels), NATS receipt projectors (`payment_receipt`, `order_placed`, `order_shipped`, `dispute_opened`, `miniapp_card`).
 8. Mini App Platform	DomainMiniappsModule (/v1/miniapps/*)	100% Done	BFF: MinIO `.zip` bundle hosting, `fflate` static validator worker, Ed25519 manifest signing, `isOfficial` first-party app support, consent grants, `MiniappScopesGuard` + `@RequireScopes(...)` wired across all 5 domains. Mobile: `bundle-manager.ts`, `bridge-script.ts`, `bridge-handler.ts` (`getContext`, `getWallet`, `requestPayment`, `shareToFeed`, `close`), `MiniAppWebViewHost`, `MiniAppConsentSheet`, `MiniAppPaymentSheet`, Mini App Store (`miniapps/index.tsx`), Runtime (`miniapps/[appId].tsx`), and Developer Portal (`miniapps/developer.tsx`).
-9. Mobile App (mobile/)	Expo SDK 56 + expo-router + NativeWind v4 + `@ant-design/react-native` + `@tanstack/react-query`	100% Done (Live & Bundling)	All 22 routes across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + platform-split LiveKit Calls (`[callId].native.tsx` + `[callId].tsx`), Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Deposit`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps implemented with `@ant-design/react-native` verified live with user signup + full-stack provisioning.
+9. Mobile App (mobile/)	Expo SDK 56 + expo-router + NativeWind v4 + `@tanstack/react-query`	100% Done (Live & Bundling)	All 22 routes across Auth/Provisioning, 4-tab shell (`Home`, `Chats`, `Services`, `Profile`), XMPP + platform-split LiveKit Calls (`[callId].native.tsx` + `[callId].tsx`), Wallet (`Overview`, `Transfer`, `Receive`, `Scan`, `Deposit`, `Withdraw`), Commerce (`Catalog`, `Product Detail`, `Cart`, `Orders`, `Public Storefront`, `Seller Onboard`, `Seller Dashboard`), Social (`Timeline`, `Thread`, `Profile`, `Bookmarks`), and Mini Apps implemented to match the design-system (see `Design-System.md`) verified live with user signup + full-stack provisioning.
 
 ---
 
@@ -151,15 +151,15 @@ Layer / Phase	Modules & Libraries	Status	What's Built & Running
 
 ### Architecture & Shared Foundations
 - [x] **Platform Contracts Reference (`docs/Platform-Contracts.md`):** Documented all 6 `@project/platform-sdk` contracts (`identity`, `finance`, `commerce`, `social`, `comm`, `miniapps`) and Zod DTO schemas.
-- [x] **Clean Expo Router Structure & Ant Design UI (`mobile/src/`):**
-  - All components and screens implemented with **`@ant-design/react-native` + NativeWind v4**.
+- [x] **Clean Expo Router Structure & Design System (`mobile/src/`):**
+  - All components and screens implemented with **NativeWind v4**.
   - `mobile/src/app/` strictly houses Expo Router routes and `_layout.tsx` files.
   - `mobile/src/components/` houses modular UI & domain components (`auth/`, `chat/`, `miniapps/`, `navigation/`, `social/`).
   - `mobile/src/lib/` houses SDK clients, XMPP session manager, bundle verifier, bridge scripts, and design tokens.
   - `mobile/src/stories/` and `mobile/src/tests/` isolated outside `app/` so Storybook stories and Jest specs do not register as URL routes.
 
 ### 1. Identity, Auth & Core Shell
-- [x] **Root & Tab Navigation (`app/_layout.tsx`, `app/(tabs)/_layout.tsx`):** Wired `QueryClientProvider`, `AuthProvider`, `AntProvider`, `TopHeader`, and 4-tab `BottomTabBar` (`Home`, `Chats`, `Services`, `Profile`).
+- [x] **Root & Tab Navigation (`app/_layout.tsx`, `app/(tabs)/_layout.tsx`):** Wired `QueryClientProvider`, `AuthProvider`, `TopHeader`, and 4-tab `BottomTabBar` (`Home`, `Chats`, `Services`, `Profile`).
 - [x] **Auth & Provisioning (`app/login.tsx`, `app/provisioning.tsx`):** OIDC + PKCE login flow, secure token persistence, and async feature provisioning status polling.
 - [x] **Home & Profile (`app/(tabs)/index.tsx`, `app/(tabs)/profile.tsx`):** Live wallet balance card, 4-column squircle services & Mini App launcher grid, social feed highlights, unified Identity + Social profile summary, KYC badge, and account lifecycle actions.
 
