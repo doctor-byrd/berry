@@ -8,14 +8,14 @@ import {
   Send,
   SendProps,
 } from 'react-native-gifted-chat';
-import { Flex, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import {
   ReceiptCardPayload,
   StickerStanzaPayload,
 } from '@project/platform-sdk';
 import { ReceiptBubbleCard } from './ReceiptBubbleCard';
 import { StickerBubble } from './StickerBubble';
-import { colors } from '../../lib/design';
+import { colors, elevation } from '../../lib/design';
 
 export interface AppGiftedMessage extends IMessage {
   receiptCard?: ReceiptCardPayload;
@@ -30,7 +30,7 @@ function formatMessageTime(createdAt: Date | number): string {
 }
 
 /**
- * Custom LINE-style bubble renderer with outside timestamp & "Read" indicator.
+ * Custom bubble renderer with outside timestamp & "Read" indicator.
  */
 export function renderAppBubble(
   props: BubbleProps<AppGiftedMessage>,
@@ -58,15 +58,16 @@ export function renderAppBubble(
 
     return (
       <View
-        className={`max-w-[260px] px-3.5 py-2.5 rounded-2xl ${
+        style={!isOutgoing ? elevation.raised : undefined}
+        className={`max-w-[260px] rounded-bubble px-3.5 py-2.5 ${
           isOutgoing
-            ? 'bg-[#7214B8] rounded-tr-sm'
-            : 'bg-[#FFFFFF] border border-[#E5E7EB] rounded-tl-sm'
+            ? 'bg-brand-700 rounded-tr-bubble-tail'
+            : 'bg-surface-primary border border-border-hairline rounded-tl-bubble-tail'
         }`}
       >
         <Text
           className={`text-[15px] leading-[21px] ${
-            isOutgoing ? 'text-[#FFFFFF]' : 'text-[#111827]'
+            isOutgoing ? 'text-text-inverse' : 'text-text-primary'
           }`}
         >
           {currentMessage.text}
@@ -80,36 +81,36 @@ export function renderAppBubble(
       className={`mb-1.5 ${isOutgoing ? 'items-end mr-2' : 'items-start ml-1'}`}
     >
       {!isOutgoing && currentMessage.user?.name ? (
-        <Text className="text-[11px] font-medium text-[#6B7280] mb-1 ml-1">
+        <Text className="mb-1 ml-1 text-[11px] leading-[14px] font-medium text-text-secondary">
           {currentMessage.user.name}
         </Text>
       ) : null}
 
-      <Flex
-        direction={isOutgoing ? 'row-reverse' : 'row'}
-        align="end"
-        className="gap-1.5"
+      <View
+        className={`items-end gap-1.5 ${
+          isOutgoing ? 'flex-row-reverse' : 'flex-row'
+        }`}
       >
         {renderContent()}
 
         {/* Signature LINE outside-bubble metadata */}
         <View className={isOutgoing ? 'items-end' : 'items-start'}>
           {isOutgoing && currentMessage.isRead ? (
-            <Text className="text-[10px] font-medium text-[#6B7280] leading-[12px]">
+            <Text className="text-[10px] leading-[12px] font-medium text-text-secondary">
               Read
             </Text>
           ) : null}
-          <Text className="text-[10px] text-[#6B7280] leading-[12px]">
+          <Text className="text-[10px] leading-[12px] text-text-secondary">
             {timeLabel}
           </Text>
         </View>
-      </Flex>
+      </View>
     </View>
   );
 }
 
 /**
- * Custom white bottom input toolbar with left "+" attachment trigger (Design.md §5C).
+ * Custom white bottom input toolbar with left "+" attachment trigger.
  */
 export function renderAppInputToolbar(
   props: InputToolbarProps<AppGiftedMessage>,
@@ -129,10 +130,11 @@ export function renderAppInputToolbar(
       renderActions={() => (
         <Pressable
           onPress={onOpenAttachments}
+          accessibilityRole="button"
           accessibilityLabel="Open attachments"
-          className="w-9 h-9 rounded-full bg-[#F5F6F8] items-center justify-center mr-1.5 self-center active:bg-[#EBEDF0]"
+          className="mr-1.5 h-9 w-9 self-center items-center justify-center rounded-full bg-surface-secondary active:bg-surface-tertiary"
         >
-          <Icon name="plus" size={20} color={colors.text.primary} />
+          <Ionicons name="add" size={22} color={colors.text.primary} />
         </Pressable>
       )}
     />
@@ -140,16 +142,16 @@ export function renderAppInputToolbar(
 }
 
 /**
- * Custom brand-700 circular send button.
+ * Custom brand-700 circular send button (muted surface-tertiary when empty).
  */
 export function renderAppSend(props: SendProps<AppGiftedMessage>) {
   const hasText = Boolean(props.text && props.text.trim().length > 0);
 
   if (!hasText) {
     return (
-      <View className="justify-center items-center ml-1.5">
-        <View className="w-9 h-9 rounded-full items-center justify-center bg-[#EBEDF0]">
-          <Icon name="arrow-up" size={18} color={colors.text.muted} />
+      <View className="ml-1.5 items-center justify-center">
+        <View className="h-9 w-9 items-center justify-center rounded-full bg-surface-tertiary">
+          <Ionicons name="arrow-up" size={18} color={colors.text.muted} />
         </View>
       </View>
     );
@@ -164,8 +166,8 @@ export function renderAppSend(props: SendProps<AppGiftedMessage>) {
         marginLeft: 6,
       }}
     >
-      <View className="w-9 h-9 rounded-full items-center justify-center bg-[#7214B8]">
-        <Icon name="arrow-up" size={18} color={colors.text.inverse} />
+      <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-700 active:bg-brand-900">
+        <Ionicons name="arrow-up" size={18} color={colors.text.inverse} />
       </View>
     </Send>
   );

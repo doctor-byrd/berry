@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   RefreshControl,
@@ -10,12 +9,24 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { Flex, Icon } from '@ant-design/react-native';
-import type { IconNames } from '@ant-design/react-native/lib/icon';
+import { Ionicons } from '@expo/vector-icons';
 import { MiniAppSummary } from '@project/platform-sdk';
-import { TopHeader } from '../../components/navigation/TopHeader';
+import {
+  Banner,
+  BoxButton,
+  Card,
+  Chip,
+  ChipGroup,
+  Empty,
+  IconButton,
+  ListRow,
+  SearchBar,
+  Spinner,
+  TextButton,
+  TopNavigation,
+} from '../../components/ui';
 import { platform } from '../../lib/api';
-import { colors } from '../../lib/design';
+import { colors, platform_name } from '../../lib/design';
 
 const CATEGORIES = [
   { id: 'all', label: 'All' },
@@ -29,27 +40,23 @@ const CATEGORIES = [
 interface BuiltInService {
   id: string;
   label: string;
-  icon: IconNames;
+  icon: keyof typeof Ionicons.glyphMap;
   route: string;
 }
 
 const BUILT_IN_SERVICES: BuiltInService[] = [
-  { id: 'wallet', label: 'Wallet', icon: 'wallet', route: '/wallet' },
-  { id: 'commerce', label: 'Marketplace', icon: 'shopping', route: '/commerce' },
-  { id: 'social', label: 'Social Feed', icon: 'compass', route: '/social' },
-  { id: 'miniapp-store', label: 'App Store', icon: 'appstore', route: '/miniapps' },
-  {
-    id: 'dev',
-    label: 'Dev Portal',
-    icon: 'code',
-    route: '/miniapps/developer',
-  },
+  { id: 'wallet', label: 'Wallet', icon: 'wallet-outline', route: '/wallet' },
+  { id: 'commerce', label: 'Marketplace', icon: 'bag-handle-outline', route: '/commerce' },
+  { id: 'social', label: 'Social Feed', icon: 'compass-outline', route: '/social' },
+  { id: 'miniapp-store', label: 'App Store', icon: 'apps-outline', route: '/miniapps' },
+  { id: 'dev', label: 'Dev Portal', icon: 'code-slash-outline', route: '/miniapps/developer' },
 ];
 
 export default function ServicesScreen() {
   const router = useRouter();
   const [searchText, setSearchText] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [showPromoBanner, setShowPromoBanner] = useState(true);
 
   const trimmedSearch = searchText.trim();
 
@@ -73,20 +80,33 @@ export default function ServicesScreen() {
   );
 
   return (
-    <View className="flex-1 bg-[#F5F6F8]">
-      <TopHeader
+    <View className="flex-1 bg-surface-secondary">
+      <TopNavigation
+        variant="root"
         title="Services"
-        searchValue={searchText}
-        searchPlaceholder="Search Mini Apps..."
-        onSearchChange={setSearchText}
-        actions={[
-          {
-            icon: 'qrcode',
-            accessibilityLabel: 'Scan QR Code',
-            onPress: () => router.push('/wallet/scan' as never),
-          },
-        ]}
+        rightSlot={
+          <IconButton
+            accessibilityLabel="Scan QR Code"
+            onPress={() => router.push('/wallet/scan' as never)}
+            icon={
+              <Ionicons
+                name="qr-code-outline"
+                size={22}
+                color={colors.text.primary}
+              />
+            }
+          />
+        }
       />
+
+      <View className="bg-surface-primary border-b border-border-hairline px-4 pb-3">
+        <SearchBar
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder="Search Mini Apps..."
+          shape="pill"
+        />
+      </View>
 
       <ScrollView
         className="flex-1"
@@ -99,151 +119,161 @@ export default function ServicesScreen() {
           />
         }
       >
+        {/* LINE-style Featured Service Banner */}
+        {showPromoBanner ? (
+          <Banner
+            tone="brand"
+            title={`Instant Pay with ${platform_name} Wallet`}
+            description="Scan any merchant QR code or split bills directly inside chat."
+            image={
+              <View className="h-10 w-10 items-center justify-center rounded-squircle bg-brand-700">
+                <Ionicons
+                  name="flash"
+                  size={20}
+                  color={colors.text.inverse}
+                />
+              </View>
+            }
+            action={
+              <TextButton
+                label="Open Wallet"
+                variant="brand"
+                onPress={() => router.push('/wallet' as never)}
+                className="min-h-[28px] px-0"
+              />
+            }
+            onClose={() => setShowPromoBanner(false)}
+          />
+        ) : null}
+
         <View className="w-full max-w-[680px] self-center p-4 gap-3">
           {/* Built-in Platform Services */}
-          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4 pb-1">
-            <Text className="text-[16px] font-bold text-[#111827] mb-3">
-              Berry Core
+          <Card bodyClassName="p-4 pb-1">
+            <Text className="mb-3 text-[16px] leading-[22px] font-bold text-text-primary">
+              {platform_name} Core
             </Text>
-            <Flex wrap="wrap" align="start">
+
+            <View className="flex-row flex-wrap items-start">
               {BUILT_IN_SERVICES.map((svc) => (
                 <Pressable
                   key={svc.id}
                   onPress={() => router.push(svc.route as never)}
                   style={{ width: '25%' }}
-                  className="items-center mb-4 active:opacity-75"
+                  className="mb-4 items-center active:opacity-75"
                 >
-                  <View className="w-12 h-12 rounded-2xl bg-[#F6EBFE] items-center justify-center">
-                    <Icon
+                  <View className="h-12 w-12 items-center justify-center rounded-squircle bg-brand-50">
+                    <Ionicons
                       name={svc.icon}
-                      size={24}
+                      size={23}
                       color={colors.brand[700]}
                     />
                   </View>
                   <Text
                     numberOfLines={1}
-                    className="text-[12px] font-medium text-[#111827] text-center mt-1.5 px-1"
+                    className="mt-1.5 px-1 text-center text-[12px] leading-[15px] font-medium text-text-primary"
                   >
                     {svc.label}
                   </Text>
                 </Pressable>
               ))}
-            </Flex>
-          </View>
-
+            </View>
+          </Card>
           {/* Mini App Directory */}
-          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden">
-            <View className="px-4 pt-4 pb-3 border-b border-[#E5E7EB]">
-              <Flex justify="between" align="center" className="mb-3">
-                <Text className="text-[16px] font-bold text-[#111827]">
+          <Card bodyClassName="p-0">
+            <View className="border-b border-border-hairline pt-4 pb-3">
+              <View className="mb-3 flex-row items-center justify-between px-4">
+                <Text className="text-[16px] leading-[22px] font-bold text-text-primary">
                   Mini Apps
                 </Text>
-                <Pressable onPress={() => router.push('/miniapps' as never)}>
-                  <Text className="text-[12px] font-semibold text-[#7214B8]">
-                    Browse Store
-                  </Text>
-                </Pressable>
-              </Flex>
+                <TextButton
+                  label="Browse Store"
+                  variant="brand"
+                  onPress={() => router.push('/miniapps' as never)}
+                  className="min-h-[32px] px-1 -mr-1"
+                />
+              </View>
 
-              {/* Horizontal Filter Chips (Design.md §5D) */}
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 8 }}
-              >
-                {CATEGORIES.map((cat) => {
-                  const isActive = selectedCategory === cat.id;
-                  return (
-                    <Pressable
-                      key={cat.id}
-                      onPress={() => setSelectedCategory(cat.id)}
-                      className={`rounded-full px-3.5 py-1.5 ${
-                        isActive ? 'bg-[#7214B8]' : 'bg-[#F5F6F8]'
-                      }`}
-                    >
-                      <Text
-                        className={`text-[12px] ${
-                          isActive
-                            ? 'text-[#FFFFFF] font-semibold'
-                            : 'text-[#6B7280] font-medium'
-                        }`}
-                      >
-                        {cat.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
+              <ChipGroup layout="scroll">
+                {CATEGORIES.map((cat) => (
+                  <Chip
+                    key={cat.id}
+                    label={cat.label}
+                    selected={selectedCategory === cat.id}
+                    onPress={() => setSelectedCategory(cat.id)}
+                  />
+                ))}
+              </ChipGroup>
             </View>
 
             {appsQuery.isLoading ? (
               <View className="py-10 items-center justify-center">
-                <ActivityIndicator color={colors.brand[700]} />
+                <Spinner size="md" tone="brand" />
               </View>
             ) : apps.length === 0 ? (
-              <View className="py-10 px-4 items-center">
-                <Icon name="appstore" size={32} color={colors.text.muted} />
-                <Text className="text-[14px] font-semibold text-[#111827] mt-2">
-                  No Mini Apps found
-                </Text>
-                <Text className="text-[12px] text-[#6B7280] text-center mt-1">
-                  {trimmedSearch
+              <Empty
+                icon={
+                  <Ionicons
+                    name="apps-outline"
+                    size={28}
+                    color={colors.brand[700]}
+                  />
+                }
+                title="No Mini Apps found"
+                description={
+                  trimmedSearch
                     ? `No results matched "${trimmedSearch}".`
-                    : 'Published Mini Apps will appear here.'}
-                </Text>
-              </View>
+                    : 'Published Mini Apps will appear here.'
+                }
+                actionLabel={selectedCategory !== 'all' ? 'Reset Filter' : undefined}
+                actionVariant="tinted"
+                onAction={
+                  selectedCategory !== 'all'
+                    ? () => setSelectedCategory('all')
+                    : undefined
+                }
+              />
             ) : (
-              apps.map((app, idx) => {
-                const isLast = idx === apps.length - 1;
-                return (
-                  <Pressable
-                    key={app.id}
-                    onPress={() => router.push(`/miniapps/${app.id}` as never)}
-                    className={`px-4 py-3.5 flex-row items-center justify-between active:bg-[#F5F6F8] ${
-                      isLast ? '' : 'border-b border-[#E5E7EB]'
-                    }`}
-                  >
-                    <Flex align="center" className="gap-3 flex-1 mr-3">
-                      <View className="w-12 h-12 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
-                        {app.iconUrl ? (
-                          <Image
-                            source={{ uri: app.iconUrl }}
-                            accessibilityLabel={app.name}
-                            className="w-12 h-12"
-                          />
-                        ) : (
-                          <Text className="text-[16px] font-bold text-[#7214B8]">
-                            {app.name.slice(0, 2).toUpperCase()}
-                          </Text>
-                        )}
-                      </View>
-
-                      <View className="flex-1">
-                        <Text
-                          numberOfLines={1}
-                          className="text-[15px] font-semibold text-[#111827]"
-                        >
-                          {app.name}
+              apps.map((app, idx) => (
+                <ListRow
+                  key={app.id}
+                  variant="compact"
+                  title={app.name}
+                  subtitle={
+                    app.tagline ??
+                    app.description ??
+                    `${platform_name} Mini App`
+                  }
+                  showDivider={idx < apps.length - 1}
+                  onPress={() => router.push(`/miniapps/${app.id}` as never)}
+                  leading={
+                    <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-squircle bg-brand-50 border border-border-hairline">
+                      {app.iconUrl ? (
+                        <Image
+                          source={{ uri: app.iconUrl }}
+                          accessibilityLabel={app.name}
+                          className="h-12 w-12"
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <Text className="text-[15px] font-bold text-brand-700">
+                          {app.name.slice(0, 2).toUpperCase()}
                         </Text>
-                        <Text
-                          numberOfLines={1}
-                          className="text-[13px] text-[#6B7280] mt-0.5"
-                        >
-                          {app.tagline ?? app.description ?? 'Berry Mini App'}
-                        </Text>
-                      </View>
-                    </Flex>
-
-                    <View className="bg-[#F6EBFE] px-3.5 py-1.5 rounded-full">
-                      <Text className="text-[12px] font-bold text-[#7214B8]">
-                        Open
-                      </Text>
+                      )}
                     </View>
-                  </Pressable>
-                );
-              })
+                  }
+                  trailing={
+                    <BoxButton
+                      label="Open"
+                      variant="tinted"
+                      size="xs"
+                      onPress={() => router.push(`/miniapps/${app.id}` as never)}
+                      className="rounded-full px-3.5"
+                    />
+                  }
+                />
+              ))
             )}
-          </View>
+          </Card>
         </View>
       </ScrollView>
     </View>

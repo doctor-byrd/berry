@@ -1,41 +1,38 @@
 import React, { useCallback, useState } from 'react';
-import {
-  Alert,
-  Image,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Button, Flex, Icon } from '@ant-design/react-native';
-import type { IconNames } from '@ant-design/react-native/lib/icon';
-import { TopHeader } from '../../components/navigation/TopHeader';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../components/auth/AuthContext';
+import {
+  BoxButton,
+  Card,
+  IconButton,
+  ListRow,
+  Popup,
+  Profile,
+  TextButton,
+  TopNavigation,
+} from '../../components/ui';
 import { platform } from '../../lib/api';
-import { colors, spacing } from '../../lib/design';
+import { colors, platform_name } from '../../lib/design';
 
 interface MenuRowItem {
   id: string;
   label: string;
   subtitle?: string;
-  icon: IconNames;
+  icon: keyof typeof Ionicons.glyphMap;
   route: string;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, signOut, refreshSession } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
+  const [scheduledGraceDate, setScheduledGraceDate] = useState<string | null>(
+    null,
+  );
 
   const socialProfileQuery = useQuery({
     queryKey: ['social', 'profile', 'me'],
@@ -45,12 +42,8 @@ export default function ProfileScreen() {
   const deletionMutation = useMutation({
     mutationFn: () => platform.identity.requestDeletion(),
     onSuccess: async (res) => {
-      Alert.alert(
-        'Deletion Scheduled',
-        `Your account is scheduled for deletion after ${new Date(
-          res.graceEndsAt,
-        ).toLocaleDateString()}.`,
-      );
+      setDeleteConfirmVisible(false);
+      setScheduledGraceDate(new Date(res.graceEndsAt).toLocaleDateString());
       await refreshSession();
     },
   });
@@ -69,24 +62,12 @@ export default function ProfileScreen() {
     }
   };
 
-  const confirmDeleteAccount = () => {
-    Alert.alert(
-      'Delete Account?',
-      'Your account will enter a 30-day grace period before permanent deletion.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Schedule Deletion',
-          style: 'destructive',
-          onPress: () => deletionMutation.mutate(),
-        },
-      ],
-    );
-  };
-
   const social = socialProfileQuery.data;
   const displayName =
-    social?.displayName ?? user?.displayName ?? user?.email ?? 'Berry Member';
+    social?.displayName ??
+    user?.displayName ??
+    user?.email ??
+    `${platform_name} Member`;
   const kycTier = user?.kycTier ?? 0;
 
   const accountRows: MenuRowItem[] = [
@@ -94,21 +75,21 @@ export default function ProfileScreen() {
       id: 'wallet',
       label: 'Wallet & Transfers',
       subtitle: 'Balances, QR pay, and on-chain deposits',
-      icon: 'wallet',
+      icon: 'wallet-outline',
       route: '/wallet',
     },
     {
       id: 'orders',
       label: 'My Orders',
       subtitle: 'Track purchases and returns',
-      icon: 'file-text',
+      icon: 'receipt-outline',
       route: '/commerce/orders',
     },
     {
       id: 'bookmarks',
       label: 'Saved Posts',
       subtitle: 'Bookmarked posts and shoppable items',
-      icon: 'book',
+      icon: 'bookmark-outline',
       route: '/social/bookmarks',
     },
   ];
@@ -119,30 +100,38 @@ export default function ProfileScreen() {
       label: social?.isSeller ? 'Seller Dashboard' : 'Become a Seller',
       subtitle: social?.isSeller
         ? 'Manage products, orders, and payouts'
-        : 'Launch your storefront on Berry',
-      icon: 'shop',
+        : `Launch your storefront on ${platform_name}`,
+      icon: 'storefront-outline',
       route: social?.isSeller ? '/commerce/seller' : '/commerce/seller/onboard',
     },
     {
       id: 'dev-miniapps',
       label: 'Mini App Developer Portal',
       subtitle: 'Manage published Mini Apps & versions',
-      icon: 'code',
+      icon: 'code-slash-outline',
       route: '/miniapps/developer',
     },
   ];
 
   return (
-    <View className="flex-1 bg-[#F5F6F8]">
-      <TopHeader
+    <View className="flex-1 bg-surface-secondary">
+      <TopNavigation
+        variant="root"
         title="Profile"
-        actions={[
-          {
-            icon: 'qrcode',
-            accessibilityLabel: 'My Receive QR',
-            onPress: () => router.push('/wallet/receive' as never),
-          },
-        ]}
+        bordered
+        rightSlot={
+          <IconButton
+            accessibilityLabel="My Receive QR"
+            onPress={() => router.push('/wallet/receive' as never)}
+            icon={
+              <Ionicons
+                name="qr-code-outline"
+                size={22}
+                color={colors.text.primary}
+              />
+            }
+          />
+        }
       />
 
       <ScrollView
@@ -158,44 +147,42 @@ export default function ProfileScreen() {
       >
         <View className="w-full max-w-[680px] self-center p-4 gap-3">
           {/* Identity + Social Summary Card */}
-          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-            <Flex align="center" className="gap-3.5">
-              <View className="w-16 h-16 rounded-full bg-[#F6EBFE] items-center justify-center overflow-hidden">
-                {social?.avatarUrl ? (
-                  <Image
-                    source={{ uri: social.avatarUrl }}
-                    accessibilityLabel={displayName}
-                    className="w-full h-full"
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <Text className="text-[20px] font-bold text-[#7214B8]">
-                    {getInitials(displayName)}
-                  </Text>
-                )}
-              </View>
+          <Card>
+            <View className="flex-row items-center gap-3.5">
+              <Profile
+                name={displayName}
+                uri={social?.avatarUrl}
+                size="lg"
+              />
 
               <View className="flex-1">
                 <Text
                   numberOfLines={1}
-                  className="text-[18px] font-bold text-[#111827]"
+                  className="text-[18px] leading-[24px] font-bold text-text-primary"
                 >
                   {displayName}
                 </Text>
 
-                <Text className="text-[13px] text-[#6B7280] mt-0.5">
+                <Text
+                  numberOfLines={1}
+                  className="mt-0.5 text-[13px] leading-[18px] text-text-secondary"
+                >
                   {social?.handle ? `@${social.handle}` : user?.email}
                 </Text>
 
-                <Flex align="center" className="gap-2 mt-2">
+                <View className="mt-2 flex-row flex-wrap items-center gap-2">
                   <View
-                    className={`px-2 py-0.5 rounded-full ${
-                      kycTier > 0 ? 'bg-[#ECFDF5]' : 'bg-[#F5F6F8]'
+                    className={`rounded-full px-2.5 py-0.5 ${
+                      kycTier > 0
+                        ? 'bg-status-success/10'
+                        : 'bg-surface-secondary'
                     }`}
                   >
                     <Text
-                      className={`text-[11px] font-bold ${
-                        kycTier > 0 ? 'text-[#10B981]' : 'text-[#6B7280]'
+                      className={`text-[11px] leading-[14px] font-bold ${
+                        kycTier > 0
+                          ? 'text-status-success'
+                          : 'text-text-secondary'
                       }`}
                     >
                       KYC Tier {kycTier}
@@ -203,157 +190,161 @@ export default function ProfileScreen() {
                   </View>
 
                   {social?.isSeller ? (
-                    <View className="bg-[#F6EBFE] px-2 py-0.5 rounded-full">
-                      <Text className="text-[11px] font-bold text-[#7214B8]">
+                    <View className="rounded-full bg-brand-50 px-2.5 py-0.5">
+                      <Text className="text-[11px] leading-[14px] font-bold text-brand-700">
                         Verified Seller
                       </Text>
                     </View>
                   ) : null}
-                </Flex>
+                </View>
               </View>
-            </Flex>
+            </View>
+
             {/* Social Counters */}
-            <Flex
-              justify="around"
-              className="border-t border-[#F3F4F6] mt-4 pt-3"
-            >
+            <View className="mt-4 flex-row items-center justify-around border-t border-border-hairline pt-3">
               <View className="items-center">
-                <Text className="text-[16px] font-bold text-[#111827]">
+                <Text className="text-[16px] leading-[22px] font-bold text-text-primary">
                   {social?.postsCount ?? 0}
                 </Text>
-                <Text className="text-[11px] text-[#6B7280]">Posts</Text>
+                <Text className="text-[11px] leading-[14px] text-text-secondary">
+                  Posts
+                </Text>
               </View>
 
               <View className="items-center">
-                <Text className="text-[16px] font-bold text-[#111827]">
+                <Text className="text-[16px] leading-[22px] font-bold text-text-primary">
                   {social?.followersCount ?? 0}
                 </Text>
-                <Text className="text-[11px] text-[#6B7280]">Followers</Text>
+                <Text className="text-[11px] leading-[14px] text-text-secondary">
+                  Followers
+                </Text>
               </View>
 
               <View className="items-center">
-                <Text className="text-[16px] font-bold text-[#111827]">
+                <Text className="text-[16px] leading-[22px] font-bold text-text-primary">
                   {social?.followingCount ?? 0}
                 </Text>
-                <Text className="text-[11px] text-[#6B7280]">Following</Text>
+                <Text className="text-[11px] leading-[14px] text-text-secondary">
+                  Following
+                </Text>
               </View>
-            </Flex>
-          </View>
+            </View>
+          </Card>
 
           {/* Account & Activity Section */}
-          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden">
-            {accountRows.map((row, idx) => {
-              const isLast = idx === accountRows.length - 1;
-              return (
-                <Pressable
-                  key={row.id}
-                  onPress={() => router.push(row.route as never)}
-                  style={{ minHeight: spacing.rowHeight.compact }}
-                  className={`px-4 py-3 flex-row items-center justify-between active:bg-[#F5F6F8] ${
-                    isLast ? '' : 'border-b border-[#E5E7EB]'
-                  }`}
-                >
-                  <Flex align="center" className="gap-3 flex-1 mr-2">
-                    <View className="w-9 h-9 rounded-xl bg-[#F6EBFE] items-center justify-center">
-                      <Icon
-                        name={row.icon}
-                        size={19}
-                        color={colors.brand[700]}
-                      />
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-[15px] font-semibold text-[#111827]">
-                        {row.label}
-                      </Text>
-                      {row.subtitle ? (
-                        <Text
-                          numberOfLines={1}
-                          className="text-[12px] text-[#6B7280]"
-                        >
-                          {row.subtitle}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Flex>
-
-                  <Icon name="right" size={16} color={colors.text.muted} />
-                </Pressable>
-              );
-            })}
-          </View>
+          <Card bodyClassName="p-0">
+            {accountRows.map((row, idx) => (
+              <ListRow
+                key={row.id}
+                variant="compact"
+                title={row.label}
+                subtitle={row.subtitle}
+                showChevron
+                showDivider={idx < accountRows.length - 1}
+                onPress={() => router.push(row.route as never)}
+                leading={
+                  <View className="h-9 w-9 items-center justify-center rounded-lg bg-brand-50">
+                    <Ionicons
+                      name={row.icon}
+                      size={19}
+                      color={colors.brand[700]}
+                    />
+                  </View>
+                }
+              />
+            ))}
+          </Card>
 
           {/* Merchant & Developer Section */}
-          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden">
-            {creatorRows.map((row, idx) => {
-              const isLast = idx === creatorRows.length - 1;
-              return (
-                <Pressable
-                  key={row.id}
-                  onPress={() => router.push(row.route as never)}
-                  style={{ minHeight: spacing.rowHeight.compact }}
-                  className={`px-4 py-3 flex-row items-center justify-between active:bg-[#F5F6F8] ${
-                    isLast ? '' : 'border-b border-[#E5E7EB]'
-                  }`}
-                >
-                  <Flex align="center" className="gap-3 flex-1 mr-2">
-                    <View className="w-9 h-9 rounded-xl bg-[#F5F6F8] items-center justify-center">
-                      <Icon
-                        name={row.icon}
-                        size={19}
-                        color={colors.text.primary}
-                      />
-                    </View>
-                    <View className="flex-1">
-                      <Text className="text-[15px] font-semibold text-[#111827]">
-                        {row.label}
-                      </Text>
-                      {row.subtitle ? (
-                        <Text
-                          numberOfLines={1}
-                          className="text-[12px] text-[#6B7280]"
-                        >
-                          {row.subtitle}
-                        </Text>
-                      ) : null}
-                    </View>
-                  </Flex>
-
-                  <Icon name="right" size={16} color={colors.text.muted} />
-                </Pressable>
-              );
-            })}
-          </View>
+          <Card bodyClassName="p-0">
+            {creatorRows.map((row, idx) => (
+              <ListRow
+                key={row.id}
+                variant="compact"
+                title={row.label}
+                subtitle={row.subtitle}
+                showChevron
+                showDivider={idx < creatorRows.length - 1}
+                onPress={() => router.push(row.route as never)}
+                leading={
+                  <View className="h-9 w-9 items-center justify-center rounded-lg bg-surface-secondary">
+                    <Ionicons
+                      name={row.icon}
+                      size={19}
+                      color={colors.text.primary}
+                    />
+                  </View>
+                }
+              />
+            ))}
+          </Card>
 
           {/* Sign Out & Account Deletion */}
-          <View className="gap-2.5 mt-1">
-            <Button
-              disabled={isSigningOut}
+          <View className="mt-1 gap-2">
+            <BoxButton
+              label={isSigningOut ? 'Signing Out...' : 'Sign Out'}
+              variant="outline"
+              size="md"
+              fullWidth
               loading={isSigningOut}
+              disabled={isSigningOut}
               onPress={() => void handleSignOut()}
-              style={{
-                height: 44,
-                borderRadius: 12,
-                backgroundColor: colors.surface.primary,
-                borderColor: colors.border.hairline,
-              }}
-            >
-              <Text className="text-[14px] font-medium text-[#111827]">
-                {isSigningOut ? 'Signing Out...' : 'Sign Out'}
-              </Text>
-            </Button>
+            />
 
-            <Pressable
-              onPress={confirmDeleteAccount}
+            <TextButton
+              label="Delete Account"
+              variant="destructive"
               disabled={deletionMutation.isPending}
-              className="py-2.5 items-center active:opacity-70"
-            >
-              <Text className="text-[13px] font-medium text-[#EF4444]">
-                Delete Account
-              </Text>
-            </Pressable>
+              onPress={() => setDeleteConfirmVisible(true)}
+              className="self-center"
+            />
           </View>
         </View>
       </ScrollView>
+
+      {/* Destructive Account Deletion Confirmation Popup */}
+      <Popup
+        visible={deleteConfirmVisible}
+        title="Delete Account?"
+        description="Your account will enter a 30-day grace period before permanent deletion."
+        icon={
+          <View className="h-12 w-12 items-center justify-center rounded-full bg-status-danger/10">
+            <Ionicons
+              name="warning-outline"
+              size={24}
+              color={colors.status.danger}
+            />
+          </View>
+        }
+        secondaryAction={{
+          label: 'Cancel',
+          onPress: () => setDeleteConfirmVisible(false),
+        }}
+        primaryAction={{
+          label: 'Schedule Deletion',
+          variant: 'destructive',
+          loading: deletionMutation.isPending,
+          onPress: () => deletionMutation.mutate(),
+        }}
+        onDismiss={() => setDeleteConfirmVisible(false)}
+      />
+
+      {/* Deletion Scheduled Informational Popup */}
+      <Popup
+        visible={Boolean(scheduledGraceDate)}
+        title="Deletion Scheduled"
+        description={
+          scheduledGraceDate
+            ? `Your account is scheduled for deletion after ${scheduledGraceDate}.`
+            : undefined
+        }
+        primaryAction={{
+          label: 'OK',
+          variant: 'primary',
+          onPress: () => setScheduledGraceDate(null),
+        }}
+        onDismiss={() => setScheduledGraceDate(null)}
+      />
     </View>
   );
 }

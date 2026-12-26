@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   RefreshControl,
@@ -10,11 +9,19 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { Flex, Icon } from '@ant-design/react-native';
-import type { IconNames } from '@ant-design/react-native/lib/icon';
-import { TopHeader } from '../../components/navigation/TopHeader';
-import { PostCard } from '../../components/social/PostCard';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../components/auth/AuthContext';
+import {
+  Banner,
+  BoxButton,
+  Card,
+  IconButton,
+  ListRow,
+  Profile,
+  SearchBar,
+  TextButton,
+  TopNavigation,
+} from '../../components/ui';
 import { platform } from '../../lib/api';
 import { colors, platform_name } from '../../lib/design';
 
@@ -27,24 +34,41 @@ function formatMinor(minorStr: string, decimals = 6): string {
   return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction}`;
 }
 
-interface CoreShortcut {
+interface DirectoryShortcut {
   id: string;
   label: string;
-  icon: IconNames;
+  subtitle: string;
+  icon: keyof typeof Ionicons.glyphMap;
   route: string;
 }
 
-const CORE_SHORTCUTS: CoreShortcut[] = [
-  { id: 'wallet', label: 'Wallet', icon: 'wallet', route: '/wallet' },
-  { id: 'scan', label: 'Scan & Pay', icon: 'scan', route: '/wallet/scan' },
-  { id: 'shop', label: 'Shop', icon: 'shopping', route: '/commerce' },
-  { id: 'social', label: 'Social', icon: 'compass', route: '/social' },
+const DIRECTORY_LINKS: DirectoryShortcut[] = [
+  {
+    id: 'social-timeline',
+    label: 'Social Timeline',
+    subtitle: 'Latest posts, photos & updates from people you follow',
+    icon: 'compass-outline',
+    route: '/social',
+  },
+  {
+    id: 'marketplace',
+    label: 'Marketplace',
+    subtitle: 'Shop trending items & official storefronts',
+    icon: 'bag-handle-outline',
+    route: '/commerce',
+  },
 ];
 
 export default function HomeScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
+  const [showHomeBanner, setShowHomeBanner] = useState(true);
+
+  const profileQuery = useQuery({
+    queryKey: ['social', 'profile', 'me'],
+    queryFn: () => platform.social.getMyProfile(),
+  });
 
   const walletQuery = useQuery({
     queryKey: ['finance', 'wallet'],
@@ -53,60 +77,80 @@ export default function HomeScreen() {
 
   const miniAppsQuery = useQuery({
     queryKey: ['miniapps', 'home-featured'],
-    queryFn: () => platform.miniapps.listMiniApps({ limit: 4 }),
-  });
-
-  const feedQuery = useQuery({
-    queryKey: ['social', 'feed', 'home'],
-    queryFn: () => platform.social.getFeed({ feed: 'home', limit: 15 }),
+    queryFn: () => platform.miniapps.listMiniApps({ limit: 8 }),
   });
 
   const primaryBalance = walletQuery.data?.balances[0];
-  const featuredApps = miniAppsQuery.data?.items ?? [];
+  const displayName =
+    profileQuery.data?.displayName ??
+    user?.displayName ??
+    user?.email ??
+    `${platform_name} Member`;
 
-  const visiblePosts = useMemo(() => {
-    const items = feedQuery.data?.items ?? [];
+  const visibleApps = useMemo(() => {
+    const items = miniAppsQuery.data?.items ?? [];
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return items;
+    if (!q) return items.slice(0, 8);
     return items.filter(
-      (p) =>
-        p.content.toLowerCase().includes(q) ||
-        p.author.displayName.toLowerCase().includes(q) ||
-        p.author.handle.toLowerCase().includes(q),
+      (app) =>
+        app.name.toLowerCase().includes(q) ||
+        (app.tagline ?? '').toLowerCase().includes(q),
     );
-  }, [feedQuery.data?.items, searchQuery]);
+  }, [miniAppsQuery.data?.items, searchQuery]);
 
   const isRefreshing =
+    profileQuery.isRefetching ||
     walletQuery.isRefetching ||
-    miniAppsQuery.isRefetching ||
-    feedQuery.isRefetching;
+    miniAppsQuery.isRefetching;
 
   const handleRefresh = () => {
-    void walletQuery.refetch();
-    void miniAppsQuery.refetch();
-    void feedQuery.refetch();
+    void Promise.all([
+      profileQuery.refetch(),
+      walletQuery.refetch(),
+      miniAppsQuery.refetch(),
+    ]);
   };
-
   return (
-    <View className="flex-1 bg-[#F5F6F8]">
-      <TopHeader
+    <View className="flex-1 bg-surface-secondary">
+      <TopNavigation
+        variant="root"
         title={platform_name}
-        actions={[
-          {
-            icon: 'scan',
-            accessibilityLabel: 'Scan QR Code',
-            onPress: () => router.push('/wallet/scan'),
-          },
-          {
-            icon: 'user-add',
-            accessibilityLabel: 'Add Contact or Search People',
-            onPress: () => router.push('/social'),
-          },
-        ]}
-        searchValue={searchQuery}
-        searchPlaceholder="Search posts, people & Mini Apps"
-        onSearchChange={setSearchQuery}
+        rightSlot={
+          <>
+            <IconButton
+              accessibilityLabel="Scan QR Code"
+              onPress={() => router.push('/wallet/scan' as never)}
+              icon={
+                <Ionicons
+                  name="scan-outline"
+                  size={22}
+                  color={colors.text.primary}
+                />
+              }
+            />
+            <IconButton
+              accessibilityLabel="Add Friends"
+              onPress={() => router.push('/social' as never)}
+              icon={
+                <Ionicons
+                  name="person-add-outline"
+                  size={22}
+                  color={colors.text.primary}
+                />
+              }
+            />
+          </>
+        }
       />
+
+      <View className="bg-surface-primary border-b border-border-hairline px-4 pb-3">
+        <SearchBar
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          placeholder={`Search ${platform_name} & Mini Apps`}
+          shape="pill"
+        />
+      </View>
 
       <ScrollView
         className="flex-1"
@@ -120,197 +164,199 @@ export default function HomeScreen() {
         }
       >
         <View className="w-full max-w-[680px] self-center">
-          {/* Compact Balance & Quick Pay Card */}
-          <View className="mx-4 mt-3 bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-            <Flex justify="between" align="center">
-              <View>
-                <Text className="text-[12px] font-medium text-[#6B7280]">
-                  {user?.displayName
-                    ? `${user.displayName}'s Wallet`
-                    : 'Available Balance'}
+          {/* LINE-style Personal Profile Strip */}
+          <Pressable
+            onPress={() => router.push('/(tabs)/profile' as never)}
+            className="flex-row items-center justify-between bg-surface-primary border-b border-border-hairline px-4 py-3.5 active:bg-surface-tertiary"
+          >
+            <View className="flex-row items-center gap-3 flex-1">
+              <Profile
+                name={displayName}
+                uri={profileQuery.data?.avatarUrl}
+                size="md"
+                online
+              />
+              <View className="flex-1">
+                <Text
+                  numberOfLines={1}
+                  className="text-[16px] leading-[22px] font-bold text-text-primary"
+                >
+                  {displayName}
                 </Text>
-                <Flex align="baseline" className="gap-1.5 mt-0.5">
-                  <Text className="text-[24px] font-bold text-[#111827] tracking-[-0.5px]">
-                    {primaryBalance
-                      ? formatMinor(
-                          primaryBalance.available,
-                          primaryBalance.decimals,
-                        )
-                      : '0.00'}
-                  </Text>
-                  <Text className="text-[13px] font-semibold text-[#7214B8]">
-                    {primaryBalance?.currency ?? 'USDC'}
-                  </Text>
-                </Flex>
+                <Text
+                  numberOfLines={1}
+                  className="text-[12px] leading-[16px] text-text-secondary"
+                >
+                  {profileQuery.data?.bio ||
+                    (profileQuery.data?.handle
+                      ? `@${profileQuery.data.handle}`
+                      : 'Tap to view your profile & QR')}
+                </Text>
               </View>
+            </View>
 
-              <Flex align="center" className="gap-2">
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={colors.text.muted}
+            />
+          </Pressable>
+
+          <View className="p-4 gap-3">
+            {/* Compact Wallet Quick-Action Card */}
+            <Card>
+              <View className="flex-row items-center justify-between gap-3">
                 <Pressable
-                  onPress={() => router.push('/wallet/transfer')}
-                  className="bg-[#7214B8] active:bg-[#560591] px-3.5 py-2 rounded-xl flex-row items-center gap-1"
+                  onPress={() => router.push('/wallet' as never)}
+                  className="flex-1 active:opacity-75"
                 >
-                  <Icon
-                    name="send"
-                    size={14}
-                    color={colors.text.inverse}
-                  />
-                  <Text className="text-[12px] font-semibold text-[#FFFFFF]">
-                    Send
+                  <Text className="text-[12px] leading-[16px] font-medium text-text-secondary">
+                    Wallet Balance
                   </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => router.push('/wallet/receive')}
-                  className="bg-[#F6EBFE] active:bg-[#D49EFC]/40 px-3.5 py-2 rounded-xl flex-row items-center gap-1"
-                >
-                  <Icon
-                    name="qrcode"
-                    size={14}
-                    color={colors.brand[900]}
-                  />
-                  <Text className="text-[12px] font-semibold text-[#560591]">
-                    Receive
-                  </Text>
-                </Pressable>
-              </Flex>
-            </Flex>
-          </View>
-
-          {/* 4-Column Services & Mini Apps Launcher Card */}
-          <View className="mx-4 mt-3 bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-            <Flex justify="between" align="center" className="mb-3">
-              <Text className="text-[16px] font-bold text-[#111827]">
-                Services
-              </Text>
-              <Pressable
-                onPress={() => router.push('/(tabs)/services')}
-                className="flex-row items-center gap-0.5 py-0.5 active:opacity-70"
-              >
-                <Text className="text-[12px] font-semibold text-[#7214B8]">
-                  See All
-                </Text>
-                <Icon name="right" size={12} color={colors.brand[700]} />
-              </Pressable>
-            </Flex>
-
-            <Flex wrap="wrap" align="start">
-              {CORE_SHORTCUTS.map((item) => (
-                <Pressable
-                  key={item.id}
-                  onPress={() => router.push(item.route as never)}
-                  style={{ width: '25%' }}
-                  className="items-center mb-3 active:opacity-75"
-                >
-                  <View className="w-12 h-12 rounded-2xl bg-[#F6EBFE] items-center justify-center">
-                    <Icon
-                      name={item.icon}
-                      size={22}
-                      color={colors.brand[700]}
-                    />
+                  <View className="mt-0.5 flex-row items-baseline gap-1.5">
+                    <Text className="text-[24px] leading-[30px] font-bold tracking-[-0.5px] text-text-primary">
+                      {primaryBalance
+                        ? formatMinor(
+                            primaryBalance.available,
+                            primaryBalance.decimals,
+                          )
+                        : '0.00'}
+                    </Text>
+                    <Text className="text-[13px] leading-[18px] font-semibold text-brand-700">
+                      {primaryBalance?.currency ?? 'USDC'}
+                    </Text>
                   </View>
-                  <Text
-                    numberOfLines={1}
-                    className="text-[12px] font-medium text-[#111827] text-center mt-1.5 px-1"
-                  >
-                    {item.label}
-                  </Text>
                 </Pressable>
-              ))}
 
-              {featuredApps.map((app) => (
-                <Pressable
-                  key={app.id}
-                  onPress={() => router.push(`/miniapps/${app.id}`)}
-                  style={{ width: '25%' }}
-                  className="items-center mb-1 active:opacity-75"
-                >
-                  <View className="w-12 h-12 rounded-2xl bg-[#F5F6F8] border border-[#E5E7EB] items-center justify-center overflow-hidden">
-                    {app.iconUrl ? (
-                      <Image
-                        source={{ uri: app.iconUrl }}
-                        accessibilityLabel={app.name}
-                        className="w-12 h-12"
-                        resizeMode="cover"
+                <View className="flex-row items-center gap-2">
+                  <BoxButton
+                    label="Send"
+                    variant="primary"
+                    size="sm"
+                    leftIcon={
+                      <Ionicons
+                        name="paper-plane"
+                        size={13}
+                        color={colors.text.inverse}
                       />
-                    ) : (
-                      <Text className="text-[16px] font-bold text-[#7214B8]">
-                        {app.name.slice(0, 2).toUpperCase()}
-                      </Text>
-                    )}
-                  </View>
-                  <Text
-                    numberOfLines={1}
-                    className="text-[12px] font-medium text-[#111827] text-center mt-1.5 px-1"
-                  >
-                    {app.name}
-                  </Text>
-                </Pressable>
-              ))}
-            </Flex>
-          </View>
-
-          {/* Home Feed Section */}
-          <View className="mt-3 bg-[#FFFFFF] border-t border-[#E5E7EB]">
-            <Flex
-              justify="between"
-              align="center"
-              className="px-4 py-3 border-b border-[#E5E7EB]"
-            >
-              <Text className="text-[16px] font-bold text-[#111827]">
-                Feed
-              </Text>
-              <Pressable
-                onPress={() => router.push('/social')}
-                className="flex-row items-center gap-1 bg-[#F6EBFE] px-3 py-1 rounded-full active:opacity-75"
-              >
-                <Icon name="plus" size={13} color={colors.brand[700]} />
-                <Text className="text-[12px] font-semibold text-[#7214B8]">
-                  New Post
-                </Text>
-              </Pressable>
-            </Flex>
-
-            {feedQuery.isLoading ? (
-              <View className="py-10 items-center justify-center">
-                <ActivityIndicator color={colors.brand[700]} />
+                    }
+                    onPress={() => router.push('/wallet/transfer' as never)}
+                  />
+                  <BoxButton
+                    label="Receive"
+                    variant="tinted"
+                    size="sm"
+                    leftIcon={
+                      <Ionicons
+                        name="qr-code-outline"
+                        size={14}
+                        color={colors.brand[700]}
+                      />
+                    }
+                    onPress={() => router.push('/wallet/receive' as never)}
+                  />
+                </View>
               </View>
-            ) : visiblePosts.length === 0 ? (
-              <View className="py-10 px-6 items-center justify-center">
-                <Icon name="compass" size={28} color={colors.text.muted} />
-                <Text className="text-[14px] font-semibold text-[#111827] mt-2">
-                  Your feed is quiet
-                </Text>
-                <Text className="text-[12px] text-[#6B7280] text-center mt-1">
-                  Follow creators and shops or explore trending posts to fill your
-                  home timeline.
-                </Text>
-                <Pressable
-                  onPress={() => router.push('/social')}
-                  className="mt-3 bg-[#7214B8] px-4 py-2 rounded-xl"
-                >
-                  <Text className="text-[13px] font-semibold text-[#FFFFFF]">
-                    Explore Social
-                  </Text>
-                </Pressable>
+            </Card>
+
+            {/* Promotional Banner */}
+            {showHomeBanner ? (
+              <View className="overflow-hidden rounded-lg border border-brand-100">
+                <Banner
+                  tone="brand"
+                  title="Explore Official Accounts & Creators"
+                  description="Follow updates, live posts, and exclusive deals in your Social Timeline."
+                  action={
+                    <TextButton
+                      label="Open Timeline"
+                      variant="brand"
+                      onPress={() => router.push('/social' as never)}
+                      className="min-h-[28px] px-0"
+                    />
+                  }
+                  onClose={() => setShowHomeBanner(false)}
+                  className="border-b-0"
+                />
               </View>
-            ) : (
-              visiblePosts.map((post) => (
-                <PostCard
-                  key={post.id}
-                  post={post}
-                  onPressPost={(p) => router.push(`/social/posts/${p.id}`)}
-                  onPressAuthor={(idOrHandle) =>
-                    router.push(`/social/${idOrHandle}`)
-                  }
-                  onPressHashtag={(tag) =>
-                    router.push({ pathname: '/social', params: { tag } })
-                  }
-                  onPressProduct={(sellerId, productId) =>
-                    router.push(`/commerce/products/${sellerId}/${productId}`)
+            ) : null}
+
+            {/* Explore Hubs (Social Timeline & Marketplace) */}
+            <Card bodyClassName="p-0">
+              {DIRECTORY_LINKS.map((item, idx) => (
+                <ListRow
+                  key={item.id}
+                  variant="compact"
+                  title={item.label}
+                  subtitle={item.subtitle}
+                  showChevron
+                  showDivider={idx < DIRECTORY_LINKS.length - 1}
+                  onPress={() => router.push(item.route as never)}
+                  leading={
+                    <View className="h-10 w-10 items-center justify-center rounded-squircle bg-brand-50">
+                      <Ionicons
+                        name={item.icon}
+                        size={20}
+                        color={colors.brand[700]}
+                      />
+                    </View>
                   }
                 />
-              ))
-            )}
+              ))}
+            </Card>
+
+            {/* Pinned / Featured Mini Apps Grid */}
+            <Card bodyClassName="p-4 pb-1">
+              <View className="mb-3 flex-row items-center justify-between">
+                <Text className="text-[16px] leading-[22px] font-bold text-text-primary">
+                  Mini Apps
+                </Text>
+                <TextButton
+                  label="See All"
+                  variant="brand"
+                  rightIcon={
+                    <Ionicons
+                      name="chevron-forward"
+                      size={14}
+                      color={colors.brand[700]}
+                    />
+                  }
+                  onPress={() => router.push('/(tabs)/services' as never)}
+                  className="min-h-[32px] px-1 -mr-1"
+                />
+              </View>
+
+              <View className="flex-row flex-wrap items-start">
+                {visibleApps.map((app) => (
+                  <Pressable
+                    key={app.id}
+                    onPress={() => router.push(`/miniapps/${app.id}` as never)}
+                    style={{ width: '25%' }}
+                    className="mb-3 items-center active:opacity-75"
+                  >
+                    <View className="h-12 w-12 items-center justify-center overflow-hidden rounded-squircle border border-border-hairline bg-surface-secondary">
+                      {app.iconUrl ? (
+                        <Image
+                          source={{ uri: app.iconUrl }}
+                          accessibilityLabel={app.name}
+                          className="h-12 w-12"
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <Text className="text-[15px] font-bold text-brand-700">
+                          {app.name.slice(0, 2).toUpperCase()}
+                        </Text>
+                      )}
+                    </View>
+                    <Text
+                      numberOfLines={1}
+                      className="mt-1.5 px-1 text-center text-[12px] leading-[15px] font-medium text-text-primary"
+                    >
+                      {app.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </Card>
           </View>
         </View>
       </ScrollView>

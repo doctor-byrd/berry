@@ -1,11 +1,10 @@
-// app/chats/[roomId].tsx
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { GiftedChat, IMessage } from 'react-native-gifted-chat';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Flex, Icon, Modal } from '@ant-design/react-native';
+import GorhomBottomSheet from '@gorhom/bottom-sheet';
+import { Ionicons } from '@expo/vector-icons';
 import { CallKind, StickerStanzaPayload } from '@project/platform-sdk';
 import {
   AppGiftedMessage,
@@ -14,6 +13,15 @@ import {
   renderAppSend,
 } from '../../components/chat/ChatMessageRenderers';
 import { useAuth } from '../../components/auth/AuthContext';
+import {
+  AppChat,
+  BottomSheet,
+  CapsuleButton,
+  IconButton,
+  Spinner,
+  ToastOverlay,
+  TopNavigation,
+} from '../../components/ui';
 import {
   NormalizedChatMessage,
   resolveRoomDisplay,
@@ -49,15 +57,27 @@ const QUICK_STICKERS: StickerStanzaPayload[] = [
 export default function ChatThreadScreen() {
   const { roomId } = useLocalSearchParams<{ roomId: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const currentUserId = user?.id ?? '';
+
+  const attachSheetRef = useRef<GorhomBottomSheet>(null);
+  const isScrolledUpRef = useRef(false);
 
   const [messages, setMessages] = useState<AppGiftedMessage[]>([]);
   const [connState, setConnState] = useState<'connecting' | 'online' | 'offline'>(
     () => xmppSession.getConnectionState(),
   );
-  const [isAttachOpen, setIsAttachOpen] = useState(false);
+  const [hasNewUnreadWhileScrolled, setHasNewUnreadWhileScrolled] =
+    useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const openAttachSheet = useCallback(() => {
+    attachSheetRef.current?.snapToIndex(0);
+  }, []);
+
+  const closeAttachSheet = useCallback(() => {
+    attachSheetRef.current?.close();
+  }, []);
 
   const roomQuery = useQuery({
     queryKey: ['comm', 'room', roomId],
@@ -121,6 +141,10 @@ export default function ChatThreadScreen() {
           if (prev.some((m) => m._id === giftedMsg._id)) return prev;
           return GiftedChat.append(prev, [giftedMsg]);
         });
+
+        if (isScrolledUpRef.current) {
+          setHasNewUnreadWhileScrolled(true);
+        }
       },
     );
 
@@ -148,7 +172,7 @@ export default function ChatThreadScreen() {
           await xmppSession.joinMucRoom(room.roomJid, nick);
         }
       } catch {
-        // Handled by connection state badge
+        // Handled by connection state indicator
       }
     }
 
@@ -195,6 +219,11 @@ export default function ChatThreadScreen() {
       }));
 
       setMessages((prev) => GiftedChat.append(prev, enriched));
+      setHasNewUnreadWhileScrolled(false);
+
+      if (connState === 'offline') {
+        setToastMessage('Queued — will send when reconnected');
+      }
 
       for (const item of outgoing) {
         if (item.text?.trim()) {
@@ -211,7 +240,7 @@ export default function ChatThreadScreen() {
 
   const handleSendSticker = useCallback(
     (sticker: StickerStanzaPayload) => {
-      setIsAttachOpen(false);
+      closeAttachSheet();
       if (!targetJid) return;
 
       const optimistic: AppGiftedMessage = {
@@ -227,9 +256,17 @@ export default function ChatThreadScreen() {
       };
 
       setMessages((prev) => GiftedChat.append(prev, [optimistic]));
+      setHasNewUnreadWhileScrolled(false);
       void xmppSession.sendStickerMessage(targetJid, sticker, stanzaType);
     },
-    [targetJid, stanzaType, currentUserId, user?.displayName, connState],
+    [
+      closeAttachSheet,
+      targetJid,
+      stanzaType,
+      currentUserId,
+      user?.displayName,
+      connState,
+    ],
   );
 
   const handleDeepLink = useCallback(
@@ -239,211 +276,191 @@ export default function ChatThreadScreen() {
     },
     [router],
   );
+
+  const statusLabel =
+    connState === 'online'
+      ? 'Connected'
+      : connState === 'connecting'
+        ? 'Connecting...'
+        : 'Offline';
   return (
-    <View className="flex-1 bg-[#F5F6F8]">
-      {/* Custom LINE-Style 56px Chat Header */}
-      <View
-        style={{ paddingTop: insets.top }}
-        className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
-      >
-        <Flex
-          justify="between"
-          align="center"
-          className="h-14 px-3 w-full max-w-[760px] self-center"
-        >
-          <Flex align="center" className="flex-1 mr-2 gap-2">
-            <Pressable
-              onPress={() =>
-                router.canGoBack()
-                  ? router.back()
-                  : router.replace('/(tabs)/chats')
-              }
-              accessibilityLabel="Back to chats"
-              className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-            >
-              <Icon name="left" size={20} color={colors.text.primary} />
-            </Pressable>
-
-            <View className="flex-1">
-              <Text
-                numberOfLines={1}
-                className="text-[16px] font-bold text-[#111827]"
-              >
-                {display.title}
-              </Text>
-              <Flex align="center" className="gap-1">
-                <View
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    connState === 'online'
-                      ? 'bg-[#10B981]'
-                      : connState === 'connecting'
-                        ? 'bg-[#F59E0B]'
-                        : 'bg-[#9CA3AF]'
-                  }`}
-                />
-                <Text className="text-[11px] text-[#6B7280]">
-                  {connState === 'online'
-                    ? 'Connected'
-                    : connState === 'connecting'
-                      ? 'Connecting...'
-                      : 'Offline'}
-                </Text>
-              </Flex>
-            </View>
-          </Flex>
-
-          {/* Audio & Video Call Triggers */}
-          <Flex align="center" className="gap-1">
-            <Pressable
-              onPress={() => startCallMutation.mutate('audio')}
-              disabled={startCallMutation.isPending || !room}
+    <View className="flex-1 bg-surface-secondary">
+      {/* LINE-Style 56px Chat Header */}
+      <TopNavigation
+        variant="sub"
+        title={display.title}
+        subtitle={statusLabel}
+        bordered
+        onBack={() =>
+          router.canGoBack() ? router.back() : router.replace('/(tabs)/chats')
+        }
+        rightSlot={
+          <>
+            <IconButton
               accessibilityLabel="Start audio call"
-              className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-            >
-              <Icon name="phone" size={20} color={colors.text.primary} />
-            </Pressable>
-
-            <Pressable
-              onPress={() => startCallMutation.mutate('video')}
               disabled={startCallMutation.isPending || !room}
+              onPress={() => startCallMutation.mutate('audio')}
+              icon={
+                <Ionicons
+                  name="call-outline"
+                  size={21}
+                  color={colors.text.primary}
+                />
+              }
+            />
+            <IconButton
               accessibilityLabel="Start video call"
-              className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-            >
-              <Icon
-                name="video-camera"
-                size={20}
-                color={colors.text.primary}
-              />
-            </Pressable>
-          </Flex>
-        </Flex>
-      </View>
+              disabled={startCallMutation.isPending || !room}
+              onPress={() => startCallMutation.mutate('video')}
+              icon={
+                <Ionicons
+                  name="videocam-outline"
+                  size={23}
+                  color={colors.text.primary}
+                />
+              }
+            />
+          </>
+        }
+      />
 
       {/* Chat Thread Body */}
-      <View className="flex-1 w-full max-w-[760px] self-center">
+      <View className="relative flex-1 w-full max-w-[760px] self-center">
         {roomQuery.isLoading ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color={colors.brand[700]} />
+            <Spinner size="lg" tone="brand" />
           </View>
         ) : (
-          <GiftedChat
+          <AppChat<AppGiftedMessage>
             messages={messages}
             onSend={handleSend}
             user={{
               _id: currentUserId,
               name: user?.displayName ?? 'Me',
             }}
-            messagesContainerStyle={{ backgroundColor: colors.surface.secondary }}
-            textInputProps={{
-              placeholder: 'Message...',
-              placeholderTextColor: colors.text.muted,
-              style: {
-                backgroundColor: colors.surface.secondary,
-                borderRadius: 9999,
-                paddingHorizontal: 14,
-                paddingVertical: 8,
-                fontSize: 15,
-                color: colors.text.primary,
-              },
-            }}
             renderBubble={(props) => renderAppBubble(props, handleDeepLink)}
             renderInputToolbar={(props) =>
-              renderAppInputToolbar(props, () => setIsAttachOpen(true))
+              renderAppInputToolbar(props, openAttachSheet)
             }
             renderSend={renderAppSend}
+            listProps={{
+              onScroll: (event) => {
+                const offsetY = event.contentOffset.y;
+                const scrolledUp = offsetY > 140;
+                isScrolledUpRef.current = scrolledUp;
+                if (!scrolledUp && hasNewUnreadWhileScrolled) {
+                  setHasNewUnreadWhileScrolled(false);
+                }
+              },
+              scrollEventThrottle: 100,
+            }}
           />
         )}
+
+        {/* CapsuleButton: Jump to new messages when scrolled up */}
+        <View
+          pointerEvents="box-none"
+          className="absolute bottom-16 left-0 right-0 items-center"
+        >
+          <CapsuleButton
+            visible={hasNewUnreadWhileScrolled}
+            label="New messages"
+            variant="base"
+            direction="down"
+            onPress={() => setHasNewUnreadWhileScrolled(false)}
+          />
+        </View>
       </View>
 
-      {/* "+" Attachment & Super-App Actions Bottom Sheet Modal */}
-      <Modal
-        popup
-        visible={isAttachOpen}
-        animationType="slide-up"
-        maskClosable
-        onClose={() => setIsAttachOpen(false)}
-        styles={{
-          popupSlideUp: {
-            backgroundColor: colors.surface.primary,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-          },
-        }}
+      {/* "+" Attachment & Super-App Actions Bottom Sheet */}
+      <BottomSheet
+        ref={attachSheetRef}
+        mode="modal"
+        snapPoints={['42%']}
+        initialIndex={-1}
+        enableDynamicSizing
+        title="Chat Actions & Stickers"
+        onClose={closeAttachSheet}
       >
-        <View className="bg-[#FFFFFF] px-4 pb-6 pt-3 rounded-t-3xl">
-          {/* Drag Handle */}
-          <View className="items-center mb-1">
-            <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
-          </View>
-
-          <View className="w-full mt-2 mb-2 gap-3.5">
-            <Flex justify="between" align="center">
-              <Text className="text-[16px] font-bold text-[#111827]">
-                Chat Actions & Stickers
-              </Text>
+        <View className="gap-4 pb-2">
+          <View className="flex-row gap-3">
+            {peerMember ? (
               <Pressable
-                onPress={() => setIsAttachOpen(false)}
-                accessibilityLabel="Close actions sheet"
-                className="w-8 h-8 rounded-full bg-[#F5F6F8] items-center justify-center"
-              >
-                <Icon name="close" size={16} color={colors.text.primary} />
-              </Pressable>
-            </Flex>
-
-            <Flex className="gap-3">
-              {peerMember ? (
-                <Pressable
-                  onPress={() => {
-                    setIsAttachOpen(false);
-                    router.push({
-                      pathname: '/wallet/transfer',
-                      params: { recipient: peerMember.userId },
-                    } as never);
-                  }}
-                  className="flex-1 bg-[#F6EBFE] rounded-2xl p-3.5 items-center active:opacity-80"
-                >
-                  <Icon name="send" size={22} color={colors.brand[700]} />
-                  <Text className="text-[12px] font-semibold text-[#560591] mt-1.5">
-                    Send Money
-                  </Text>
-                </Pressable>
-              ) : null}
-
-              <Pressable
+                accessibilityRole="button"
                 onPress={() => {
-                  setIsAttachOpen(false);
-                  router.push('/commerce' as never);
+                  closeAttachSheet();
+                  router.push({
+                    pathname: '/wallet/transfer',
+                    params: { recipient: peerMember.userId },
+                  } as never);
                 }}
-                className="flex-1 bg-[#F5F6F8] rounded-2xl p-3.5 items-center active:opacity-80"
+                className="flex-1 items-center rounded-lg border border-brand-100 bg-brand-50 p-3.5 active:bg-brand-100"
               >
-                <Icon name="shopping" size={22} color={colors.text.primary} />
-                <Text className="text-[12px] font-semibold text-[#111827] mt-1.5">
-                  Browse Shop
+                <View className="h-10 w-10 items-center justify-center rounded-full bg-brand-700">
+                  <Ionicons
+                    name="paper-plane"
+                    size={18}
+                    color={colors.text.inverse}
+                  />
+                </View>
+                <Text className="mt-2 text-[12px] leading-[16px] font-semibold text-brand-900">
+                  Send Money
                 </Text>
               </Pressable>
-            </Flex>
+            ) : null}
 
-            <View className="gap-1.5">
-              <Text className="text-[12px] font-semibold text-[#6B7280]">
-                Quick Stickers
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                closeAttachSheet();
+                router.push('/commerce' as never);
+              }}
+              className="flex-1 items-center rounded-lg border border-border-hairline bg-surface-secondary p-3.5 active:bg-surface-tertiary"
+            >
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-surface-primary border border-border-hairline">
+                <Ionicons
+                  name="bag-handle-outline"
+                  size={20}
+                  color={colors.text.primary}
+                />
+              </View>
+              <Text className="mt-2 text-[12px] leading-[16px] font-semibold text-text-primary">
+                Browse Shop
               </Text>
-              <Flex className="gap-2">
-                {QUICK_STICKERS.map((stk) => (
-                  <Pressable
-                    key={stk.stickerId}
-                    onPress={() => handleSendSticker(stk)}
-                    className="flex-1 bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl py-2.5 px-2 items-center active:bg-[#F6EBFE]"
+            </Pressable>
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-[12px] leading-[16px] font-semibold text-text-secondary">
+              Quick Stickers
+            </Text>
+            <View className="flex-row gap-2">
+              {QUICK_STICKERS.map((stk) => (
+                <Pressable
+                  key={stk.stickerId}
+                  accessibilityRole="button"
+                  onPress={() => handleSendSticker(stk)}
+                  className="flex-1 items-center rounded-lg border border-border-hairline bg-surface-secondary py-3 px-2 active:bg-brand-50 active:border-brand-100"
+                >
+                  <Text
+                    numberOfLines={1}
+                    className="text-[12px] leading-[16px] font-semibold text-brand-700"
                   >
-                    <Text className="text-[12px] font-semibold text-[#7214B8]">
-                      {stk.altText}
-                    </Text>
-                  </Pressable>
-                ))}
-              </Flex>
+                    {stk.altText}
+                  </Text>
+                </Pressable>
+              ))}
             </View>
           </View>
         </View>
-      </Modal>
+      </BottomSheet>
+
+      <ToastOverlay
+        visible={Boolean(toastMessage)}
+        message={toastMessage ?? ''}
+        icon="warning"
+        onDismiss={() => setToastMessage(null)}
+      />
     </View>
   );
 }

@@ -1,17 +1,17 @@
 import '../../global.css';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { Provider as AntProvider } from '@ant-design/react-native';
 import { AuthProvider, useAuth } from '../components/auth/AuthContext';
+import { Spinner } from '../components/ui';
 import { queryClient } from '../lib/api';
-import { colors, platform_name, antTheme } from '../lib/design';
+import { colors, platform_name } from '../lib/design';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,6 +22,8 @@ function AuthNavigationGate() {
 
   useEffect(() => {
     if (phase === 'initializing') return;
+
+    SplashScreen.hideAsync();
 
     const currentRoot = segments[0];
 
@@ -47,11 +49,8 @@ function AuthNavigationGate() {
 
   if (phase === 'initializing') {
     return (
-      <View className="flex-1 bg-[#FFFFFF] items-center justify-center px-4">
-        <ActivityIndicator size="large" color={colors.brand[700]} />
-        <Text className="text-[14px] text-[#6B7280] mt-3 font-medium">
-          Loading {platform_name}...
-        </Text>
+      <View className="flex-1 items-center justify-center bg-surface-primary px-4">
+        <Spinner size="lg" tone="brand" label={`Loading ${platform_name}...`} />
       </View>
     );
   }
@@ -67,33 +66,18 @@ function AuthNavigationGate() {
 }
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({
-    antoutline: require('@ant-design/icons-react-native/fonts/antoutline.ttf'),
-    antfill: require('@ant-design/icons-react-native/fonts/antfill.ttf'),
-  });
-
-  useEffect(() => {
-    if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
-    }
-  }, [fontsLoaded, fontError]);
-
-  if (!fontsLoaded && !fontError) {
-    return null;
-  }
-
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <KeyboardProvider>
-        <AntProvider theme={antTheme}>
+      <SafeAreaProvider>
+        <KeyboardProvider>
           <QueryClientProvider client={queryClient}>
             <AuthProvider>
               <StatusBar style="dark" />
               <AuthNavigationGate />
             </AuthProvider>
           </QueryClientProvider>
-        </AntProvider>
-      </KeyboardProvider>
+        </KeyboardProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }

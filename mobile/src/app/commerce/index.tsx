@@ -1,21 +1,30 @@
 import React, { useCallback, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Pressable,
   RefreshControl,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Badge, Flex, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Product, SellerProfile } from '@project/platform-sdk';
+import {
+  BoxButton,
+  Card,
+  Chip,
+  ChipGroup,
+  Empty,
+  IconButton,
+  SearchBar,
+  Spinner,
+  ToastOverlay,
+  TopNavigation,
+} from '../../components/ui';
 import { platform, queryClient } from '../../lib/api';
-import { colors, spacing, tw } from '../../lib/design';
+import { colors } from '../../lib/design';
 
 function formatMinor(minorStr: string, decimals = 6): string {
   const clean = minorStr.replace(/[^\d]/g, '') || '0';
@@ -28,12 +37,12 @@ function formatMinor(minorStr: string, decimals = 6): string {
 
 export default function CommerceCatalogScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const [searchText, setSearchText] = useState('');
   const [selectedSellerId, setSelectedSellerId] = useState<string | undefined>(
     undefined,
   );
   const [addingProductId, setAddingProductId] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const trimmedSearch = searchText.trim();
 
@@ -71,8 +80,9 @@ export default function CommerceCatalogScreen() {
         quantity: 1,
       });
     },
-    onSuccess: (updatedCart) => {
+    onSuccess: (updatedCart, product) => {
       queryClient.setQueryData(['commerce', 'cart'], updatedCart);
+      setToastMessage(`Added ${product.name} to cart`);
     },
     onSettled: () => {
       setAddingProductId(null);
@@ -92,101 +102,61 @@ export default function CommerceCatalogScreen() {
   const cartCount = cartQuery.data?.totalItemCount ?? 0;
 
   return (
-    <View className="flex-1 bg-[#F5F6F8]">
-      {/* Top 56px Header + Search Pill */}
-      <View
-        style={{ paddingTop: insets.top }}
-        className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
-      >
-        <View className="w-full max-w-[680px] self-center">
-          <Flex
-            justify="between"
-            align="center"
-            style={{ height: spacing.headerHeight }}
-            className="px-3"
-          >
-            <Flex align="center" className="gap-2">
-              <Pressable
-                onPress={() =>
-                  router.canGoBack() ? router.back() : router.replace('/')
-                }
-                accessibilityLabel="Back"
-                className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-              >
-                <Icon name="left" size={20} color={colors.text.primary} />
-              </Pressable>
-              <Text className="text-[20px] font-bold text-[#111827]">
-                Marketplace
-              </Text>
-            </Flex>
-
-            <Flex align="center" className="gap-2">
-              <Pressable
-                onPress={() => router.push('/commerce/orders' as never)}
-                accessibilityLabel="My Orders"
-                className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-              >
-                <Icon
-                  name="file-text"
-                  size={20}
+    <View className="flex-1 bg-surface-secondary">
+      <TopNavigation
+        variant="sub"
+        title="Marketplace"
+        onBack={() =>
+          router.canGoBack() ? router.back() : router.replace('/')
+        }
+        rightSlot={
+          <>
+            <IconButton
+              accessibilityLabel="My Orders"
+              onPress={() => router.push('/commerce/orders' as never)}
+              icon={
+                <Ionicons
+                  name="receipt-outline"
+                  size={21}
                   color={colors.text.primary}
                 />
-              </Pressable>
+              }
+            />
 
-              <Pressable
-                onPress={() => router.push('/commerce/cart' as never)}
+            <View className="relative">
+              <IconButton
                 accessibilityLabel="Shopping Cart"
-                className="w-9 h-9 rounded-full items-center justify-center relative active:bg-[#F5F6F8]"
-              >
-                <Icon
-                  name="shopping-cart"
-                  size={22}
-                  color={colors.text.primary}
-                />
-                {cartCount > 0 ? (
-                  <View className="absolute -top-0.5 -right-0.5">
-                    <Badge
-                      text={cartCount}
-                      overflowCount={99}
-                      styles={{
-                        textDom: {
-                          backgroundColor: colors.status.danger,
-                          minWidth: 16,
-                          height: 16,
-                          borderRadius: 8,
-                          paddingHorizontal: 3,
-                        },
-                        text: {
-                          color: colors.text.inverse,
-                          fontSize: 9,
-                          fontWeight: '700',
-                        },
-                      }}
-                    />
-                  </View>
-                ) : null}
-              </Pressable>
-            </Flex>
-          </Flex>
+                onPress={() => router.push('/commerce/cart' as never)}
+                icon={
+                  <Ionicons
+                    name="cart-outline"
+                    size={23}
+                    color={colors.text.primary}
+                  />
+                }
+              />
+              {cartCount > 0 ? (
+                <View
+                  pointerEvents="none"
+                  className="absolute top-1 right-1 min-w-[17px] h-[17px] items-center justify-center rounded-full bg-status-danger px-1 border border-surface-primary"
+                >
+                  <Text className="text-[10px] leading-[12px] font-bold text-text-inverse">
+                    {cartCount > 99 ? '99+' : cartCount}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          </>
+        }
+      />
 
-          <View className="px-4 pb-3">
-            <Flex align="center" className={tw.input.searchPill}>
-              <Icon
-                name="search"
-                size={16}
-                color={colors.text.muted}
-                style={{ marginRight: 8 }}
-              />
-              <TextInput
-                value={searchText}
-                onChangeText={setSearchText}
-                placeholder="Search products and storefronts..."
-                placeholderTextColor={colors.text.muted}
-                className="flex-1 text-[14px] text-[#111827] py-0"
-              />
-            </Flex>
-          </View>
-        </View>
+      <View className="bg-surface-primary border-b border-border-hairline px-4 pb-3">
+        <SearchBar
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder="Search products and storefronts..."
+          shape="pill"
+        />
       </View>
 
       <ScrollView
@@ -200,42 +170,43 @@ export default function CommerceCatalogScreen() {
           />
         }
       >
-        <View className="w-full max-w-[680px] self-center p-4 gap-3">
+        <View className="w-full max-w-[680px] self-center pt-4 gap-3">
           {/* Featured Storefronts Row */}
           {sellers.length > 0 && !trimmedSearch ? (
             <View className="gap-2">
-              <Flex justify="between" align="center" className="px-0.5">
-                <Text className="text-[15px] font-bold text-[#111827]">
+              <View className="flex-row items-center justify-between px-4">
+                <Text className="text-[15px] leading-[20px] font-bold text-text-primary">
                   Featured Shops
                 </Text>
-                <Text className="text-[12px] text-[#6B7280]">
+                <Text className="text-[12px] leading-[16px] text-text-secondary">
                   {sellers.length} verified
                 </Text>
-              </Flex>
+              </View>
 
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: 10 }}
+                contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}
               >
                 {sellers.map((seller) => (
-                  <Pressable
+                  <Card
                     key={seller.id}
                     onPress={() =>
                       router.push(`/commerce/sellers/${seller.id}` as never)
                     }
-                    className="w-36 bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-3 items-center active:bg-[#F5F6F8]"
+                    className="w-36"
+                    bodyClassName="p-3 items-center"
                   >
-                    <View className="w-12 h-12 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden mb-2">
+                    <View className="mb-2 h-12 w-12 items-center justify-center overflow-hidden rounded-squircle bg-brand-50">
                       {seller.logoUrl ? (
                         <Image
                           source={{ uri: seller.logoUrl }}
                           accessibilityLabel={seller.storeName}
-                          className="w-12 h-12"
+                          className="h-12 w-12"
                           resizeMode="cover"
                         />
                       ) : (
-                        <Text className="text-[16px] font-bold text-[#7214B8]">
+                        <Text className="text-[16px] font-bold text-brand-700">
                           {seller.storeName.slice(0, 2).toUpperCase()}
                         </Text>
                       )}
@@ -243,199 +214,174 @@ export default function CommerceCatalogScreen() {
 
                     <Text
                       numberOfLines={1}
-                      className="text-[13px] font-semibold text-[#111827] text-center"
+                      className="text-center text-[13px] leading-[18px] font-semibold text-text-primary"
                     >
                       {seller.storeName}
                     </Text>
 
-                    <View className="mt-1.5 bg-[#F6EBFE] px-2.5 py-0.5 rounded-full">
-                      <Text className="text-[10px] font-bold text-[#7214B8]">
+                    <View className="mt-1.5 rounded-full bg-brand-50 px-2.5 py-0.5">
+                      <Text className="text-[10px] leading-[12px] font-bold text-brand-700">
                         Visit Shop
                       </Text>
                     </View>
-                  </Pressable>
+                  </Card>
                 ))}
               </ScrollView>
             </View>
           ) : null}
-
-          {/* In-Place Seller Filter Pills */}
+          {/* In-Place Seller Filter Chips */}
           {sellers.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8 }}
-            >
-              <Pressable
+            <ChipGroup layout="scroll">
+              <Chip
+                label="All Products"
+                selected={selectedSellerId === undefined}
                 onPress={() => setSelectedSellerId(undefined)}
-                className={`rounded-full px-3.5 py-1.5 ${
-                  selectedSellerId === undefined
-                    ? 'bg-[#7214B8]'
-                    : 'bg-[#FFFFFF]'
-                } border border-[#E5E7EB]`}
-              >
-                <Text
-                  className={`text-[12px] ${
-                    selectedSellerId === undefined
-                      ? 'text-[#FFFFFF] font-semibold'
-                      : 'text-[#6B7280] font-medium'
-                  }`}
-                >
-                  All Products
-                </Text>
-              </Pressable>
-
-              {sellers.map((seller) => {
-                const active = selectedSellerId === seller.id;
-                return (
-                  <Pressable
-                    key={seller.id}
-                    onPress={() => setSelectedSellerId(seller.id)}
-                    className={`rounded-full px-3.5 py-1.5 ${
-                      active ? 'bg-[#7214B8]' : 'bg-[#FFFFFF]'
-                    } border border-[#E5E7EB]`}
-                  >
-                    <Text
-                      className={`text-[12px] ${
-                        active
-                          ? 'text-[#FFFFFF] font-semibold'
-                          : 'text-[#6B7280] font-medium'
-                      }`}
-                    >
-                      {seller.storeName}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+              />
+              {sellers.map((seller) => (
+                <Chip
+                  key={seller.id}
+                  label={seller.storeName}
+                  selected={selectedSellerId === seller.id}
+                  onPress={() => setSelectedSellerId(seller.id)}
+                />
+              ))}
+            </ChipGroup>
           ) : null}
 
           {/* Product Grid (Flexbox 2-Column) */}
-          {productsQuery.isLoading ? (
-            <View className="py-12 items-center">
-              <ActivityIndicator size="large" color={colors.brand[700]} />
-            </View>
-          ) : products.length === 0 ? (
-            <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] py-12 px-4 items-center">
-              <Icon name="shopping" size={34} color={colors.text.muted} />
-              <Text className="text-[15px] font-semibold text-[#111827] mt-2">
-                No products found
-              </Text>
-              <Text className="text-[12px] text-[#6B7280] text-center mt-1">
-                {trimmedSearch
-                  ? `No listings matched "${trimmedSearch}".`
-                  : 'Published marketplace products will appear here.'}
-              </Text>
-            </View>
-          ) : (
-            <Flex wrap="wrap" justify="between">
-              {products.map((product) => {
-                const primaryVariant = product.variants[0];
-                const hasMultipleVariants = product.variants.length > 1;
-                const inStock = product.variants.some((v) => v.inStock);
-                const isAdding = addingProductId === product.id;
-                const detailRoute =
-                  `/commerce/products/${product.sellerId}/${product.id}` as never;
+          <View className="px-4">
+            {productsQuery.isLoading ? (
+              <View className="py-12 items-center">
+                <Spinner size="lg" tone="brand" />
+              </View>
+            ) : products.length === 0 ? (
+              <Card>
+                <Empty
+                  icon={
+                    <Ionicons
+                      name="bag-handle-outline"
+                      size={28}
+                      color={colors.brand[700]}
+                    />
+                  }
+                  title="No products found"
+                  description={
+                    trimmedSearch
+                      ? `No listings matched "${trimmedSearch}".`
+                      : 'Published marketplace products will appear here.'
+                  }
+                  actionLabel={selectedSellerId ? 'Show All Shops' : undefined}
+                  actionVariant="tinted"
+                  onAction={
+                    selectedSellerId
+                      ? () => setSelectedSellerId(undefined)
+                      : undefined
+                  }
+                  className="py-6"
+                />
+              </Card>
+            ) : (
+              <View className="flex-row flex-wrap justify-between">
+                {products.map((product) => {
+                  const primaryVariant = product.variants[0];
+                  const hasMultipleVariants = product.variants.length > 1;
+                  const inStock = product.variants.some((v) => v.inStock);
+                  const isAdding = addingProductId === product.id;
+                  const detailRoute =
+                    `/commerce/products/${product.sellerId}/${product.id}` as never;
 
-                return (
-                  <View
-                    key={product.id}
-                    style={{ width: '48.5%' }}
-                    className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden mb-3"
-                  >
-                    <Pressable onPress={() => router.push(detailRoute)}>
-                      <View className="w-full h-36 bg-[#F5F6F8] items-center justify-center relative">
-                        {product.featuredAssetUrl ? (
-                          <Image
-                            source={{ uri: product.featuredAssetUrl }}
-                            accessibilityLabel={product.name}
-                            className="w-full h-full"
-                            resizeMode="cover"
-                          />
-                        ) : (
-                          <Icon
-                            name="picture"
-                            size={32}
-                            color={colors.text.muted}
-                          />
-                        )}
-
-                        {hasMultipleVariants ? (
-                          <View className="absolute bottom-2 left-2 bg-[#111827]/75 px-2 py-0.5 rounded-full">
-                            <Text className="text-[10px] font-semibold text-[#FFFFFF]">
-                              {product.variants.length} options
-                            </Text>
-                          </View>
-                        ) : null}
-                      </View>
-
-                      <View className="p-3 pb-2">
-                        <Text
-                          numberOfLines={1}
-                          className="text-[11px] font-medium text-[#7214B8]"
-                        >
-                          {product.sellerName}
-                        </Text>
-                        <Text
-                          numberOfLines={1}
-                          className="text-[14px] font-semibold text-[#111827] mt-0.5"
-                        >
-                          {product.name}
-                        </Text>
-                        <Text className="text-[14px] font-bold text-[#111827] mt-1">
-                          {primaryVariant
-                            ? `${formatMinor(primaryVariant.priceMinor)} ${
-                                primaryVariant.currency
-                              }`
-                            : 'Unavailable'}
-                        </Text>
-                      </View>
-                    </Pressable>
-
-                    <View className="px-3 pb-3">
-                      {hasMultipleVariants ? (
-                        <Pressable
-                          onPress={() => router.push(detailRoute)}
-                          className="h-8 rounded-xl items-center justify-center bg-[#F6EBFE] active:bg-[#D49EFC]/40"
-                        >
-                          <Text className="text-[12px] font-bold text-[#560591]">
-                            Choose Option
-                          </Text>
-                        </Pressable>
-                      ) : (
-                        <Pressable
-                          onPress={() => addCartMutation.mutate(product)}
-                          disabled={!inStock || isAdding}
-                          className={`h-8 rounded-xl items-center justify-center ${
-                            inStock
-                              ? 'bg-[#F6EBFE] active:bg-[#D49EFC]/40'
-                              : 'bg-[#F5F6F8]'
-                          }`}
-                        >
-                          {isAdding ? (
-                            <ActivityIndicator
-                              size="small"
-                              color={colors.brand[700]}
+                  return (
+                    <Card
+                      key={product.id}
+                      style={{ width: '48.5%' }}
+                      className="mb-3"
+                      bodyClassName="p-0"
+                    >
+                      <Pressable onPress={() => router.push(detailRoute)}>
+                        <View className="relative h-36 w-full items-center justify-center bg-surface-secondary">
+                          {product.featuredAssetUrl ? (
+                            <Image
+                              source={{ uri: product.featuredAssetUrl }}
+                              accessibilityLabel={product.name}
+                              className="h-full w-full"
+                              resizeMode="cover"
                             />
                           ) : (
-                            <Text
-                              className={`text-[12px] font-bold ${
-                                inStock ? 'text-[#560591]' : 'text-[#9CA3AF]'
-                              }`}
-                            >
-                              {inStock ? '+ Add to Cart' : 'Out of Stock'}
-                            </Text>
+                            <Ionicons
+                              name="image-outline"
+                              size={32}
+                              color={colors.text.muted}
+                            />
                           )}
-                        </Pressable>
-                      )}
-                    </View>
-                  </View>
-                );
-              })}
-            </Flex>
-          )}
+
+                          {hasMultipleVariants ? (
+                            <View className="absolute bottom-2 left-2 rounded-full bg-[#111827]/75 px-2 py-0.5">
+                              <Text className="text-[10px] leading-[12px] font-semibold text-text-inverse">
+                                {product.variants.length} options
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+
+                        <View className="p-3 pb-2">
+                          <Text
+                            numberOfLines={1}
+                            className="text-[11px] leading-[14px] font-medium text-brand-700"
+                          >
+                            {product.sellerName}
+                          </Text>
+                          <Text
+                            numberOfLines={1}
+                            className="mt-0.5 text-[14px] leading-[19px] font-semibold text-text-primary"
+                          >
+                            {product.name}
+                          </Text>
+                          <Text className="mt-1 text-[14px] leading-[19px] font-bold text-text-primary">
+                            {primaryVariant
+                              ? `${formatMinor(primaryVariant.priceMinor)} ${
+                                  primaryVariant.currency
+                                }`
+                              : 'Unavailable'}
+                          </Text>
+                        </View>
+                      </Pressable>
+
+                      <View className="px-3 pb-3">
+                        {hasMultipleVariants ? (
+                          <BoxButton
+                            label="Choose Option"
+                            variant="tinted"
+                            size="xs"
+                            fullWidth
+                            onPress={() => router.push(detailRoute)}
+                          />
+                        ) : (
+                          <BoxButton
+                            label={inStock ? '+ Add to Cart' : 'Out of Stock'}
+                            variant="tinted"
+                            size="xs"
+                            fullWidth
+                            loading={isAdding}
+                            disabled={!inStock}
+                            onPress={() => addCartMutation.mutate(product)}
+                          />
+                        )}
+                      </View>
+                    </Card>
+                  );
+                })}
+              </View>
+            )}
+          </View>
         </View>
       </ScrollView>
+
+      <ToastOverlay
+        visible={Boolean(toastMessage)}
+        message={toastMessage ?? ''}
+        icon="success"
+        onDismiss={() => setToastMessage(null)}
+      />
     </View>
   );
 }

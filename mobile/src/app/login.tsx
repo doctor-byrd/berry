@@ -1,29 +1,30 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Flex, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../components/auth/AuthContext';
+import { BoxButton } from '../components/ui';
 import { colors, platform_name } from '../lib/design';
 
 export default function LoginScreen() {
   const { signIn, isSigningIn, authError } = useAuth();
 
   return (
-    <SafeAreaView className="flex-1 bg-[#FFFFFF]">
+    <SafeAreaView className="flex-1 bg-surface-primary">
       <View className="flex-1 w-full max-w-[440px] self-center justify-between px-4 py-8">
         <View />
 
         <View className="items-center">
-          <View className="w-20 h-20 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-5 border border-[#D49EFC]">
-            <Text className="text-[32px] font-bold text-[#7214B8]">
+          <View className="mb-5 h-20 w-20 items-center justify-center rounded-2xl border border-brand-100 bg-brand-50">
+            <Text className="text-[32px] font-bold text-brand-700">
               {platform_name.charAt(0)}
             </Text>
           </View>
 
-          <Text className="text-[24px] font-bold text-[#111827] text-center tracking-[-0.4px]">
+          <Text className="text-center text-[22px] leading-[28px] font-bold tracking-[-0.4px] text-text-primary">
             Welcome to {platform_name}
           </Text>
-          <Text className="text-[15px] text-[#6B7280] text-center mt-2 px-4 leading-[21px]">
+          <Text className="mt-2 px-4 text-center text-[15px] leading-[21px] text-text-secondary">
             Messages, instant wallet payments, marketplace shopping, and Mini
             Apps in one place.
           </Text>
@@ -31,62 +32,51 @@ export default function LoginScreen() {
 
         <View className="gap-3">
           {authError ? (
-            <Flex
-              align="center"
-              justify="center"
-              className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-3 gap-2"
-            >
-              <Icon
-                name="exclamation-circle"
-                size={16}
+            <View className="flex-row items-center justify-center gap-2 rounded-lg border border-status-danger/30 bg-status-danger/10 px-3.5 py-3">
+              <Ionicons
+                name="alert-circle"
+                size={18}
                 color={colors.status.danger}
               />
-              <Text className="text-[13px] text-[#EF4444] font-medium flex-1 text-center">
+              <Text className="flex-1 text-center text-[13px] leading-[18px] font-medium text-status-danger">
                 {authError}
               </Text>
-            </Flex>
+            </View>
           ) : null}
 
-          <Button
-            type="primary"
-            disabled={isSigningIn}
-            loading={isSigningIn}
-            onPress={() => void signIn()}
-            style={{
-              height: 48,
-              borderRadius: 12,
-              backgroundColor: colors.brand[700],
-              borderColor: colors.brand[700],
-            }}
-          >
-            <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-              {isSigningIn
+          <BoxButton
+            label={
+              isSigningIn
                 ? 'Connecting...'
-                : `Continue with ${platform_name} ID`}
-            </Text>
-          </Button>
+                : `Continue with ${platform_name} ID`
+            }
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={isSigningIn}
+            disabled={isSigningIn}
+            onPress={() => void signIn()}
+          />
 
-          <Button
+          <BoxButton
+            label="Create an Account"
+            variant="tinted"
+            size="lg"
+            fullWidth
             disabled={isSigningIn}
             onPress={() => void signIn({ screenHint: 'signup' })}
-            style={{
-              height: 48,
-              borderRadius: 12,
-              backgroundColor: colors.brand[50],
-              borderColor: colors.brand[50],
-            }}
-          >
-            <Text className="text-[15px] font-semibold text-[#560591]">
-              Create an Account
-            </Text>
-          </Button>
+          />
 
-          <Flex align="center" justify="center" className="gap-1 mt-2">
-            <Icon name="lock" size={12} color={colors.text.muted} />
-            <Text className="text-[11px] text-[#9CA3AF] text-center">
+          <View className="mt-2 flex-row items-center justify-center gap-1.5">
+            <Ionicons
+              name="lock-closed-outline"
+              size={13}
+              color={colors.text.muted}
+            />
+            <Text className="text-center text-[11px] leading-[14px] font-medium text-text-muted">
               Secured with OIDC PKCE & encrypted device storage
             </Text>
-          </Flex>
+          </View>
         </View>
       </View>
     </SafeAreaView>

@@ -2,7 +2,8 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { BoxButton } from '../../components/ui';
 import { platform } from '../../lib/api';
 import { colors } from '../../lib/design';
 
@@ -29,34 +30,34 @@ export default function WebCallFallbackScreen() {
   return (
     <View
       style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
-      className="flex-1 bg-[#111827] items-center justify-center px-6"
+      className="flex-1 items-center justify-center bg-text-primary px-6"
     >
       <View className="w-full max-w-[384px] items-center gap-3">
-        <View className="w-16 h-16 rounded-full bg-[#7214B8]/20 items-center justify-center">
-          <Icon name="video-camera" size={30} color={colors.brand[100]} />
+        <View className="h-16 w-16 items-center justify-center rounded-full bg-brand-700/20">
+          <Ionicons
+            name="videocam-outline"
+            size={30}
+            color={colors.brand[100]}
+          />
         </View>
-        <Text className="text-[20px] font-bold text-[#FFFFFF] text-center">
+
+        <Text className="text-center text-[20px] leading-[26px] font-bold text-text-inverse">
           Mobile Device Required
         </Text>
-        <Text className="text-[13px] text-[#9CA3AF] text-center leading-[19px]">
+
+        <Text className="text-center text-[13px] leading-[19px] text-text-muted">
           Encrypted WebRTC voice and video calls run natively on iOS and
           Android devices.
         </Text>
-        <View className="w-full mt-2">
-          <Button
-            type="primary"
+
+        <View className="mt-2 w-full">
+          <BoxButton
+            label="Return to Chat"
+            variant="primary"
+            size="lg"
+            fullWidth
             onPress={() => void handleLeave()}
-            style={{
-              height: 48,
-              borderRadius: 12,
-              backgroundColor: colors.brand[700],
-              borderColor: colors.brand[700],
-            }}
-          >
-            <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-              Return to Chat
-            </Text>
-          </Button>
+          />
         </View>
       </View>
     </View>

@@ -1,28 +1,34 @@
 import React, { useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Button, Flex, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import {
   CheckoutResult,
   SdkError,
   ShippingAddressInput,
 } from '@project/platform-sdk';
 import { useAuth } from '../../components/auth/AuthContext';
+import {
+  BoxButton,
+  Card,
+  Empty,
+  Input,
+  Spinner,
+  TopNavigation,
+} from '../../components/ui';
 import { platform, queryClient } from '../../lib/api';
-import { colors, spacing } from '../../lib/design';
+import { colors } from '../../lib/design';
 
 function formatMinor(minorStr: string, decimals = 6): string {
   const clean = minorStr.replace(/[^\d]/g, '') || '0';
@@ -153,42 +159,26 @@ export default function CartScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-[#F5F6F8]"
+      className="flex-1 bg-surface-secondary"
     >
-      {/* Top 56px Header */}
-      <View
-        style={{ paddingTop: insets.top }}
-        className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
-      >
-        <Flex
-          justify="between"
-          align="center"
-          style={{ height: spacing.headerHeight }}
-          className="px-3 w-full max-w-[680px] self-center"
-        >
-          <Flex align="center" className="gap-2">
-            <Pressable
-              onPress={() =>
-                router.canGoBack()
-                  ? router.back()
-                  : router.replace('/commerce' as never)
-              }
-              accessibilityLabel="Back"
-              className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-            >
-              <Icon name="left" size={20} color={colors.text.primary} />
-            </Pressable>
-            <Text className="text-[20px] font-bold text-[#111827]">Cart</Text>
-          </Flex>
-
-          {cart && cart.totalItemCount > 0 ? (
-            <Text className="text-[13px] font-medium text-[#6B7280] pr-2">
+      <TopNavigation
+        variant="sub"
+        title="Cart"
+        bordered
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace('/commerce' as never)
+        }
+        rightSlot={
+          cart && cart.totalItemCount > 0 ? (
+            <Text className="pr-1 text-[13px] leading-[18px] font-medium text-text-secondary">
               {cart.totalItemCount}{' '}
               {cart.totalItemCount === 1 ? 'item' : 'items'}
             </Text>
-          ) : null}
-        </Flex>
-      </View>
+          ) : undefined
+        }
+      />
 
       {receipt ? (
         <ScrollView
@@ -196,94 +186,65 @@ export default function CartScreen() {
           contentContainerStyle={{ paddingBottom: 36 }}
         >
           <View className="w-full max-w-[680px] self-center p-4">
-            <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-6 items-center">
-              <View className="w-16 h-16 rounded-full bg-[#ECFDF5] items-center justify-center mb-3">
-                <Icon
-                  name="check-circle"
+            <Card bodyClassName="p-6 items-center">
+              <View className="mb-3 h-16 w-16 items-center justify-center rounded-full bg-status-success/10">
+                <Ionicons
+                  name="checkmark-circle"
                   size={40}
                   color={colors.status.success}
                 />
               </View>
 
-              <Text className="text-[20px] font-bold text-[#111827]">
+              <Text className="text-[20px] leading-[26px] font-bold text-text-primary">
                 Order Placed
               </Text>
-              <Text className="text-[28px] font-bold text-[#7214B8] mt-1.5">
+              <Text className="mt-1.5 text-[28px] leading-[34px] font-bold text-brand-700">
                 {formatMinor(receipt.grandTotalMinor, decimals)}{' '}
                 {receipt.currency}
               </Text>
-              <Text className="text-[12px] text-[#6B7280] text-center mt-1">
+              <Text className="mt-1 text-center text-[12px] leading-[16px] text-text-secondary">
                 {receipt.orders.length}{' '}
                 {receipt.orders.length === 1 ? 'order' : 'orders'} created &
                 held safely in escrow
               </Text>
 
-              <View className="w-full gap-2.5 mt-6">
-                <Button
-                  type="primary"
+              <View className="mt-6 w-full gap-2.5">
+                <BoxButton
+                  label="Track My Orders"
+                  variant="primary"
+                  size="lg"
+                  fullWidth
                   onPress={() => router.replace('/commerce/orders' as never)}
-                  style={{
-                    height: 48,
-                    borderRadius: 12,
-                    backgroundColor: colors.brand[700],
-                    borderColor: colors.brand[700],
-                  }}
-                >
-                  <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-                    Track My Orders
-                  </Text>
-                </Button>
-                <Button
+                />
+                <BoxButton
+                  label="Continue Shopping"
+                  variant="outline"
+                  size="md"
+                  fullWidth
                   onPress={() => router.replace('/commerce' as never)}
-                  style={{
-                    height: 44,
-                    borderRadius: 12,
-                    backgroundColor: colors.surface.primary,
-                    borderColor: colors.border.hairline,
-                  }}
-                >
-                  <Text className="text-[14px] font-medium text-[#111827]">
-                    Continue Shopping
-                  </Text>
-                </Button>
+                />
               </View>
-            </View>
+            </Card>
           </View>
         </ScrollView>
       ) : cartQuery.isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={colors.brand[700]} />
+          <Spinner size="lg" tone="brand" />
         </View>
       ) : !cart || cart.groups.length === 0 ? (
-        <View className="flex-1 items-center justify-center px-6 gap-2.5">
-          <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-1">
-            <Icon name="shopping-cart" size={28} color={colors.brand[700]} />
-          </View>
-          <Text className="text-[17px] font-bold text-[#111827]">
-            Your cart is empty
-          </Text>
-          <Text className="text-[13px] text-[#6B7280] text-center">
-            Browse marketplace shops and add items to check out with your
-            wallet.
-          </Text>
-          <View className="mt-2">
-            <Button
-              type="primary"
-              onPress={() => router.replace('/commerce' as never)}
-              style={{
-                height: 46,
-                borderRadius: 12,
-                paddingHorizontal: 24,
-                backgroundColor: colors.brand[700],
-                borderColor: colors.brand[700],
-              }}
-            >
-              <Text className="text-[14px] font-semibold text-[#FFFFFF]">
-                Browse Marketplace
-              </Text>
-            </Button>
-          </View>
-        </View>
+        <Empty
+          icon={
+            <Ionicons
+              name="cart-outline"
+              size={28}
+              color={colors.brand[700]}
+            />
+          }
+          title="Your cart is empty"
+          description="Browse marketplace shops and add items to check out with your wallet."
+          actionLabel="Browse Marketplace"
+          onAction={() => router.replace('/commerce' as never)}
+        />
       ) : (
         <>
           <ScrollView
@@ -294,37 +255,34 @@ export default function CartScreen() {
             <View className="w-full max-w-[680px] self-center p-4 gap-3">
               {/* Seller-Grouped Cart Cards */}
               {cart.groups.map((group) => (
-                <View
-                  key={group.sellerId}
-                  className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden"
-                >
-                  <Flex
-                    align="center"
-                    className="px-4 py-3 bg-[#F6EBFE]/50 border-b border-[#E5E7EB] gap-2"
-                  >
-                    <Icon name="shop" size={16} color={colors.brand[700]} />
-                    <Text className="text-[14px] font-bold text-[#111827]">
+                <Card key={group.sellerId} bodyClassName="p-0">
+                  <View className="flex-row items-center gap-2 border-b border-border-hairline bg-brand-50/50 px-4 py-3">
+                    <Ionicons
+                      name="storefront-outline"
+                      size={16}
+                      color={colors.brand[700]}
+                    />
+                    <Text className="text-[14px] leading-[19px] font-bold text-text-primary">
                       {group.sellerName}
                     </Text>
-                  </Flex>
+                  </View>
 
                   {group.lines.map((line) => (
-                    <Flex
+                    <View
                       key={line.lineId}
-                      align="center"
-                      className="px-4 py-3 border-b border-[#F3F4F6] gap-3"
+                      className="flex-row items-center gap-3 border-b border-border-subtle px-4 py-3"
                     >
-                      <View className="w-14 h-14 rounded-xl bg-[#F5F6F8] items-center justify-center overflow-hidden">
+                      <View className="h-14 w-14 items-center justify-center overflow-hidden rounded-lg bg-surface-secondary">
                         {line.thumbnailUrl ? (
                           <Image
                             source={{ uri: line.thumbnailUrl }}
                             accessibilityLabel={line.productName}
-                            className="w-14 h-14"
+                            className="h-14 w-14"
                             resizeMode="cover"
                           />
                         ) : (
-                          <Icon
-                            name="inbox"
+                          <Ionicons
+                            name="cube-outline"
                             size={22}
                             color={colors.text.muted}
                           />
@@ -334,22 +292,28 @@ export default function CartScreen() {
                       <View className="flex-1">
                         <Text
                           numberOfLines={1}
-                          className="text-[14px] font-semibold text-[#111827]"
+                          className="text-[14px] leading-[19px] font-semibold text-text-primary"
                         >
                           {line.productName}
                         </Text>
-                        <Text className="text-[12px] text-[#6B7280]">
+                        <Text className="text-[12px] leading-[16px] text-text-secondary">
                           {line.variantName}
                         </Text>
-                        <Text className="text-[13px] font-bold text-[#7214B8] mt-0.5">
+                        <Text className="mt-0.5 text-[13px] leading-[18px] font-bold text-brand-700">
                           {formatMinor(line.lineTotalMinor, decimals)}{' '}
                           {group.currency}
                         </Text>
                       </View>
 
                       {/* Quantity Controls */}
-                      <Flex align="center" className="gap-2">
+                      <View className="flex-row items-center gap-2">
                         <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            line.quantity === 1
+                              ? `Remove ${line.productName}`
+                              : `Decrease ${line.productName} quantity`
+                          }
                           onPress={() =>
                             updateItemMutation.mutate({
                               sellerId: group.sellerId,
@@ -358,10 +322,12 @@ export default function CartScreen() {
                             })
                           }
                           disabled={updateItemMutation.isPending}
-                          className="w-7 h-7 rounded-lg bg-[#F5F6F8] items-center justify-center"
+                          className="h-7 w-7 items-center justify-center rounded-sm bg-surface-secondary active:bg-surface-tertiary"
                         >
-                          <Icon
-                            name={line.quantity === 1 ? 'delete' : 'minus'}
+                          <Ionicons
+                            name={
+                              line.quantity === 1 ? 'trash-outline' : 'remove'
+                            }
                             size={14}
                             color={
                               line.quantity === 1
@@ -371,11 +337,13 @@ export default function CartScreen() {
                           />
                         </Pressable>
 
-                        <Text className="text-[13px] font-bold text-[#111827] w-5 text-center">
+                        <Text className="w-5 text-center text-[13px] leading-[18px] font-bold text-text-primary">
                           {line.quantity}
                         </Text>
 
                         <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Increase ${line.productName} quantity`}
                           onPress={() =>
                             updateItemMutation.mutate({
                               sellerId: group.sellerId,
@@ -384,213 +352,172 @@ export default function CartScreen() {
                             })
                           }
                           disabled={updateItemMutation.isPending}
-                          className="w-7 h-7 rounded-lg bg-[#F5F6F8] items-center justify-center"
+                          className="h-7 w-7 items-center justify-center rounded-sm bg-surface-secondary active:bg-surface-tertiary"
                         >
-                          <Icon
-                            name="plus"
+                          <Ionicons
+                            name="add"
                             size={14}
                             color={colors.text.primary}
                           />
                         </Pressable>
-                      </Flex>
-                    </Flex>
+                      </View>
+                    </View>
                   ))}
 
-                  <Flex
-                    justify="between"
-                    align="center"
-                    className="px-4 py-2.5 bg-[#FAFAFA]"
-                  >
-                    <Text className="text-[12px] text-[#6B7280]">
+                  <View className="flex-row items-center justify-between bg-surface-secondary/50 px-4 py-2.5">
+                    <Text className="text-[12px] leading-[16px] text-text-secondary">
                       Shipping: {formatMinor(group.shippingMinor, decimals)}{' '}
                       {group.currency}
                     </Text>
-                    <Text className="text-[13px] font-bold text-[#111827]">
+                    <Text className="text-[13px] leading-[18px] font-bold text-text-primary">
                       Subtotal: {formatMinor(group.totalMinor, decimals)}{' '}
                       {group.currency}
                     </Text>
-                  </Flex>
-                </View>
+                  </View>
+                </Card>
               ))}
 
               {/* Shipping Address Card */}
-              <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-                <Text className="text-[15px] font-bold text-[#111827] mb-3">
+              <Card>
+                <Text className="mb-3 text-[15px] leading-[20px] font-bold text-text-primary">
                   Shipping Address
                 </Text>
 
                 <View className="gap-2.5">
-                  <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-                    <TextInput
-                      value={fullName}
-                      onChangeText={setFullName}
-                      placeholder="Full Name"
-                      placeholderTextColor={colors.text.muted}
-                      className="text-[14px] text-[#111827] py-0"
+                  <Input
+                    value={fullName}
+                    onChangeText={setFullName}
+                    placeholder="Full Name"
+                  />
+
+                  <Input
+                    value={streetLine1}
+                    onChangeText={setStreetLine1}
+                    placeholder="Street Address"
+                  />
+
+                  <View className="flex-row items-center gap-2">
+                    <Input
+                      value={city}
+                      onChangeText={setCity}
+                      placeholder="City"
+                      containerClassName="flex-1"
+                    />
+
+                    <Input
+                      value={province}
+                      onChangeText={setProvince}
+                      placeholder="State"
+                      containerClassName="w-28"
                     />
                   </View>
 
-                  <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-                    <TextInput
-                      value={streetLine1}
-                      onChangeText={setStreetLine1}
-                      placeholder="Street Address"
-                      placeholderTextColor={colors.text.muted}
-                      className="text-[14px] text-[#111827] py-0"
+                  <View className="flex-row items-center gap-2">
+                    <Input
+                      value={postalCode}
+                      onChangeText={setPostalCode}
+                      placeholder="Postal Code"
+                      containerClassName="flex-1"
+                    />
+
+                    <Input
+                      value={countryCode}
+                      onChangeText={setCountryCode}
+                      placeholder="US"
+                      maxLength={2}
+                      autoCapitalize="characters"
+                      clearable={false}
+                      containerClassName="w-24"
                     />
                   </View>
-
-                  <Flex align="center" className="gap-2">
-                    <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center flex-1">
-                      <TextInput
-                        value={city}
-                        onChangeText={setCity}
-                        placeholder="City"
-                        placeholderTextColor={colors.text.muted}
-                        className="text-[14px] text-[#111827] py-0"
-                      />
-                    </View>
-
-                    <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center w-28">
-                      <TextInput
-                        value={province}
-                        onChangeText={setProvince}
-                        placeholder="State"
-                        placeholderTextColor={colors.text.muted}
-                        className="text-[14px] text-[#111827] py-0"
-                      />
-                    </View>
-                  </Flex>
-
-                  <Flex align="center" className="gap-2">
-                    <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center flex-1">
-                      <TextInput
-                        value={postalCode}
-                        onChangeText={setPostalCode}
-                        placeholder="Postal Code"
-                        placeholderTextColor={colors.text.muted}
-                        className="text-[14px] text-[#111827] py-0"
-                      />
-                    </View>
-
-                    <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center w-24">
-                      <TextInput
-                        value={countryCode}
-                        onChangeText={setCountryCode}
-                        placeholder="US"
-                        maxLength={2}
-                        autoCapitalize="characters"
-                        placeholderTextColor={colors.text.muted}
-                        className="text-[14px] text-[#111827] py-0"
-                      />
-                    </View>
-                  </Flex>
                 </View>
-              </View>
+              </Card>
 
               {/* Wallet Payment & Escrow Summary */}
-              <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-                <Flex justify="between" align="center" className="mb-2">
-                  <Text className="text-[13px] text-[#6B7280]">
+              <Card>
+                <View className="mb-2 flex-row items-center justify-between">
+                  <Text className="text-[13px] leading-[18px] text-text-secondary">
                     Wallet Available
                   </Text>
-                  <Text className="text-[13px] font-bold text-[#111827]">
+                  <Text className="text-[13px] leading-[18px] font-bold text-text-primary">
                     {primaryBalance
                       ? `${formatMinor(primaryBalance.available, decimals)} ${
                           primaryBalance.currency
                         }`
                       : '$0.00'}
                   </Text>
-                </Flex>
+                </View>
 
-                <Flex
-                  align="center"
-                  className="gap-1.5 bg-[#F6EBFE] px-3 py-2 rounded-xl"
-                >
-                  <Icon
-                    name="safety-certificate"
+                <View className="flex-row items-center gap-2 rounded-lg bg-brand-50 px-3 py-2.5">
+                  <Ionicons
+                    name="shield-checkmark-outline"
                     size={16}
                     color={colors.brand[700]}
                   />
-                  <Text className="text-[12px] font-medium text-[#560591] flex-1">
+                  <Text className="flex-1 text-[12px] leading-[16px] font-medium text-brand-900">
                     Protected by Escrow — funds are held securely until your
                     order is fulfilled.
                   </Text>
-                </Flex>
-              </View>
+                </View>
+              </Card>
 
               {hasInsufficientFunds ? (
-                <Flex
-                  align="center"
-                  className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-3 gap-2"
-                >
-                  <Icon
-                    name="exclamation-circle"
+                <View className="flex-row items-center gap-2 rounded-lg border border-status-danger/30 bg-status-danger/10 px-3.5 py-3">
+                  <Ionicons
+                    name="alert-circle"
                     size={16}
                     color={colors.status.danger}
                   />
-                  <Text className="text-[12px] text-[#EF4444] font-medium flex-1">
+                  <Text className="flex-1 text-[12px] leading-[16px] font-medium text-status-danger">
                     Insufficient wallet balance. Deposit funds to complete
                     checkout.
                   </Text>
-                </Flex>
+                </View>
               ) : null}
 
               {checkoutError ? (
-                <Flex
-                  align="center"
-                  className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-3 gap-2"
-                >
-                  <Icon
-                    name="exclamation-circle"
+                <View className="flex-row items-center gap-2 rounded-lg border border-status-danger/30 bg-status-danger/10 px-3.5 py-3">
+                  <Ionicons
+                    name="alert-circle"
                     size={16}
                     color={colors.status.danger}
                   />
-                  <Text className="text-[12px] text-[#EF4444] font-medium flex-1">
+                  <Text className="flex-1 text-[12px] leading-[16px] font-medium text-status-danger">
                     {checkoutError}
                   </Text>
-                </Flex>
+                </View>
               ) : null}
             </View>
           </ScrollView>
 
           {/* Sticky Bottom Checkout Bar */}
           <View
-            style={{ paddingBottom: Math.max(insets.bottom, 10) }}
-            className="bg-[#FFFFFF] border-t border-[#E5E7EB] px-4 pt-3"
+            style={{ paddingBottom: Math.max(insets.bottom, 12) }}
+            className="border-t border-border-hairline bg-surface-primary px-4 pt-3"
           >
-            <Flex
-              justify="between"
-              align="center"
-              className="gap-3 w-full max-w-[680px] self-center"
-            >
+            <View className="w-full max-w-[680px] self-center flex-row items-center justify-between gap-3">
               <View>
-                <Text className="text-[11px] text-[#6B7280]">Grand Total</Text>
-                <Text className="text-[20px] font-bold text-[#111827]">
+                <Text className="text-[11px] leading-[14px] text-text-secondary">
+                  Grand Total
+                </Text>
+                <Text className="text-[20px] leading-[26px] font-bold text-text-primary">
                   {formatMinor(cart.grandTotalMinor, decimals)} {cart.currency}
                 </Text>
               </View>
 
-              <Button
-                type="primary"
-                disabled={checkoutMutation.isPending || hasInsufficientFunds}
-                loading={checkoutMutation.isPending}
-                onPress={() => checkoutMutation.mutate()}
-                style={{
-                  height: 48,
-                  borderRadius: 12,
-                  paddingHorizontal: 24,
-                  backgroundColor: colors.brand[700],
-                  borderColor: colors.brand[700],
-                }}
-              >
-                <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-                  {checkoutMutation.isPending
+              <BoxButton
+                label={
+                  checkoutMutation.isPending
                     ? 'Placing Order...'
-                    : 'Pay & Place Order'}
-                </Text>
-              </Button>
-            </Flex>
+                    : 'Pay & Place Order'
+                }
+                variant="primary"
+                size="lg"
+                loading={checkoutMutation.isPending}
+                disabled={hasInsufficientFunds}
+                onPress={() => checkoutMutation.mutate()}
+              />
+            </View>
           </View>
         </>
       )}

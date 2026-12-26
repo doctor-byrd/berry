@@ -1,22 +1,26 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RefreshControl, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { FlashList } from '@shopify/flash-list';
-import { Flex, Icon, Modal } from '@ant-design/react-native';
+import GorhomBottomSheet from '@gorhom/bottom-sheet';
+import { Ionicons } from '@expo/vector-icons';
 import { Room, SocialProfile } from '@project/platform-sdk';
-import { TopHeader } from '../../components/navigation/TopHeader';
 import { ChatListRow } from '../../components/chat/ChatListRow';
 import { useAuth } from '../../components/auth/AuthContext';
+import {
+  BottomSheet,
+  Chip,
+  ChipGroup,
+  Empty,
+  IconButton,
+  ListHeader,
+  ListRow,
+  Profile,
+  SearchBar,
+  Spinner,
+  TopNavigation,
+} from '../../components/ui';
 import {
   NormalizedChatMessage,
   resolveRoomDisplay,
@@ -25,23 +29,38 @@ import {
 import { platform } from '../../lib/api';
 import { colors } from '../../lib/design';
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
+type ChatFolderFilter = 'all' | 'unread' | 'dm' | 'group';
+
+const CHAT_FOLDERS: Array<{ id: ChatFolderFilter; label: string }> = [
+  { id: 'all', label: 'All' },
+  { id: 'unread', label: 'Unread' },
+  { id: 'dm', label: 'Direct' },
+  { id: 'group', label: 'Groups' },
+];
 
 export default function ChatsScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const currentUserId = user?.id ?? '';
 
+  const newChatSheetRef = useRef<GorhomBottomSheet>(null);
   const [searchText, setSearchText] = useState('');
+  const [activeFolder, setActiveFolder] = useState<ChatFolderFilter>('all');
   const [isNewChatOpen, setIsNewChatOpen] = useState(false);
   const [userSearchQuery, setUserSearchQuery] = useState('');
   const [livePreviews, setLivePreviews] = useState<Record<string, string>>({});
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
+
+  const openNewChatSheet = useCallback(() => {
+    setIsNewChatOpen(true);
+    newChatSheetRef.current?.snapToIndex(0);
+  }, []);
+
+  const closeNewChatSheet = useCallback(() => {
+    newChatSheetRef.current?.close();
+    setIsNewChatOpen(false);
+    setUserSearchQuery('');
+  }, []);
 
   const roomsQuery = useQuery({
     queryKey: ['comm', 'rooms'],
@@ -104,27 +123,44 @@ export default function ChatsScreen() {
     mutationFn: (peerUserId: string) =>
       platform.comm.createOrGetDm({ peerUserId }),
     onSuccess: (room: Room) => {
-      setIsNewChatOpen(false);
-      setUserSearchQuery('');
+      closeNewChatSheet();
       void roomsQuery.refetch();
       router.push(`/chats/${room.id}` as never);
     },
   });
 
+  const totalUnreadRooms = useMemo(() => {
+    const items = roomsQuery.data?.items ?? [];
+    return items.filter((r) => (unreadCounts[r.roomJid] ?? 0) > 0).length;
+  }, [roomsQuery.data, unreadCounts]);
+
   const filteredRooms = useMemo(() => {
     const items = roomsQuery.data?.items ?? [];
     const q = searchText.trim().toLowerCase();
-    if (!q) return items;
 
     return items.filter((room) => {
       const display = resolveRoomDisplay(room, currentUserId);
+      const roomUnread = unreadCounts[room.roomJid] ?? 0;
+
+      if (activeFolder === 'unread' && roomUnread <= 0) return false;
+      if (activeFolder === 'dm' && !display.isDirect) return false;
+      if (activeFolder === 'group' && display.isDirect) return false;
+
+      if (!q) return true;
       const preview = livePreviews[room.roomJid] ?? '';
       return (
         display.title.toLowerCase().includes(q) ||
         preview.toLowerCase().includes(q)
       );
     });
-  }, [roomsQuery.data, searchText, currentUserId, livePreviews]);
+  }, [
+    roomsQuery.data,
+    searchText,
+    activeFolder,
+    currentUserId,
+    livePreviews,
+    unreadCounts,
+  ]);
 
   const handleOpenRoom = useCallback(
     (room: Room) => {
@@ -144,55 +180,119 @@ export default function ChatsScreen() {
       (p) => p.userId !== currentUserId,
     ) ?? [];
 
+  const folderHeaderTitle =
+    activeFolder === 'all'
+      ? 'All Conversations'
+      : activeFolder === 'unread'
+        ? 'Unread Messages'
+        : activeFolder === 'dm'
+          ? 'Direct Messages'
+          : 'Group Chats';
   return (
-    <View className="flex-1 bg-[#FFFFFF]">
-      <TopHeader
+    <View className="flex-1 bg-surface-primary">
+      <TopNavigation
+        variant="root"
         title="Chats"
-        searchValue={searchText}
-        searchPlaceholder="Search chats and messages..."
-        onSearchChange={setSearchText}
-        actions={[
-          {
-            icon: 'form',
-            accessibilityLabel: 'New Chat',
-            onPress: () => setIsNewChatOpen(true),
-          },
-        ]}
+        rightSlot={
+          <IconButton
+            accessibilityLabel="New Chat"
+            onPress={openNewChatSheet}
+            icon={
+              <Ionicons
+                name="create-outline"
+                size={23}
+                color={colors.text.primary}
+              />
+            }
+          />
+        }
       />
+
+      {/* Search Bar + LINE-Style Folder Filter Chips */}
+      <View className="bg-surface-primary border-b border-border-hairline pb-2.5">
+        <View className="px-4 pb-2.5">
+          <SearchBar
+            value={searchText}
+            onChangeText={setSearchText}
+            placeholder="Search chats and messages..."
+            shape="pill"
+          />
+        </View>
+
+        <ChipGroup layout="scroll">
+          {CHAT_FOLDERS.map((folder) => {
+            const label =
+              folder.id === 'unread' && totalUnreadRooms > 0
+                ? `${folder.label} (${totalUnreadRooms})`
+                : folder.label;
+
+            return (
+              <Chip
+                key={folder.id}
+                label={label}
+                selected={activeFolder === folder.id}
+                onPress={() => setActiveFolder(folder.id)}
+              />
+            );
+          })}
+        </ChipGroup>
+      </View>
 
       <View className="flex-1 w-full max-w-[680px] self-center">
         {roomsQuery.isLoading ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color={colors.brand[700]} />
+            <Spinner size="lg" tone="brand" />
           </View>
         ) : filteredRooms.length === 0 ? (
-          <View className="flex-1 items-center justify-center px-6 gap-2">
-            <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-1">
-              <Icon name="message" size={28} color={colors.brand[700]} />
-            </View>
-            <Text className="text-[17px] font-bold text-[#111827] text-center">
-              {searchText.trim() ? 'No matching chats' : 'No conversations yet'}
-            </Text>
-            <Text className="text-[13px] text-[#6B7280] text-center">
-              {searchText.trim()
+          <Empty
+            icon={
+              <Ionicons
+                name="chatbubble-ellipses-outline"
+                size={28}
+                color={colors.brand[700]}
+              />
+            }
+            title={
+              searchText.trim()
+                ? 'No matching chats'
+                : activeFolder !== 'all'
+                  ? `No ${folderHeaderTitle.toLowerCase()}`
+                  : 'No conversations yet'
+            }
+            description={
+              searchText.trim()
                 ? 'Try searching for a different contact or room name.'
-                : 'Tap the compose icon in the top right to message a friend.'}
-            </Text>
-            {!searchText.trim() ? (
-              <Pressable
-                onPress={() => setIsNewChatOpen(true)}
-                className="mt-3 bg-[#7214B8] active:bg-[#560591] px-5 py-2.5 rounded-full"
-              >
-                <Text className="text-[14px] font-semibold text-[#FFFFFF]">
-                  Start a Chat
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
+                : activeFolder !== 'all'
+                  ? 'Switch back to All to see your active conversations.'
+                  : 'Tap the compose icon in the top right to message a friend.'
+            }
+            actionLabel={
+              activeFolder !== 'all'
+                ? 'Show All Chats'
+                : !searchText.trim()
+                  ? 'Start a Chat'
+                  : undefined
+            }
+            actionVariant={activeFolder !== 'all' ? 'tinted' : 'primary'}
+            onAction={
+              activeFolder !== 'all'
+                ? () => setActiveFolder('all')
+                : !searchText.trim()
+                  ? openNewChatSheet
+                  : undefined
+            }
+          />
         ) : (
           <FlashList
             data={filteredRooms}
             keyExtractor={(item) => item.id}
+            ListHeaderComponent={
+              <ListHeader
+                title={folderHeaderTitle}
+                count={filteredRooms.length}
+                variant="section"
+              />
+            }
             refreshControl={
               <RefreshControl
                 refreshing={roomsQuery.isRefetching}
@@ -212,133 +312,80 @@ export default function ChatsScreen() {
           />
         )}
       </View>
-      {/* New Chat User Search Bottom Sheet Modal */}
-      <Modal
-        popup
-        visible={isNewChatOpen}
-        animationType="slide-up"
-        maskClosable
-        onClose={() => {
-          setIsNewChatOpen(false);
-          setUserSearchQuery('');
-        }}
-        styles={{
-          popupSlideUp: {
-            backgroundColor: colors.surface.primary,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-          },
+
+      {/* New Chat User Search Bottom Sheet */}
+      <BottomSheet
+        ref={newChatSheetRef}
+        mode="modal"
+        snapPoints={['65%', '90%']}
+        initialIndex={-1}
+        enableDynamicSizing={false}
+        title="New Message"
+        onClose={closeNewChatSheet}
+        onChange={(idx) => {
+          if (idx === -1) {
+            setIsNewChatOpen(false);
+            setUserSearchQuery('');
+          }
         }}
       >
-        <View className="bg-[#FFFFFF] px-4 pb-6 pt-3 rounded-t-3xl max-h-[80%]">
-          {/* Drag Handle */}
-          <View className="items-center mb-1">
-            <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
+        <View className="pb-3">
+          <SearchBar
+            value={userSearchQuery}
+            onChangeText={setUserSearchQuery}
+            placeholder="Search by name or @handle..."
+            shape="pill"
+            showCancelOnFocus={false}
+            autoFocus={isNewChatOpen}
+          />
+        </View>
+
+        {userSearchQuery.trim().length < 2 ? (
+          <View className="py-12 items-center">
+            <Text className="text-[13px] leading-[18px] text-text-secondary">
+              Type at least 2 characters to find people
+            </Text>
           </View>
-
-          <View className="w-full mt-2 mb-3 gap-2.5">
-            <Flex justify="between" align="center">
-              <Text className="text-[18px] font-bold text-[#111827]">
-                New Message
-              </Text>
-              <Pressable
-                onPress={() => {
-                  setIsNewChatOpen(false);
-                  setUserSearchQuery('');
-                }}
-                accessibilityLabel="Close new message sheet"
-                className="w-8 h-8 rounded-full bg-[#F5F6F8] items-center justify-center"
-              >
-                <Icon name="close" size={16} color={colors.text.primary} />
-              </Pressable>
-            </Flex>
-
-            <Flex
-              align="center"
-              className="bg-[#F5F6F8] rounded-full h-10 px-3.5"
-            >
-              <Icon
-                name="search"
-                size={16}
-                color={colors.text.muted}
-                style={{ marginRight: 8 }}
-              />
-              <TextInput
-                value={userSearchQuery}
-                onChangeText={setUserSearchQuery}
-                placeholder="Search by name or @handle..."
-                placeholderTextColor={colors.text.muted}
-                autoFocus
-                className="flex-1 text-[14px] text-[#111827] py-0"
-              />
-            </Flex>
+        ) : userSearchQueryResult.isLoading ? (
+          <View className="py-12 items-center">
+            <Spinner size="md" tone="brand" />
           </View>
-
-          <ScrollView className="w-full min-h-[220px] max-h-[340px]">
-            {userSearchQuery.trim().length < 2 ? (
-              <View className="py-10 items-center">
-                <Text className="text-[13px] text-[#6B7280]">
-                  Type at least 2 characters to find people
-                </Text>
-              </View>
-            ) : userSearchQueryResult.isLoading ? (
-              <View className="py-10 items-center">
-                <ActivityIndicator color={colors.brand[700]} />
-              </View>
-            ) : candidateUsers.length === 0 ? (
-              <View className="py-10 items-center">
-                <Text className="text-[13px] text-[#6B7280]">
-                  No users found matching "{userSearchQuery.trim()}"
-                </Text>
-              </View>
-            ) : (
-              candidateUsers.map((person) => (
-                <Pressable
-                  key={person.userId}
-                  onPress={() => createDmMutation.mutate(person.userId)}
-                  disabled={createDmMutation.isPending}
-                  className="py-3 flex-row items-center justify-between border-b border-[#F3F4F6] active:bg-[#F5F6F8]"
-                >
-                  <Flex align="center" className="gap-3 flex-1">
-                    <View className="w-11 h-11 rounded-full bg-[#F6EBFE] items-center justify-center overflow-hidden">
-                      {person.avatarUrl ? (
-                        <Image
-                          source={{ uri: person.avatarUrl }}
-                          accessibilityLabel={person.displayName}
-                          className="w-full h-full"
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <Text className="text-[15px] font-bold text-[#7214B8]">
-                          {getInitials(person.displayName)}
-                        </Text>
-                      )}
-                    </View>
-
-                    <View className="flex-1">
-                      <Text
-                        numberOfLines={1}
-                        className="text-[15px] font-semibold text-[#111827]"
-                      >
-                        {person.displayName}
-                      </Text>
-                      <Text className="text-[12px] text-[#6B7280]">
-                        @{person.handle}
-                      </Text>
-                    </View>
-                  </Flex>
-
-                  <Icon
-                    name="message"
+        ) : candidateUsers.length === 0 ? (
+          <View className="py-12 items-center">
+            <Text className="text-[13px] leading-[18px] text-text-secondary">
+              No users found matching "{userSearchQuery.trim()}"
+            </Text>
+          </View>
+        ) : (
+          <View className="-mx-4">
+            {candidateUsers.map((person, idx) => (
+              <ListRow
+                key={person.userId}
+                variant="compact"
+                title={person.displayName}
+                subtitle={`@${person.handle}`}
+                disabled={createDmMutation.isPending}
+                onPress={() => createDmMutation.mutate(person.userId)}
+                showDivider={idx < candidateUsers.length - 1}
+                leading={
+                  <Profile
+                    name={person.displayName}
+                    uri={person.avatarUrl}
+                    size="md"
+                  />
+                }
+                trailing={
+                  <Ionicons
+                    name="chatbubble-outline"
                     size={20}
                     color={colors.brand[700]}
                   />
-                </Pressable>
-              ))
-            )}
-          </ScrollView>
-        </View>
-      </Modal>
+                }
+              />
+            ))}
+          </View>
+        )}
+      </BottomSheet>
     </View>
   );
 }

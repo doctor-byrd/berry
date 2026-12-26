@@ -1,42 +1,47 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { Flex, Icon } from '@ant-design/react-native';
-import type { IconNames } from '@ant-design/react-native/lib/icon';
+import { Ionicons } from '@expo/vector-icons';
 import { ReceiptCardPayload } from '@project/platform-sdk';
-import { colors } from '../../lib/design';
+import { colors, elevation } from '../../lib/design';
 
 const CARD_META: Record<
   ReceiptCardPayload['cardType'],
   {
     badge: string;
-    icon: IconNames;
+    icon: keyof typeof Ionicons.glyphMap;
     accentColor: string;
-    badgeBg: string;
+    headerBgClass: string;
   }
 > = {
   payment_receipt: {
     badge: 'Payment Receipt',
-    icon: 'check-circle',
+    icon: 'checkmark-circle',
     accentColor: colors.status.success,
-    badgeBg: '#ECFDF5',
+    headerBgClass: 'bg-status-success/10',
   },
   order_placed: {
     badge: 'Order Placed',
-    icon: 'shopping',
+    icon: 'bag-handle',
     accentColor: colors.brand[700],
-    badgeBg: '#F6EBFE',
+    headerBgClass: 'bg-brand-50',
   },
   order_shipped: {
     badge: 'Order Shipped',
-    icon: 'inbox',
+    icon: 'cube',
     accentColor: colors.brand[700],
-    badgeBg: '#F6EBFE',
+    headerBgClass: 'bg-brand-50',
   },
   dispute_opened: {
     badge: 'Return / Dispute',
-    icon: 'exclamation-circle',
+    icon: 'alert-circle',
     accentColor: colors.status.warning,
-    badgeBg: '#FFFBEB',
+    headerBgClass: 'bg-status-warning/10',
+  },
+  miniapp_card: {
+    badge: 'App Update',
+    icon: 'apps',
+    accentColor: colors.brand[700],
+    headerBgClass: 'bg-brand-50',
   },
 };
 
@@ -61,68 +66,68 @@ export function ReceiptBubbleCard({
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${meta.badge}: ${card.title}`}
       onPress={() => onPressDeepLink(card.deepLink)}
-      className="w-[248px] bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] overflow-hidden active:opacity-85"
+      style={elevation.raised}
+      className="w-[248px] overflow-hidden rounded-lg border border-border-hairline bg-surface-primary active:bg-surface-secondary"
     >
       {/* Top Status Header */}
-      <Flex
-        justify="between"
-        align="center"
-        style={{ backgroundColor: meta.badgeBg }}
-        className="px-3.5 py-2"
+      <View
+        className={`flex-row items-center justify-between px-3.5 py-2 ${meta.headerBgClass}`}
       >
-        <Flex align="center" className="gap-1.5">
-          <Icon name={meta.icon} size={15} color={meta.accentColor} />
+        <View className="flex-row items-center gap-1.5">
+          <Ionicons name={meta.icon} size={15} color={meta.accentColor} />
           <Text
             style={{ color: meta.accentColor }}
-            className="text-[11px] font-bold"
+            className="text-[11px] leading-[14px] font-bold"
           >
             {meta.badge}
           </Text>
-        </Flex>
-        <Text className="text-[10px] font-medium text-[#6B7280]">
+        </View>
+        <Text className="text-[10px] leading-[14px] font-medium text-text-secondary">
           #{card.referenceId.slice(0, 8)}
         </Text>
-      </Flex>
+      </View>
 
       {/* Body */}
       <View className="p-3.5">
-        <Text className="text-[14px] font-semibold text-[#111827]">
+        <Text className="text-[14px] leading-[19px] font-semibold text-text-primary">
           {card.title}
         </Text>
 
         {card.subtitle ? (
           <Text
             numberOfLines={2}
-            className="text-[12px] text-[#6B7280] mt-0.5"
+            className="mt-0.5 text-[12px] leading-[16px] text-text-secondary"
           >
             {card.subtitle}
           </Text>
         ) : null}
 
         {card.amountMinor ? (
-          <Flex align="baseline" className="gap-1 mt-2">
-            <Text className="text-[18px] font-bold text-[#111827]">
+          <View className="mt-2 flex-row items-baseline gap-1">
+            <Text className="text-[18px] leading-[24px] font-bold text-text-primary">
               {formatMinorAmount(card.amountMinor)}
             </Text>
             {card.currency ? (
-              <Text className="text-[12px] font-semibold text-[#7214B8]">
+              <Text className="text-[12px] leading-[16px] font-semibold text-brand-700">
                 {card.currency}
               </Text>
             ) : null}
-          </Flex>
+          </View>
         ) : null}
 
-        <Flex
-          justify="between"
-          align="center"
-          className="border-t border-[#F3F4F6] mt-2.5 pt-2"
-        >
-          <Text className="text-[12px] font-semibold text-[#7214B8]">
+        <View className="mt-2.5 flex-row items-center justify-between border-t border-border-subtle pt-2">
+          <Text className="text-[12px] leading-[16px] font-semibold text-brand-700">
             View Details
           </Text>
-          <Icon name="right" size={14} color={colors.brand[700]} />
-        </Flex>
+          <Ionicons
+            name="chevron-forward"
+            size={14}
+            color={colors.brand[700]}
+          />
+        </View>
       </View>
     </Pressable>
   );
