@@ -19,18 +19,20 @@ import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import {
-  decodeDataPacket,
-  encodeDataPacket,
   EventEnvelope,
-  HookRequestSchema,
-  HookResponseSchema,
-  HostCallRequestSchema,
-  HostCallResponseSchema,
   MiniApp,
   MiniAppStatus,
   MiniAppVersion,
   MiniAppVersionStatus,
 } from '@project/shared-types';
+import {
+  decodeDataPacket,
+  encodeDataPacket,
+  HookRequestSchema,
+  HookResponseSchema,
+  HostCallRequestSchema,
+  HostCallResponseSchema,
+} from '@project/domain-communications';
 import {
   MiniAppScope,
   ServerHooksManifest,

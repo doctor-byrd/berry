@@ -9,12 +9,10 @@ import {
   DataRoomQuery,
   DataRoomSession,
   Room,
-} from '@project/domain-communications';
-import { Paged } from '@project/sdk-core';
-import {
   decodeDataPacket,
   encodeDataPacket,
-} from '@project/shared-types';
+} from '@project/domain-communications';
+import { Paged } from '@project/sdk-core';
 import { MiniAppHostCallbacks } from './bridge-handler';
 import { serializeBridgeEventScript } from './bridge-script';
 import { API_BASE_URL } from './api';

@@ -214,6 +214,7 @@ export interface PlatformClient {
 - **`DataRoomQuery`:** `PageOpts & { ownerAppId?: string; mode?: DataRoomMode }`
 - **`DataRoomSession`:** `{ room: Room; serverUrl: string; token: string; participantIdentity: string; role: DataRoomRole }`
 - **`DataPacketEnvelope`:** `{ topic: string; schemaId?: string; senderId: string; isAuthoritative: boolean; sequence: string; payloadBase64: string }` *(wire-encoded as `app.comm.v1.DataPacket` Protobuf `Uint8Array` over LiveKit SCTP)*
+- **Protobuf Schemas & Wire Codecs (`@project/domain-communications`):** `DataPacketSchema` (`app.comm.v1.DataPacket`), `HookRequestSchema`, `HookResponseSchema`, `HostCallRequestSchema`, `HostCallResponseSchema` (`app.miniapp.v1.*`), `DataPacketInit`, `DataPacketMessage`, `encodeDataPacket(input: DataPacketInit): Uint8Array`, and `decodeDataPacket(bytes: Uint8Array): DataPacketMessage` — exported directly from `@project/domain-communications` (`src/proto/proto-schema.ts`) so client bundles never import server-only `@project/shared-types`.
 
 ---
 
