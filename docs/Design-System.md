@@ -39,6 +39,46 @@ Used for primary actions, active navigation states, sent chat bubbles, active fi
 | `status-danger` | `#EF4444` | `bg-status-danger` / `text-status-danger` | Unread count pills, destructive actions, error states |
 | `status-warning` | `#F59E0B` | `bg-status-warning` / `text-status-warning` | Pending states, service alerts |
 
+### Spacing Scale (`4px` Base Grid)
+Built on a `4px` base unit (`1` = `4px`) to keep screen margins, component padding, and touch targets consistent across iOS and Android.
+
+| Token | Value | NativeWind Utility | Usage |
+| :--- | :--- | :--- | :--- |
+| `space-0.5` | `2px` | `gap-0.5` / `p-0.5` | **Image Grid** inner gutters, avatar status dot border |
+| `space-1` | `4px` | `gap-1` / `p-1` | Tight icon-to-label gaps, badge padding |
+| `space-2` | `8px` | `gap-2` / `p-2` | **Chips** horizontal/vertical spacing, compact inline gaps |
+| `space-3` | `12px` | `gap-3` / `p-3` | **Card** spacing, **Radio Button** vertical gaps, inner button padding |
+| `space-4` | `16px` | `gap-4` / `p-4` / `px-4` | **Standard screen horizontal margin**, **FAB** edge offset, **List** row padding |
+| `space-6` | `24px` | `gap-6` / `p-6` | **Empty** state horizontal padding, section breaks |
+| `space-8` | `32px` | `gap-8` / `p-8` | **Popup** minimum horizontal screen margin, large modal spacing |
+| `touch-min` | `44px` | `min-h-[44px] min-w-[44px]` | Minimum accessible tap target for **Text Buttons** and **Icon Buttons** |
+
+### Typography Scale
+Uses system-native font rendering (`SF Pro` on iOS, `Roboto` on Android) with fixed mobile size and line-height pairings.
+
+| Token | Size / Line Height | Weight | NativeWind Utility | Usage |
+| :--- | :--- | :--- | :--- | :--- |
+| `type-heading` | `22px` / `28px` | `700` (Bold) | `text-heading` | Root tab screen titles (*"Chats"*, *"Mini Apps"*), **Empty** headlines |
+| `type-title` | `17px` / `22px` | `600` (Semibold) | `text-title` | Sub-screen **Top Navigation** titles, **Popup** & **Bottom Sheet** headers |
+| `type-subtitle` | `15px` / `20px` | `600` (Semibold) | `text-subtitle` | **List** row primary titles, sender names, **Card** headers, **Box Button** labels |
+| `type-body` | `15px` / `21px` | `400` (Regular) | `text-body` | Incoming & outgoing chat message text, form **Inputs**, modal body copy |
+| `type-preview` | `13px` / `18px` | `400` (Regular) | `text-preview` | Chat list message previews, **List** subtitles, **Chips**, **Tabs** |
+| `type-caption` | `12px` / `16px` | `500` (Medium) | `text-caption` | Timestamps, helper/error labels, **Bottom Navigation** labels |
+| `type-micro` | `10px` / `12px` | `700` (Bold) | `text-micro` | Unread count pills (`status-danger`), **Pagination** counters (`2 / 12`) |
+
+### Border Radius Scale
+Standardized corner radii mapped directly to component surfaces.
+
+| Token | Value | NativeWind Utility | Usage |
+| :--- | :--- | :--- | :--- |
+| `radius-xs` | `4px` | `rounded-xs` | **Checkbox** indicators, subtle inline tags |
+| `radius-sm` | `8px` | `rounded-sm` | **Tooltips**, compact badges, small thumbnails |
+| `radius-input` | `10px` | `rounded-input` | **Inputs**, **Search Bars**, **Snackbars**, **Box Buttons** |
+| `radius-card` | `12px` | `rounded-card` | **Cards**, **Image Grids**, **Video Player** viewports, **Toast Overlays** |
+| `radius-sheet` | `14px` | `rounded-t-sheet` | **Bottom Sheet** top corners *(strict, non-modifiable)* |
+| `radius-popup` | `16px` | `rounded-popup` | **Popup** modal containers |
+| `radius-full` | `9999px` | `rounded-full` | **Capsule Buttons**, **FABs**, **Chips**, **Profiles**, **Switches** |
+
 ---
 
 ## 2. Component Directory
