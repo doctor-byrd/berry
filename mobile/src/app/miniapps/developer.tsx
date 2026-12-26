@@ -1,25 +1,29 @@
-import React, { useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Flex, Icon, Modal } from '@ant-design/react-native';
+import GorhomBottomSheet from '@gorhom/bottom-sheet';
+import { Ionicons } from '@expo/vector-icons';
 import {
   MiniAppScope,
   MiniAppSummary,
   MiniAppVersionDto,
 } from '@project/miniapp-sdk';
 import { SdkError } from '@project/platform-sdk';
+import {
+  BottomSheet,
+  BoxButton,
+  Card,
+  Chip,
+  ChipGroup,
+  Empty,
+  Input,
+  Spinner,
+  ToastOverlay,
+  TopNavigation,
+} from '../../components/ui';
 import { platform, queryClient } from '../../lib/api';
-import { colors, spacing } from '../../lib/design';
+import { colors } from '../../lib/design';
 
 const ALL_SCOPES: MiniAppScope[] = [
   'profile:read',
@@ -41,10 +45,12 @@ function slugifyName(name: string): string {
 
 export default function MiniAppDeveloperScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const registerSheetRef = useRef<GorhomBottomSheet>(null);
+  const versionsSheetRef = useRef<GorhomBottomSheet>(null);
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Register Mini App sheet state
-  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [appName, setAppName] = useState('');
   const [appSlug, setAppSlug] = useState('');
   const [slugEdited, setSlugEdited] = useState(false);
@@ -60,6 +66,28 @@ export default function MiniAppDeveloperScreen() {
   const [versionSemver, setVersionSemver] = useState('1.0.0');
   const [bundleAssetId, setBundleAssetId] = useState('');
   const [releaseNotes, setReleaseNotes] = useState('');
+
+  const openRegisterSheet = useCallback(() => {
+    setFormError(null);
+    registerSheetRef.current?.snapToIndex(0);
+  }, []);
+
+  const closeRegisterSheet = useCallback(() => {
+    registerSheetRef.current?.close();
+    setFormError(null);
+  }, []);
+
+  const openVersionsSheet = useCallback((app: MiniAppSummary) => {
+    setFormError(null);
+    setSelectedApp(app);
+    versionsSheetRef.current?.snapToIndex(0);
+  }, []);
+
+  const closeVersionsSheet = useCallback(() => {
+    versionsSheetRef.current?.close();
+    setSelectedApp(null);
+    setFormError(null);
+  }, []);
 
   const myAppsQuery = useQuery({
     queryKey: ['miniapps', 'developer', 'mine'],
@@ -94,12 +122,12 @@ export default function MiniAppDeveloperScreen() {
       });
     },
     onSuccess: () => {
-      setIsRegisterOpen(false);
+      closeRegisterSheet();
       setAppName('');
       setAppSlug('');
       setSlugEdited(false);
       setAppTagline('');
-      setFormError(null);
+      setToastMessage('Mini App registered');
       void queryClient.invalidateQueries({
         queryKey: ['miniapps', 'developer', 'mine'],
       });
@@ -135,6 +163,7 @@ export default function MiniAppDeveloperScreen() {
       setBundleAssetId('');
       setReleaseNotes('');
       setFormError(null);
+      setToastMessage('Version submitted for signing');
       void queryClient.invalidateQueries({
         queryKey: ['miniapps', 'developer', 'versions', selectedApp?.id],
       });
@@ -167,51 +196,30 @@ export default function MiniAppDeveloperScreen() {
 
   const myApps: MiniAppSummary[] = myAppsQuery.data ?? [];
   const versions: MiniAppVersionDto[] = versionsQuery.data ?? [];
-
   return (
-    <View className="flex-1 bg-[#F5F6F8]">
-      {/* Top 56px Header */}
-      <View
-        style={{ paddingTop: insets.top }}
-        className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
-      >
-        <Flex
-          justify="between"
-          align="center"
-          style={{ height: spacing.headerHeight }}
-          className="px-3 w-full max-w-[680px] self-center"
-        >
-          <Flex align="center" className="gap-2">
-            <Pressable
-              onPress={() =>
-                router.canGoBack()
-                  ? router.back()
-                  : router.replace('/(tabs)/services')
-              }
-              accessibilityLabel="Back"
-              className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-            >
-              <Icon name="left" size={20} color={colors.text.primary} />
-            </Pressable>
-            <Text className="text-[20px] font-bold text-[#111827]">
-              Developer Portal
-            </Text>
-          </Flex>
-
-          <Pressable
-            onPress={() => {
-              setFormError(null);
-              setIsRegisterOpen(true);
-            }}
-            className="bg-[#7214B8] px-3.5 py-1.5 rounded-full flex-row items-center gap-1"
-          >
-            <Icon name="plus" size={12} color={colors.text.inverse} />
-            <Text className="text-[12px] font-bold text-[#FFFFFF]">
-              New App
-            </Text>
-          </Pressable>
-        </Flex>
-      </View>
+    <View className="flex-1 bg-surface-secondary">
+      <TopNavigation
+        variant="sub"
+        title="Developer Portal"
+        bordered
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace('/(tabs)/services')
+        }
+        rightSlot={
+          <BoxButton
+            label="New App"
+            variant="primary"
+            size="xs"
+            leftIcon={
+              <Ionicons name="add" size={15} color={colors.text.inverse} />
+            }
+            onPress={openRegisterSheet}
+            className="rounded-full px-3"
+          />
+        }
+      />
 
       <ScrollView
         className="flex-1"
@@ -227,53 +235,37 @@ export default function MiniAppDeveloperScreen() {
         <View className="w-full max-w-[680px] self-center p-4 gap-3">
           {myAppsQuery.isLoading ? (
             <View className="py-12 items-center">
-              <ActivityIndicator size="large" color={colors.brand[700]} />
+              <Spinner size="lg" tone="brand" />
             </View>
           ) : myApps.length === 0 ? (
-            <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] py-12 px-6 items-center">
-              <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center mb-2.5">
-                <Icon name="code" size={28} color={colors.brand[700]} />
-              </View>
-              <Text className="text-[17px] font-bold text-[#111827] text-center">
-                No Mini Apps Registered
-              </Text>
-              <Text className="text-[13px] text-[#6B7280] text-center mt-1">
-                Register a Mini App, upload a signed HTML5 bundle, and publish
-                it to the Services catalog.
-              </Text>
-              <View className="mt-4">
-                <Button
-                  type="primary"
-                  onPress={() => {
-                    setFormError(null);
-                    setIsRegisterOpen(true);
-                  }}
-                  style={{
-                    height: 46,
-                    borderRadius: 12,
-                    paddingHorizontal: 24,
-                    backgroundColor: colors.brand[700],
-                    borderColor: colors.brand[700],
-                  }}
-                >
-                  <Text className="text-[14px] font-semibold text-[#FFFFFF]">
-                    Register Mini App
-                  </Text>
-                </Button>
-              </View>
-            </View>
+            <Card>
+              <Empty
+                icon={
+                  <Ionicons
+                    name="code-slash-outline"
+                    size={28}
+                    color={colors.brand[700]}
+                  />
+                }
+                title="No Mini Apps Registered"
+                description="Register a Mini App, upload a signed HTML5 bundle, and publish it to the Services catalog."
+                actionLabel="Register Mini App"
+                onAction={openRegisterSheet}
+                className="py-6"
+              />
+            </Card>
           ) : (
             myApps.map((app) => (
-              <View
-                key={app.id}
-                className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4"
-              >
-                <Flex justify="between" align="center" className="mb-1.5">
-                  <View className="flex-1 mr-2">
-                    <Text className="text-[16px] font-bold text-[#111827]">
+              <Card key={app.id}>
+                <View className="mb-1.5 flex-row items-center justify-between gap-2">
+                  <View className="flex-1">
+                    <Text
+                      numberOfLines={1}
+                      className="text-[16px] leading-[22px] font-bold text-text-primary"
+                    >
                       {app.name}
                     </Text>
-                    <Text className="text-[12px] text-[#6B7280]">
+                    <Text className="text-[12px] leading-[16px] text-text-secondary">
                       /{app.slug} •{' '}
                       {app.latestVersion
                         ? `v${app.latestVersion}`
@@ -282,328 +274,255 @@ export default function MiniAppDeveloperScreen() {
                   </View>
 
                   <View
-                    className={`px-2.5 py-0.5 rounded-full ${
-                      app.status === 'active' ? 'bg-[#ECFDF5]' : 'bg-[#FFFBEB]'
+                    className={`rounded-full px-2.5 py-0.5 ${
+                      app.status === 'active'
+                        ? 'bg-status-success/10'
+                        : 'bg-status-warning/10'
                     }`}
                   >
                     <Text
-                      className={`text-[11px] font-bold capitalize ${
+                      className={`text-[11px] leading-[14px] font-bold capitalize ${
                         app.status === 'active'
-                          ? 'text-[#10B981]'
-                          : 'text-[#F59E0B]'
+                          ? 'text-status-success'
+                          : 'text-status-warning'
                       }`}
                     >
                       {app.status}
                     </Text>
                   </View>
-                </Flex>
+                </View>
 
                 {app.tagline ? (
-                  <Text className="text-[13px] text-[#6B7280] mb-3">
+                  <Text className="mb-3 text-[13px] leading-[18px] text-text-secondary">
                     {app.tagline}
                   </Text>
                 ) : null}
 
-                <Flex
-                  align="center"
-                  className="gap-2 pt-3 border-t border-[#F3F4F6]"
-                >
-                  <Pressable
-                    onPress={() => {
-                      setFormError(null);
-                      setSelectedApp(app);
-                    }}
-                    className="flex-1 h-9 rounded-xl border border-[#E5E7EB] items-center justify-center active:bg-[#F5F6F8]"
-                  >
-                    <Text className="text-[12px] font-semibold text-[#111827]">
-                      Versions & Bundles
-                    </Text>
-                  </Pressable>
+                <View className="mt-2 flex-row items-center gap-2 border-t border-border-subtle pt-3">
+                  <BoxButton
+                    label="Versions & Bundles"
+                    variant="outline"
+                    size="sm"
+                    onPress={() => openVersionsSheet(app)}
+                    className="flex-1"
+                  />
 
                   {app.latestVersion ? (
-                    <Pressable
+                    <BoxButton
+                      label="Test Launch"
+                      variant="tinted"
+                      size="sm"
                       onPress={() =>
                         router.push(`/miniapps/${app.id}` as never)
                       }
-                      className="flex-1 h-9 rounded-xl bg-[#F6EBFE] items-center justify-center active:opacity-80"
-                    >
-                      <Text className="text-[12px] font-bold text-[#560591]">
-                        Test Launch
-                      </Text>
-                    </Pressable>
+                      className="flex-1"
+                    />
                   ) : null}
-                </Flex>
-              </View>
+                </View>
+              </Card>
             ))
           )}
         </View>
       </ScrollView>
 
-
-      {/* Register Mini App Bottom Sheet Modal */}
-      <Modal
-        popup
-        visible={isRegisterOpen}
-        animationType="slide-up"
-        maskClosable={!registerMutation.isPending}
-        onClose={() => setIsRegisterOpen(false)}
-        styles={{
-          popupSlideUp: {
-            backgroundColor: colors.surface.primary,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-          },
+      {/* Register Mini App Bottom Sheet */}
+      <BottomSheet
+        ref={registerSheetRef}
+        mode="modal"
+        snapPoints={['75%', '92%']}
+        initialIndex={-1}
+        enableDynamicSizing={false}
+        title="Register Mini App"
+        onClose={closeRegisterSheet}
+        onChange={(idx) => {
+          if (idx === -1) setFormError(null);
         }}
+        footerButton={
+          <BoxButton
+            label={
+              registerMutation.isPending ? 'Creating...' : 'Create Mini App'
+            }
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={registerMutation.isPending}
+            onPress={() => registerMutation.mutate()}
+          />
+        }
       >
-        <View className="bg-[#FFFFFF] px-4 pb-6 pt-3 rounded-t-3xl">
-          <View className="items-center mb-1">
-            <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
-          </View>
+        <View className="gap-3 pb-4">
+          <Input
+            label="Mini App Name"
+            value={appName}
+            onChangeText={(val) => {
+              setAppName(val);
+              setFormError(null);
+              if (!slugEdited) setAppSlug(slugifyName(val));
+            }}
+            placeholder="e.g. Split Bill"
+          />
 
-          <View className="w-full mt-2 mb-2 gap-3">
-            <Flex justify="between" align="center">
-              <Text className="text-[18px] font-bold text-[#111827]">
-                Register Mini App
-              </Text>
-              <Pressable
-                onPress={() => setIsRegisterOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#F5F6F8] items-center justify-center"
-              >
-                <Icon name="close" size={16} color={colors.text.primary} />
-              </Pressable>
-            </Flex>
+          <Input
+            label="App Slug"
+            value={appSlug}
+            onChangeText={(val) => {
+              setSlugEdited(true);
+              setFormError(null);
+              setAppSlug(val.toLowerCase().replace(/[^a-z0-9-]/g, ''));
+            }}
+            placeholder="split-bill"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
 
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-              <TextInput
-                value={appName}
-                onChangeText={(val) => {
-                  setAppName(val);
-                  if (!slugEdited) setAppSlug(slugifyName(val));
-                }}
-                placeholder="Mini App Name"
-                placeholderTextColor={colors.text.muted}
-                className="text-[14px] text-[#111827] py-0"
-              />
-            </View>
+          <Input
+            label="Short Tagline (Optional)"
+            value={appTagline}
+            onChangeText={setAppTagline}
+            placeholder="What does your Mini App do?"
+          />
 
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-              <TextInput
-                value={appSlug}
-                onChangeText={(val) => {
-                  setSlugEdited(true);
-                  setAppSlug(val.toLowerCase().replace(/[^a-z0-9-]/g, ''));
-                }}
-                placeholder="app-slug"
-                autoCapitalize="none"
-                placeholderTextColor={colors.text.muted}
-                className="text-[14px] text-[#111827] py-0"
-              />
-            </View>
+          <Input
+            label="Category"
+            value={appCategory}
+            onChangeText={setAppCategory}
+            placeholder="utilities, commerce, finance, social"
+            autoCapitalize="none"
+          />
 
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-              <TextInput
-                value={appTagline}
-                onChangeText={setAppTagline}
-                placeholder="Short tagline (optional)"
-                placeholderTextColor={colors.text.muted}
-                className="text-[14px] text-[#111827] py-0"
-              />
-            </View>
-
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-              <TextInput
-                value={appCategory}
-                onChangeText={setAppCategory}
-                placeholder="Category (utilities, commerce, finance, social)"
-                autoCapitalize="none"
-                placeholderTextColor={colors.text.muted}
-                className="text-[14px] text-[#111827] py-0"
-              />
-            </View>
-
-            <View className="gap-1.5">
-              <Text className="text-[12px] font-semibold text-[#6B7280]">
-                Requested Permissions
-              </Text>
-              <Flex wrap="wrap" align="center" className="gap-1.5">
-                {ALL_SCOPES.map((scope) => {
-                  const active = selectedScopes.has(scope);
-                  return (
-                    <Pressable
-                      key={scope}
-                      onPress={() => toggleScope(scope)}
-                      className={`px-3 py-1 rounded-full border ${
-                        active
-                          ? 'bg-[#7214B8] border-[#7214B8]'
-                          : 'bg-[#F5F6F8] border-[#E5E7EB]'
-                      }`}
-                    >
-                      <Text
-                        className={`text-[11px] font-semibold ${
-                          active ? 'text-[#FFFFFF]' : 'text-[#6B7280]'
-                        }`}
-                      >
-                        {scope}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </Flex>
-            </View>
-
-            {formError ? (
-              <Text className="text-[12px] text-[#EF4444]">{formError}</Text>
-            ) : null}
-
-            <Button
-              type="primary"
-              disabled={registerMutation.isPending}
-              loading={registerMutation.isPending}
-              onPress={() => registerMutation.mutate()}
-              style={{
-                height: 48,
-                borderRadius: 12,
-                backgroundColor: colors.brand[700],
-                borderColor: colors.brand[700],
-              }}
-            >
-              <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-                {registerMutation.isPending
-                  ? 'Creating...'
-                  : 'Create Mini App'}
-              </Text>
-            </Button>
-          </View>
-        </View>
-      </Modal>
-
-
-      {/* Versions & Submit Bundle Bottom Sheet Modal */}
-      <Modal
-        popup
-        visible={selectedApp !== null}
-        animationType="slide-up"
-        maskClosable={!submitVersionMutation.isPending}
-        onClose={() => setSelectedApp(null)}
-        styles={{
-          popupSlideUp: {
-            backgroundColor: colors.surface.primary,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-          },
-        }}
-      >
-        <View className="bg-[#FFFFFF] px-4 pb-6 pt-3 rounded-t-3xl">
-          <View className="items-center mb-1">
-            <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
-          </View>
-
-          <View className="w-full mt-2 mb-2 gap-3">
-            <Flex justify="between" align="center">
-              <Text className="text-[18px] font-bold text-[#111827]">
-                {selectedApp?.name} • Versions
-              </Text>
-              <Pressable
-                onPress={() => setSelectedApp(null)}
-                className="w-8 h-8 rounded-full bg-[#F5F6F8] items-center justify-center"
-              >
-                <Icon name="close" size={16} color={colors.text.primary} />
-              </Pressable>
-            </Flex>
-
-            {versionsQuery.isLoading ? (
-              <ActivityIndicator color={colors.brand[700]} />
-            ) : versions.length > 0 ? (
-              <View className="border border-[#E5E7EB] rounded-xl overflow-hidden">
-                {versions.map((ver, idx) => (
-                  <Flex
-                    key={ver.id}
-                    justify="between"
-                    align="center"
-                    className={`px-3 py-2.5 ${
-                      idx === versions.length - 1
-                        ? ''
-                        : 'border-b border-[#F3F4F6]'
-                    }`}
-                  >
-                    <View className="flex-1 mr-2">
-                      <Text className="text-[13px] font-bold text-[#111827]">
-                        v{ver.version}
-                      </Text>
-                      {ver.rejectionReason ? (
-                        <Text className="text-[11px] text-[#EF4444]">
-                          {ver.rejectionReason}
-                        </Text>
-                      ) : null}
-                    </View>
-                    <Text className="text-[11px] font-bold text-[#7214B8] capitalize">
-                      {ver.status}
-                    </Text>
-                  </Flex>
-                ))}
-              </View>
-            ) : null}
-
-            <Text className="text-[13px] font-bold text-[#111827]">
-              Submit New Bundle Version
+          <View className="gap-1.5">
+            <Text className="text-[13px] leading-[18px] font-semibold text-text-primary">
+              Requested Permissions
             </Text>
-
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-              <TextInput
-                value={versionSemver}
-                onChangeText={setVersionSemver}
-                placeholder="Semver (e.g. 1.0.0)"
-                placeholderTextColor={colors.text.muted}
-                className="text-[14px] text-[#111827] py-0"
-              />
-            </View>
-
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-              <TextInput
-                value={bundleAssetId}
-                onChangeText={setBundleAssetId}
-                placeholder="Uploaded .zip Bundle Asset ID (UUID)"
-                autoCapitalize="none"
-                placeholderTextColor={colors.text.muted}
-                className="text-[14px] text-[#111827] py-0"
-              />
-            </View>
-
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-              <TextInput
-                value={releaseNotes}
-                onChangeText={setReleaseNotes}
-                placeholder="Release notes (optional)"
-                placeholderTextColor={colors.text.muted}
-                className="text-[14px] text-[#111827] py-0"
-              />
-            </View>
-
-            {formError ? (
-              <Text className="text-[12px] text-[#EF4444]">{formError}</Text>
-            ) : null}
-
-            <Button
-              type="primary"
-              disabled={submitVersionMutation.isPending}
-              loading={submitVersionMutation.isPending}
-              onPress={() => submitVersionMutation.mutate()}
-              style={{
-                height: 48,
-                borderRadius: 12,
-                backgroundColor: colors.brand[700],
-                borderColor: colors.brand[700],
-              }}
-            >
-              <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-                {submitVersionMutation.isPending
-                  ? 'Submitting...'
-                  : 'Submit Version for Signing'}
-              </Text>
-            </Button>
+            <ChipGroup layout="wrap">
+              {ALL_SCOPES.map((scope) => (
+                <Chip
+                  key={scope}
+                  label={scope}
+                  selected={selectedScopes.has(scope)}
+                  onPress={() => toggleScope(scope)}
+                />
+              ))}
+            </ChipGroup>
           </View>
+
+          {formError ? (
+            <Text className="text-[12px] leading-[16px] font-medium text-status-danger">
+              {formError}
+            </Text>
+          ) : null}
         </View>
-      </Modal>
+      </BottomSheet>
+      {/* Versions & Submit Bundle Bottom Sheet */}
+      <BottomSheet
+        ref={versionsSheetRef}
+        mode="modal"
+        snapPoints={['72%', '90%']}
+        initialIndex={-1}
+        enableDynamicSizing={false}
+        title={selectedApp ? `${selectedApp.name} • Versions` : 'Versions'}
+        onClose={closeVersionsSheet}
+        onChange={(idx) => {
+          if (idx === -1) {
+            setSelectedApp(null);
+            setFormError(null);
+          }
+        }}
+        footerButton={
+          <BoxButton
+            label={
+              submitVersionMutation.isPending
+                ? 'Submitting...'
+                : 'Submit Version for Signing'
+            }
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={submitVersionMutation.isPending}
+            onPress={() => submitVersionMutation.mutate()}
+          />
+        }
+      >
+        <View className="gap-3 pb-4">
+          {versionsQuery.isLoading ? (
+            <View className="py-4 items-center">
+              <Spinner size="md" tone="brand" />
+            </View>
+          ) : versions.length > 0 ? (
+            <Card
+              elevated={false}
+              className="bg-surface-secondary"
+              bodyClassName="p-0"
+            >
+              {versions.map((ver, idx) => (
+                <View
+                  key={ver.id}
+                  className={`flex-row items-center justify-between px-3.5 py-2.5 ${
+                    idx === versions.length - 1
+                      ? ''
+                      : 'border-b border-border-hairline'
+                  }`}
+                >
+                  <View className="flex-1 mr-2">
+                    <Text className="text-[13px] leading-[18px] font-bold text-text-primary">
+                      v{ver.version}
+                    </Text>
+                    {ver.rejectionReason ? (
+                      <Text className="text-[11px] leading-[14px] text-status-danger">
+                        {ver.rejectionReason}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <Text className="text-[11px] leading-[14px] font-bold capitalize text-brand-700">
+                    {ver.status}
+                  </Text>
+                </View>
+              ))}
+            </Card>
+          ) : null}
+
+          <Text className="text-[14px] leading-[19px] font-bold text-text-primary">
+            Submit New Bundle Version
+          </Text>
+
+          <Input
+            label="Semantic Version"
+            value={versionSemver}
+            onChangeText={(val) => {
+              setVersionSemver(val);
+              setFormError(null);
+            }}
+            placeholder="e.g. 1.0.0"
+          />
+
+          <Input
+            label="Uploaded .zip Bundle Asset ID"
+            value={bundleAssetId}
+            onChangeText={(val) => {
+              setBundleAssetId(val);
+              setFormError(null);
+            }}
+            placeholder="UUID of uploaded bundle asset"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+
+          <Input
+            label="Release Notes (Optional)"
+            value={releaseNotes}
+            onChangeText={setReleaseNotes}
+            placeholder="What's new in this version?"
+            error={formError ?? undefined}
+          />
+        </View>
+      </BottomSheet>
+
+      <ToastOverlay
+        visible={Boolean(toastMessage)}
+        message={toastMessage ?? ''}
+        icon="success"
+        onDismiss={() => setToastMessage(null)}
+      />
     </View>
   );
 }

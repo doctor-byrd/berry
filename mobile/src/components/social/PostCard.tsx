@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { Flex, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Post } from '@project/platform-sdk';
+import { BoxButton, ImageGrid, Profile, type ImageGridItem } from '../ui';
 import { platform } from '../../lib/api';
 import { colors } from '../../lib/design';
 
@@ -29,13 +30,6 @@ function formatMinor(minorStr: string, decimals = 6): string {
   const whole = padded.slice(0, -decimals);
   const fraction = padded.slice(-decimals).slice(0, 2).padEnd(2, '0');
   return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction}`;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export interface PostCardProps {
@@ -145,7 +139,7 @@ export function PostCard({
   const renderRichContent = (text: string) => {
     const tokens = text.split(/(#[a-zA-Z0-9_]+)/g);
     return (
-      <Text className="text-[15px] text-[#111827] leading-[21px] mt-1">
+      <Text className="mt-1 text-[15px] leading-[21px] text-text-primary">
         {tokens.map((part, i) => {
           if (part.startsWith('#') && part.length > 1) {
             const cleanTag = part.slice(1);
@@ -153,7 +147,7 @@ export function PostCard({
               <Text
                 key={`${i}-${part}`}
                 onPress={() => onPressHashtag?.(cleanTag)}
-                className="text-[15px] font-semibold text-[#7214B8]"
+                className="text-[15px] font-semibold text-brand-700"
               >
                 {part}
               </Text>
@@ -165,20 +159,28 @@ export function PostCard({
     );
   };
 
-  const firstImage = localPost.media.find((m) => m.type === 'image');
-
+  const gridImages: ImageGridItem[] = localPost.media
+    .filter((m) => m.type === 'image')
+    .map((m, idx) => ({
+      id: `${localPost.id}-media-${idx}`,
+      uri: m.previewUrl ?? m.url,
+    }));
   return (
     <Pressable
       onPress={() => onPressPost?.(localPost)}
-      className={`bg-[#FFFFFF] px-4 ${
+      className={`bg-surface-primary px-4 ${
         showThreadLineAbove ? 'pt-0' : 'pt-3.5'
-      } ${showThreadLineBelow ? 'pb-0' : 'pb-3 border-b border-[#E5E7EB]'}`}
+      } ${
+        showThreadLineBelow
+          ? 'pb-0'
+          : 'pb-3 border-b border-border-hairline'
+      }`}
     >
-      <Flex align="stretch" className="gap-3">
+      <View className="flex-row items-stretch gap-3">
         {/* Left Avatar + Optional Thread Connector Column */}
-        <View className="items-center w-[42px]">
+        <View className="w-10 items-center">
           {showThreadLineAbove ? (
-            <View className="w-0.5 h-3 bg-[#E5E7EB]" />
+            <View className="h-3 w-0.5 bg-border-hairline" />
           ) : null}
 
           <Pressable
@@ -188,49 +190,40 @@ export function PostCard({
               )
             }
           >
-            <View className="w-[42px] h-[42px] rounded-full bg-[#F6EBFE] items-center justify-center overflow-hidden">
-              {localPost.author.avatarUrl ? (
-                <Image
-                  source={{ uri: localPost.author.avatarUrl }}
-                  accessibilityLabel={localPost.author.displayName}
-                  className="w-full h-full"
-                  resizeMode="cover"
-                />
-              ) : (
-                <Text className="text-[14px] font-bold text-[#7214B8]">
-                  {getInitials(localPost.author.displayName)}
-                </Text>
-              )}
-            </View>
+            <Profile
+              name={localPost.author.displayName}
+              uri={localPost.author.avatarUrl}
+              size="sm"
+            />
           </Pressable>
 
           {showThreadLineBelow ? (
-            <View className="w-0.5 flex-1 bg-[#E5E7EB] mt-1 min-h-[16px]" />
+            <View className="mt-1 min-h-[16px] w-0.5 flex-1 bg-border-hairline" />
           ) : null}
         </View>
 
         {/* Right Post Body & Actions Column */}
         <View className="flex-1 pb-1">
           {/* Author Row */}
-          <Flex justify="between" align="center">
+          <View className="flex-row items-center justify-between gap-2">
             <Pressable
               onPress={() =>
                 onPressAuthor?.(
                   localPost.author.handle || localPost.author.userId,
                 )
               }
-              className="flex-row items-center gap-1.5 flex-1 mr-2"
+              className="flex-1 flex-row items-center gap-1.5 mr-2"
             >
               <Text
                 numberOfLines={1}
-                className="text-[15px] font-bold text-[#111827] flex-shrink"
+                className="flex-shrink text-[15px] leading-[20px] font-bold text-text-primary"
               >
                 {localPost.author.displayName}
               </Text>
 
               {localPost.author.isSeller ? (
-                <View className="bg-[#F6EBFE] px-1.5 py-0.5 rounded">
-                  <Text className="text-[10px] font-bold text-[#7214B8]">
+                <View className="rounded-xs bg-brand-50 px-1.5 py-0.5">
+                  <Text className="text-[10px] leading-[12px] font-bold text-brand-700">
                     Shop
                   </Text>
                 </View>
@@ -238,28 +231,27 @@ export function PostCard({
 
               <Text
                 numberOfLines={1}
-                className="text-[13px] text-[#6B7280] flex-shrink"
+                className="flex-shrink text-[13px] leading-[18px] text-text-secondary"
               >
                 @{localPost.author.handle}
               </Text>
             </Pressable>
 
-            <Text className="text-[12px] text-[#9CA3AF]">
+            <Text className="text-[12px] leading-[16px] text-text-muted">
               {formatRelativeTime(localPost.createdAt)}
             </Text>
-          </Flex>
+          </View>
 
           {/* Post Copy with Tappable Hashtags */}
           {renderRichContent(localPost.content)}
 
-          {/* Optional Image Attachment */}
-          {firstImage ? (
-            <View className="mt-2.5 rounded-2xl overflow-hidden border border-[#E5E7EB] bg-[#F5F6F8]">
-              <Image
-                source={{ uri: firstImage.previewUrl ?? firstImage.url }}
-                accessibilityLabel={firstImage.altText ?? 'Post attachment'}
-                className="w-full h-48"
-                resizeMode="cover"
+          {/* Optional Multi-Image Attachment Grid */}
+          {gridImages.length > 0 ? (
+            <View className="mt-2.5 rounded-lg border border-border-hairline overflow-hidden">
+              <ImageGrid
+                images={gridImages}
+                maxVisible={4}
+                onPressImage={() => onPressPost?.(localPost)}
               />
             </View>
           ) : null}
@@ -274,20 +266,20 @@ export function PostCard({
                   localPost.taggedProduct.productId,
                 );
               }}
-              className="mt-2.5 bg-[#F5F6F8] border border-[#E5E7EB] rounded-2xl p-2.5 flex-row items-center justify-between active:opacity-80"
+              className="mt-2.5 flex-row items-center justify-between rounded-lg border border-border-hairline bg-surface-secondary p-2.5 active:bg-surface-tertiary"
             >
-              <Flex align="center" className="gap-2.5 flex-1 mr-2">
-                <View className="w-11 h-11 rounded-xl bg-[#FFFFFF] border border-[#E5E7EB] items-center justify-center overflow-hidden">
+              <View className="flex-1 flex-row items-center gap-2.5 mr-2">
+                <View className="h-11 w-11 items-center justify-center overflow-hidden rounded-lg border border-border-hairline bg-surface-primary">
                   {localPost.taggedProduct.thumbnailUrl ? (
                     <Image
                       source={{ uri: localPost.taggedProduct.thumbnailUrl }}
                       accessibilityLabel={localPost.taggedProduct.productName}
-                      className="w-11 h-11"
+                      className="h-11 w-11"
                       resizeMode="cover"
                     />
                   ) : (
-                    <Icon
-                      name="shopping"
+                    <Ionicons
+                      name="bag-handle-outline"
                       size={20}
                       color={colors.brand[700]}
                     />
@@ -297,48 +289,60 @@ export function PostCard({
                 <View className="flex-1">
                   <Text
                     numberOfLines={1}
-                    className="text-[13px] font-semibold text-[#111827]"
+                    className="text-[13px] leading-[18px] font-semibold text-text-primary"
                   >
                     {localPost.taggedProduct.productName}
                   </Text>
-                  <Text className="text-[12px] font-bold text-[#7214B8] mt-0.5">
+                  <Text className="mt-0.5 text-[12px] leading-[16px] font-bold text-brand-700">
                     {formatMinor(localPost.taggedProduct.priceMinor)}{' '}
                     {localPost.taggedProduct.currency}
                   </Text>
                 </View>
-              </Flex>
-
-              <View className="bg-[#7214B8] px-3 py-1.5 rounded-full">
-                <Text className="text-[11px] font-bold text-[#FFFFFF]">
-                  Shop
-                </Text>
               </View>
+
+              <BoxButton
+                label="Shop"
+                variant="primary"
+                size="xs"
+                onPress={() => {
+                  if (!localPost.taggedProduct) return;
+                  onPressProduct?.(
+                    localPost.taggedProduct.sellerId,
+                    localPost.taggedProduct.productId,
+                  );
+                }}
+                className="rounded-full px-3"
+              />
             </Pressable>
           ) : null}
 
           {/* 4-Icon Action Bar (Reply, Repost, Like, Bookmark) */}
-          <Flex justify="between" align="center" className="mt-3 pr-4">
+          <View className="mt-3 flex-row items-center justify-between pr-4">
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Reply"
               onPress={() => onPressPost?.(localPost)}
               className="flex-row items-center gap-1 py-1 active:opacity-60"
             >
-              <Icon
-                name="message"
+              <Ionicons
+                name="chatbubble-outline"
                 size={17}
                 color={colors.text.secondary}
               />
-              <Text className="text-[12px] text-[#6B7280]">
+              <Text className="text-[12px] leading-[16px] text-text-secondary">
                 {localPost.repliesCount || ''}
               </Text>
             </Pressable>
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Repost"
               onPress={() => void handleToggleRepost()}
               className="flex-row items-center gap-1 py-1 active:opacity-60"
             >
-              <Icon
-                name="retweet"
-                size={18}
+              <Ionicons
+                name="repeat-outline"
+                size={19}
                 color={
                   localPost.isReposted
                     ? colors.status.success
@@ -346,10 +350,10 @@ export function PostCard({
                 }
               />
               <Text
-                className={`text-[12px] ${
+                className={`text-[12px] leading-[16px] ${
                   localPost.isReposted
-                    ? 'font-bold text-[#10B981]'
-                    : 'text-[#6B7280]'
+                    ? 'font-bold text-status-success'
+                    : 'text-text-secondary'
                 }`}
               >
                 {localPost.repostsCount || ''}
@@ -357,12 +361,14 @@ export function PostCard({
             </Pressable>
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Like"
               onPress={() => void handleToggleLike()}
               className="flex-row items-center gap-1 py-1 active:opacity-60"
             >
-              <Icon
-                name="heart"
-                size={17}
+              <Ionicons
+                name={localPost.isLiked ? 'heart' : 'heart-outline'}
+                size={18}
                 color={
                   localPost.isLiked
                     ? colors.status.danger
@@ -370,10 +376,10 @@ export function PostCard({
                 }
               />
               <Text
-                className={`text-[12px] ${
+                className={`text-[12px] leading-[16px] ${
                   localPost.isLiked
-                    ? 'font-bold text-[#EF4444]'
-                    : 'text-[#6B7280]'
+                    ? 'font-bold text-status-danger'
+                    : 'text-text-secondary'
                 }`}
               >
                 {localPost.likesCount || ''}
@@ -381,11 +387,13 @@ export function PostCard({
             </Pressable>
 
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Bookmark"
               onPress={() => void handleToggleBookmark()}
               className="py-1 active:opacity-60"
             >
-              <Icon
-                name="book"
+              <Ionicons
+                name={localPost.isBookmarked ? 'bookmark' : 'bookmark-outline'}
                 size={17}
                 color={
                   localPost.isBookmarked
@@ -394,9 +402,10 @@ export function PostCard({
                 }
               />
             </Pressable>
-          </Flex>
+          </View>
         </View>
-      </Flex>
+      </View>
     </Pressable>
   );
 }
+

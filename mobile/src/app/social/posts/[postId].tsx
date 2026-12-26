@@ -1,11 +1,7 @@
-// app/social/posts/[postId].tsx
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   Text,
@@ -15,12 +11,21 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Flex, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { SdkError } from '@project/platform-sdk';
 import { PostCard } from '../../../components/social/PostCard';
 import { useAuth } from '../../../components/auth/AuthContext';
+import {
+  BoxButton,
+  Empty,
+  IconButton,
+  ListHeader,
+  Popup,
+  Spinner,
+  TopNavigation,
+} from '../../../components/ui';
 import { platform, queryClient } from '../../../lib/api';
-import { colors, spacing } from '../../../lib/design';
+import { colors } from '../../../lib/design';
 
 export default function PostThreadScreen() {
   const { postId } = useLocalSearchParams<{ postId: string }>();
@@ -30,6 +35,7 @@ export default function PostThreadScreen() {
 
   const [replyText, setReplyText] = useState('');
   const [replyError, setReplyError] = useState<string | null>(null);
+  const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
 
   const threadQuery = useQuery({
     queryKey: ['social', 'thread', postId],
@@ -71,6 +77,7 @@ export default function PostThreadScreen() {
   const deleteMutation = useMutation({
     mutationFn: () => platform.social.deletePost(postId!),
     onSuccess: () => {
+      setDeleteConfirmVisible(false);
       void queryClient.invalidateQueries({ queryKey: ['social', 'feed'] });
       if (router.canGoBack()) {
         router.back();
@@ -80,77 +87,61 @@ export default function PostThreadScreen() {
     },
   });
 
-  const confirmDelete = () => {
-    Alert.alert('Delete Post?', 'This action cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => deleteMutation.mutate(),
-      },
-    ]);
-  };
-
   const thread = threadQuery.data;
   const isOwnPost = Boolean(
     thread && user?.id && thread.post.author.userId === user.id,
   );
+
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-[#F5F6F8]"
+      className="flex-1 bg-surface-secondary"
     >
-      {/* Top 56px Header */}
-      <View
-        style={{ paddingTop: insets.top }}
-        className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
-      >
-        <Flex
-          justify="between"
-          align="center"
-          style={{ height: spacing.headerHeight }}
-          className="px-3 w-full max-w-[680px] self-center"
-        >
-          <Flex align="center" className="gap-2">
-            <Pressable
-              onPress={() =>
-                router.canGoBack()
-                  ? router.back()
-                  : router.replace('/social' as never)
-              }
-              accessibilityLabel="Back"
-              className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-            >
-              <Icon name="left" size={20} color={colors.text.primary} />
-            </Pressable>
-            <Text className="text-[20px] font-bold text-[#111827]">
-              Thread
-            </Text>
-          </Flex>
-
-          {isOwnPost ? (
-            <Pressable
-              onPress={confirmDelete}
-              disabled={deleteMutation.isPending}
+      <TopNavigation
+        variant="sub"
+        title="Thread"
+        bordered
+        onBack={() =>
+          router.canGoBack()
+            ? router.back()
+            : router.replace('/social' as never)
+        }
+        rightSlot={
+          isOwnPost ? (
+            <IconButton
               accessibilityLabel="Delete post"
-              className="w-9 h-9 rounded-full items-center justify-center active:bg-[#FEF2F2]"
-            >
-              <Icon name="delete" size={20} color={colors.status.danger} />
-            </Pressable>
-          ) : null}
-        </Flex>
-      </View>
+              disabled={deleteMutation.isPending}
+              onPress={() => setDeleteConfirmVisible(true)}
+              icon={
+                <Ionicons
+                  name="trash-outline"
+                  size={20}
+                  color={colors.status.danger}
+                />
+              }
+            />
+          ) : undefined
+        }
+      />
 
       {threadQuery.isLoading ? (
         <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={colors.brand[700]} />
+          <Spinner size="lg" tone="brand" />
         </View>
       ) : !thread ? (
-        <View className="flex-1 items-center justify-center px-6">
-          <Text className="text-[15px] font-semibold text-[#111827]">
-            Post not found
-          </Text>
-        </View>
+        <Empty
+          icon={
+            <Ionicons
+              name="chatbubble-ellipses-outline"
+              size={28}
+              color={colors.brand[700]}
+            />
+          }
+          title="Post not found"
+          description="This post may have been deleted or is no longer available."
+          actionLabel="Back to Feed"
+          onAction={() => router.replace('/social' as never)}
+        />
       ) : (
         <>
           <ScrollView
@@ -183,7 +174,7 @@ export default function PostThreadScreen() {
               ))}
 
               {/* Focal Post */}
-              <View className="bg-[#FFFFFF]">
+              <View className="bg-surface-primary">
                 <PostCard
                   post={thread.post}
                   showThreadLineAbove={thread.ancestors.length > 0}
@@ -194,17 +185,17 @@ export default function PostThreadScreen() {
                   }
                 />
               </View>
-              {/* Replies Header */}
-              <View className="px-4 py-2.5 bg-[#F5F6F8] border-b border-[#E5E7EB]">
-                <Text className="text-[12px] font-bold text-[#6B7280] uppercase">
-                  Replies ({thread.replies.length})
-                </Text>
-              </View>
 
+              {/* Replies Header */}
+              <ListHeader
+                title="Replies"
+                count={thread.replies.length}
+                variant="sticky"
+              />
               {/* Replies List */}
               {thread.replies.length === 0 ? (
-                <View className="bg-[#FFFFFF] py-10 px-4 items-center border-b border-[#E5E7EB]">
-                  <Text className="text-[13px] text-[#6B7280]">
+                <View className="border-b border-border-hairline bg-surface-primary py-10 px-4 items-center">
+                  <Text className="text-[13px] leading-[18px] text-text-secondary">
                     No replies yet. Start the conversation below.
                   </Text>
                 </View>
@@ -229,17 +220,17 @@ export default function PostThreadScreen() {
           {/* Inline Bottom Reply Bar */}
           <View
             style={{ paddingBottom: Math.max(insets.bottom, 8) }}
-            className="bg-[#FFFFFF] border-t border-[#E5E7EB] px-3 pt-2"
+            className="border-t border-border-hairline bg-surface-primary px-3 pt-2"
           >
             <View className="w-full max-w-[680px] self-center">
               {replyError ? (
-                <Text className="text-[11px] text-[#EF4444] mb-1 px-1">
+                <Text className="mb-1 px-1 text-[11px] leading-[14px] font-medium text-status-danger">
                   {replyError}
                 </Text>
               ) : null}
 
-              <Flex align="center" className="gap-2">
-                <View className="flex-1 bg-[#F5F6F8] rounded-full px-4 py-2">
+              <View className="flex-row items-center gap-2">
+                <View className="flex-1 rounded-full bg-surface-secondary px-4 py-2">
                   <TextInput
                     value={replyText}
                     onChangeText={(val) => {
@@ -249,37 +240,51 @@ export default function PostThreadScreen() {
                     placeholder={`Reply to @${thread.post.author.handle}...`}
                     placeholderTextColor={colors.text.muted}
                     maxLength={2000}
-                    className="text-[14px] text-[#111827] py-0"
+                    className="py-0 text-[14px] leading-[19px] text-text-primary"
                   />
                 </View>
 
-                <Pressable
+                <BoxButton
+                  label="Reply"
+                  variant="primary"
+                  size="sm"
+                  loading={replyMutation.isPending}
+                  disabled={!replyText.trim()}
                   onPress={() => replyMutation.mutate()}
-                  disabled={replyMutation.isPending || !replyText.trim()}
-                  className={`px-4 h-9 rounded-full items-center justify-center ${
-                    replyText.trim() ? 'bg-[#7214B8]' : 'bg-[#EBEDF0]'
-                  }`}
-                >
-                  {replyMutation.isPending ? (
-                    <ActivityIndicator
-                      size="small"
-                      color={colors.text.inverse}
-                    />
-                  ) : (
-                    <Text
-                      className={`text-[13px] font-bold ${
-                        replyText.trim() ? 'text-[#FFFFFF]' : 'text-[#9CA3AF]'
-                      }`}
-                    >
-                      Reply
-                    </Text>
-                  )}
-                </Pressable>
-              </Flex>
+                  className="rounded-full px-4"
+                />
+              </View>
             </View>
           </View>
         </>
       )}
+
+      {/* Destructive Post Deletion Confirmation Popup */}
+      <Popup
+        visible={deleteConfirmVisible}
+        title="Delete Post?"
+        description="This action cannot be undone and will remove the post from your timeline."
+        icon={
+          <View className="h-12 w-12 items-center justify-center rounded-full bg-status-danger/10">
+            <Ionicons
+              name="trash-outline"
+              size={24}
+              color={colors.status.danger}
+            />
+          </View>
+        }
+        secondaryAction={{
+          label: 'Cancel',
+          onPress: () => setDeleteConfirmVisible(false),
+        }}
+        primaryAction={{
+          label: 'Delete',
+          variant: 'destructive',
+          loading: deleteMutation.isPending,
+          onPress: () => deleteMutation.mutate(),
+        }}
+        onDismiss={() => setDeleteConfirmVisible(false)}
+      />
     </KeyboardAvoidingView>
   );
 }

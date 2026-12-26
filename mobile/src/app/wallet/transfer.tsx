@@ -1,22 +1,27 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
-  Image,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Button, Flex, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { SdkError, SocialProfile, Transfer } from '@project/platform-sdk';
+import {
+  BoxButton,
+  Card,
+  Chip,
+  Input,
+  ListRow,
+  Profile,
+  TopNavigation,
+} from '../../components/ui';
 import { platform, queryClient } from '../../lib/api';
-import { colors, spacing } from '../../lib/design';
+import { colors } from '../../lib/design';
 import { parseDecimalToMinor } from '../../lib/utils';
 
 function formatMinor(minorStr: string, decimals = 6): string {
@@ -28,17 +33,9 @@ function formatMinor(minorStr: string, decimals = 6): string {
   return `${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${fraction}`;
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 export default function TransferScreen() {
   const params = useLocalSearchParams<{ recipient?: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
 
   const [recipientInput, setRecipientInput] = useState(
     params.recipient ?? '',
@@ -157,32 +154,16 @@ export default function TransferScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-[#F5F6F8]"
+      className="flex-1 bg-surface-secondary"
     >
-      {/* Top 56px Header */}
-      <View
-        style={{ paddingTop: insets.top }}
-        className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
-      >
-        <Flex
-          align="center"
-          style={{ height: spacing.headerHeight }}
-          className="px-3 gap-2 w-full max-w-[680px] self-center"
-        >
-          <Pressable
-            onPress={() =>
-              router.canGoBack() ? router.back() : router.replace('/wallet')
-            }
-            accessibilityLabel="Back"
-            className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-          >
-            <Icon name="left" size={20} color={colors.text.primary} />
-          </Pressable>
-          <Text className="text-[20px] font-bold text-[#111827]">
-            Send Payment
-          </Text>
-        </Flex>
-      </View>
+      <TopNavigation
+        variant="sub"
+        title="Send Payment"
+        bordered
+        onBack={() =>
+          router.canGoBack() ? router.back() : router.replace('/wallet')
+        }
+      />
 
       <ScrollView
         className="flex-1"
@@ -191,222 +172,161 @@ export default function TransferScreen() {
       >
         <View className="w-full max-w-[680px] self-center p-4 gap-3">
           {completedTransfer ? (
-            <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-6 items-center">
-              <View className="w-16 h-16 rounded-full bg-[#ECFDF5] items-center justify-center mb-3">
-                <Icon
-                  name="check-circle"
+            <Card bodyClassName="p-6 items-center">
+              <View className="mb-3 h-16 w-16 items-center justify-center rounded-full bg-status-success/10">
+                <Ionicons
+                  name="checkmark-circle"
                   size={40}
                   color={colors.status.success}
                 />
               </View>
 
-              <Text className="text-[20px] font-bold text-[#111827]">
+              <Text className="text-[20px] leading-[26px] font-bold text-text-primary">
                 Payment Sent
               </Text>
-              <Text className="text-[28px] font-bold text-[#7214B8] mt-2">
+              <Text className="mt-2 text-[28px] leading-[34px] font-bold text-brand-700">
                 {formatMinor(completedTransfer.amount, decimals)}{' '}
                 {completedTransfer.currency}
               </Text>
-              <Text className="text-[12px] text-[#6B7280] mt-1">
+              <Text className="mt-1 text-[12px] leading-[16px] text-text-secondary">
                 Ref: {completedTransfer.reference}
               </Text>
 
-              <View className="w-full gap-2.5 mt-6">
-                <Button
-                  type="primary"
+              <View className="mt-6 w-full gap-2.5">
+                <BoxButton
+                  label="Send Another"
+                  variant="primary"
+                  size="lg"
+                  fullWidth
                   onPress={handleResetForAnother}
-                  style={{
-                    height: 48,
-                    borderRadius: 12,
-                    backgroundColor: colors.brand[700],
-                    borderColor: colors.brand[700],
-                  }}
-                >
-                  <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-                    Send Another
-                  </Text>
-                </Button>
-                <Button
+                />
+                <BoxButton
+                  label="Back to Wallet"
+                  variant="outline"
+                  size="md"
+                  fullWidth
                   onPress={() => router.replace('/wallet' as never)}
-                  style={{
-                    height: 44,
-                    borderRadius: 12,
-                    backgroundColor: colors.surface.primary,
-                    borderColor: colors.border.hairline,
-                  }}
-                >
-                  <Text className="text-[14px] font-medium text-[#111827]">
-                    Back to Wallet
-                  </Text>
-                </Button>
+                />
               </View>
-            </View>
+            </Card>
           ) : (
             <>
               {/* Recipient Card */}
-              <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-                <Text className="text-[13px] font-semibold text-[#111827] mb-2">
+              <Card>
+                <Text className="mb-2 text-[13px] leading-[18px] font-semibold text-text-primary">
                   Recipient
                 </Text>
 
                 {selectedLabel ? (
-                  <Flex
-                    justify="between"
-                    align="center"
-                    className="bg-[#F6EBFE] rounded-xl px-3.5 py-2.5"
-                  >
-                    <Text className="text-[14px] font-semibold text-[#560591] flex-1 mr-2">
-                      {selectedLabel}
-                    </Text>
-                    <Pressable
-                      onPress={() => {
+                  <View className="items-start">
+                    <Chip
+                      label={selectedLabel}
+                      selected
+                      onRemove={() => {
                         setSelectedLabel(null);
                         setRecipientInput('');
                       }}
-                    >
-                      <Icon
-                        name="close-circle"
-                        size={20}
-                        color={colors.brand[700]}
-                      />
-                    </Pressable>
-                  </Flex>
+                    />
+                  </View>
                 ) : (
                   <>
-                    <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-                      <TextInput
-                        value={recipientInput}
-                        onChangeText={(val) => {
-                          setRecipientInput(val);
-                          setFormError(null);
-                        }}
-                        placeholder="Enter @handle or user ID"
-                        placeholderTextColor={colors.text.muted}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        className="text-[14px] text-[#111827] py-0"
-                      />
-                    </View>
+                    <Input
+                      value={recipientInput}
+                      onChangeText={(val) => {
+                        setRecipientInput(val);
+                        setFormError(null);
+                      }}
+                      placeholder="Enter @handle or user ID"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                    />
 
                     {(peopleQuery.data?.items.length ?? 0) > 0 ? (
-                      <View className="mt-2 border border-[#E5E7EB] rounded-xl overflow-hidden">
+                      <View className="mt-2 overflow-hidden rounded-lg border border-border-hairline">
                         {peopleQuery.data!.items.map((person, idx) => (
-                          <Pressable
+                          <ListRow
                             key={person.userId}
+                            variant="compact"
+                            title={person.displayName}
+                            subtitle={`@${person.handle}`}
+                            showDivider={
+                              idx < peopleQuery.data!.items.length - 1
+                            }
                             onPress={() => handleSelectProfile(person)}
-                            className={`px-3 py-2.5 flex-row items-center gap-2.5 bg-[#FFFFFF] active:bg-[#F5F6F8] ${
-                              idx === peopleQuery.data!.items.length - 1
-                                ? ''
-                                : 'border-b border-[#F3F4F6]'
-                            }`}
-                          >
-                            <View className="w-8 h-8 rounded-full bg-[#F6EBFE] items-center justify-center overflow-hidden">
-                              {person.avatarUrl ? (
-                                <Image
-                                  source={{ uri: person.avatarUrl }}
-                                  accessibilityLabel={person.displayName}
-                                  className="w-full h-full"
-                                  resizeMode="cover"
-                                />
-                              ) : (
-                                <Text className="text-[12px] font-bold text-[#7214B8]">
-                                  {getInitials(person.displayName)}
-                                </Text>
-                              )}
-                            </View>
-                            <View className="flex-1">
-                              <Text className="text-[14px] font-semibold text-[#111827]">
-                                {person.displayName}
-                              </Text>
-                              <Text className="text-[12px] text-[#6B7280]">
-                                @{person.handle}
-                              </Text>
-                            </View>
-                          </Pressable>
+                            leading={
+                              <Profile
+                                name={person.displayName}
+                                uri={person.avatarUrl}
+                                size="sm"
+                              />
+                            }
+                          />
                         ))}
                       </View>
                     ) : null}
                   </>
                 )}
-              </View>
+              </Card>
 
               {/* Amount & Memo Card */}
-              <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-                <Flex justify="between" align="center" className="mb-2">
-                  <Text className="text-[13px] font-semibold text-[#111827]">
+              <Card>
+                <View className="mb-2 flex-row items-center justify-between">
+                  <Text className="text-[13px] leading-[18px] font-semibold text-text-primary">
                     Amount ({currency})
                   </Text>
-                  <Text className="text-[12px] text-[#6B7280]">
+                  <Text className="text-[12px] leading-[16px] text-text-secondary">
                     Available:{' '}
                     {primaryBalance
                       ? formatMinor(primaryBalance.available, decimals)
                       : '0.00'}
                   </Text>
-                </Flex>
-
-                <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-12 px-3 justify-center">
-                  <TextInput
-                    value={amountInput}
-                    onChangeText={(val) => {
-                      setAmountInput(val);
-                      setFormError(null);
-                    }}
-                    placeholder="0.00"
-                    placeholderTextColor={colors.text.muted}
-                    keyboardType="decimal-pad"
-                    className="text-[15px] text-[#111827] py-0"
-                  />
                 </View>
 
-                <Text className="text-[13px] font-semibold text-[#111827] mt-4 mb-2">
-                  Note (Optional)
-                </Text>
-                <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center">
-                  <TextInput
+                <Input
+                  value={amountInput}
+                  onChangeText={(val) => {
+                    setAmountInput(val);
+                    setFormError(null);
+                  }}
+                  placeholder="0.00"
+                  keyboardType="decimal-pad"
+                />
+
+                <View className="mt-4">
+                  <Input
+                    label="Note (Optional)"
                     value={memoInput}
                     onChangeText={setMemoInput}
                     placeholder="What is this for?"
-                    placeholderTextColor={colors.text.muted}
                     maxLength={240}
-                    className="text-[14px] text-[#111827] py-0"
                   />
                 </View>
-              </View>
+              </Card>
 
               {formError ? (
-                <Flex
-                  align="center"
-                  className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-3 gap-2"
-                >
-                  <Icon
-                    name="exclamation-circle"
+                <View className="flex-row items-center gap-2 rounded-lg border border-status-danger/30 bg-status-danger/10 px-3.5 py-3">
+                  <Ionicons
+                    name="alert-circle"
                     size={16}
                     color={colors.status.danger}
                   />
-                  <Text className="text-[13px] text-[#EF4444] font-medium flex-1">
+                  <Text className="flex-1 text-[13px] leading-[18px] font-medium text-status-danger">
                     {formError}
                   </Text>
-                </Flex>
+                </View>
               ) : null}
 
-              <Button
-                type="primary"
-                disabled={transferMutation.isPending || !minorAmount}
+              <BoxButton
+                label={
+                  transferMutation.isPending ? 'Sending...' : 'Confirm & Send'
+                }
+                variant="primary"
+                size="lg"
+                fullWidth
                 loading={transferMutation.isPending}
+                disabled={!minorAmount}
                 onPress={() => transferMutation.mutate()}
-                style={{
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: colors.brand[700],
-                  borderColor: colors.brand[700],
-                }}
-              >
-                <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-                  {transferMutation.isPending
-                    ? 'Sending...'
-                    : 'Confirm & Send'}
-                </Text>
-              </Button>
+              />
             </>
           )}
         </View>

@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Button, Flex, Icon, Modal } from '@ant-design/react-native';
+import GorhomBottomSheet from '@gorhom/bottom-sheet';
+import { Ionicons } from '@expo/vector-icons';
 import { MiniAppSummary } from '@project/miniapp-sdk';
 import { DefaultSettlementAsset } from '@project/domain-finance';
+import { BottomSheet, BoxButton, Card } from '../ui';
 import { RequestPaymentPayload } from '../../lib/bridge-handler';
-import { colors, tw } from '../../lib/design';
+import { colors } from '../../lib/design';
 
 export interface MiniAppPaymentSheetProps {
   isOpen: boolean;
@@ -24,7 +26,6 @@ function formatMinorAmount(
   const divisor = BigInt('1' + '0'.repeat(decimals));
   const whole = value / divisor;
   const fraction = (value % divisor).toString().padStart(decimals, '0');
-  // Trim trailing zeros beyond 2 decimal places for clean display
   const trimmedFraction = fraction.replace(/0+$/, '').padEnd(2, '0');
   return `${whole.toLocaleString()}.${trimmedFraction}`;
 }
@@ -37,14 +38,36 @@ export function MiniAppPaymentSheet({
   onApprove,
   onCancel,
 }: MiniAppPaymentSheetProps) {
+  const sheetRef = useRef<GorhomBottomSheet>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && app && request) {
+      setAuthError(null);
+      sheetRef.current?.snapToIndex(0);
+    } else {
+      sheetRef.current?.close();
+    }
+  }, [isOpen, app, request]);
 
   if (!app || !request) return null;
 
   const currency = request.currency || DefaultSettlementAsset.currency;
   const formattedAmount = formatMinorAmount(request.amountMinor);
   const busy = isAuthenticating || isProcessing;
+  const confirmLabel = isProcessing
+    ? 'Processing Payment...'
+    : isAuthenticating
+      ? 'Verifying Identity...'
+      : `Confirm & Pay ${formattedAmount} ${currency}`;
+  const shieldIcon = !busy ? (
+    <Ionicons
+      name="shield-checkmark-outline"
+      size={18}
+      color={colors.text.inverse}
+    />
+  ) : undefined;
 
   const handleConfirmWithBiometrics = async () => {
     setAuthError(null);
@@ -79,149 +102,128 @@ export function MiniAppPaymentSheet({
   };
 
   return (
-    <Modal
-      popup
-      visible={isOpen}
-      animationType="slide-up"
-      maskClosable={!busy}
-      onClose={busy ? () => {} : onCancel}
-      styles={{
-        popupSlideUp: {
-          backgroundColor: colors.surface.primary,
-          borderTopLeftRadius: 24,
-          borderTopRightRadius: 24,
-        },
+    <BottomSheet
+      ref={sheetRef}
+      mode="modal"
+      snapPoints={['62%']}
+      initialIndex={isOpen ? 0 : -1}
+      enableDynamicSizing
+      onClose={busy ? undefined : onCancel}
+      onChange={(idx) => {
+        if (idx === -1 && isOpen && !busy) {
+          onCancel();
+        }
       }}
-    >
-      <View className="bg-white px-4 pb-6 pt-3 rounded-t-3xl">
-        {/* Drag Indicator */}
-        <View className="items-center mb-1">
-          <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
-        </View>
+      footerButton={
+        <View className="gap-2">
+          <BoxButton
+            label={confirmLabel}
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={busy}
+            disabled={busy}
+            leftIcon={shieldIcon}
+            onPress={() => void handleConfirmWithBiometrics()}
+          />
 
+          <BoxButton
+            label="Decline"
+            variant="outline"
+            size="md"
+            fullWidth
+            disabled={busy}
+            onPress={onCancel}
+          />
+        </View>
+      }
+    >
+      <View className="pb-2">
         {/* Merchant / Mini App Header */}
-        <View className="w-full items-center mt-3 mb-4 gap-1">
-          <View className="w-14 h-14 rounded-2xl bg-[#F6EBFE] items-center justify-center overflow-hidden mb-1">
+        <View className="mb-4 mt-1 w-full items-center gap-1">
+          <View className="mb-1 h-14 w-14 items-center justify-center overflow-hidden rounded-squircle border border-border-hairline bg-brand-50">
             {app.iconUrl ? (
               <Image
                 source={{ uri: app.iconUrl }}
                 accessibilityLabel={app.name}
-                className="w-14 h-14"
+                className="h-14 w-14"
+                resizeMode="cover"
               />
             ) : (
-              <Icon name="credit-card" size={28} color={colors.brand[700]} />
+              <Ionicons
+                name="card-outline"
+                size={28}
+                color={colors.brand[700]}
+              />
             )}
           </View>
-          <Text className="text-[13px] font-medium text-[#6B7280]">
+
+          <Text className="text-[13px] leading-[18px] font-medium text-text-secondary">
             Payment Request from {app.name}
           </Text>
-          <Text className="text-[28px] font-bold text-[#111827] mt-1">
+
+          <Text className="mt-1 text-[28px] leading-[34px] font-bold text-text-primary">
             {formattedAmount}{' '}
-            <Text className="text-[16px] font-semibold text-[#6B7280]">
+            <Text className="text-[16px] leading-[22px] font-semibold text-text-secondary">
               {currency}
             </Text>
           </Text>
         </View>
 
         {/* Payment Details Card */}
-        <View
-          className={`w-full rounded-2xl ${tw.surface.secondary} ${tw.border.hairline} divide-y divide-[#E5E7EB] mb-4`}
+        <Card
+          elevated={false}
+          className="mb-4 bg-surface-secondary"
+          bodyClassName="p-0"
         >
-          <Flex justify="between" align="center" className="px-4 py-3">
-            <Text className="text-[13px] text-[#6B7280]">Payee</Text>
-            <Text className="text-[14px] font-semibold text-[#111827]">
+          <View className="flex-row items-center justify-between px-4 py-3">
+            <Text className="text-[13px] leading-[18px] text-text-secondary">
+              Payee
+            </Text>
+            <Text className="text-[14px] leading-[19px] font-semibold text-text-primary">
               {app.name}
             </Text>
-          </Flex>
+          </View>
 
           {request.memo ? (
-            <Flex
-              justify="between"
-              align="center"
-              className="px-4 py-3 gap-3"
-            >
-              <Text className="text-[13px] text-[#6B7280]">Memo</Text>
+            <View className="flex-row items-center justify-between gap-3 border-t border-border-hairline px-4 py-3">
+              <Text className="text-[13px] leading-[18px] text-text-secondary">
+                Memo
+              </Text>
               <Text
-                className="text-[14px] text-[#111827] flex-1 text-right"
                 numberOfLines={2}
+                className="flex-1 text-right text-[14px] leading-[19px] text-text-primary"
               >
                 {request.memo}
               </Text>
-            </Flex>
+            </View>
           ) : null}
 
           {request.orderId ? (
-            <Flex justify="between" align="center" className="px-4 py-3">
-              <Text className="text-[13px] text-[#6B7280]">Order Ref</Text>
-              <Text className="text-[12px] font-medium text-[#6B7280]">
+            <View className="flex-row items-center justify-between border-t border-border-hairline px-4 py-3">
+              <Text className="text-[13px] leading-[18px] text-text-secondary">
+                Order Ref
+              </Text>
+              <Text className="text-[12px] leading-[16px] font-medium text-text-secondary">
                 {request.orderId.slice(0, 8)}…
               </Text>
-            </Flex>
+            </View>
           ) : null}
-        </View>
+        </Card>
 
         {authError ? (
-          <Flex
-            align="center"
-            className="w-full rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 mb-4 gap-2"
-          >
-            <Icon
-              name="exclamation-circle"
+          <View className="mb-2 flex-row items-center gap-2 rounded-lg border border-status-danger/30 bg-status-danger/10 px-3.5 py-2.5">
+            <Ionicons
+              name="alert-circle"
               size={18}
               color={colors.status.danger}
             />
-            <Text className="text-[12px] text-[#EF4444] flex-1">
+            <Text className="flex-1 text-[12px] leading-[16px] font-medium text-status-danger">
               {authError}
             </Text>
-          </Flex>
+          </View>
         ) : null}
-
-        {/* Actions */}
-        <View className="w-full gap-2">
-          <Button
-            type="primary"
-            disabled={busy}
-            loading={busy}
-            onPress={handleConfirmWithBiometrics}
-            style={{
-              height: 48,
-              borderRadius: 12,
-              backgroundColor: colors.brand[700],
-              borderColor: colors.brand[700],
-            }}
-          >
-            <Flex align="center" justify="center" className="gap-1.5">
-              {!busy ? (
-                <Icon
-                  name="safety-certificate"
-                  size={18}
-                  color={colors.text.inverse}
-                />
-              ) : null}
-              <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-                {isProcessing
-                  ? 'Processing Payment...'
-                  : isAuthenticating
-                    ? 'Verifying Identity...'
-                    : `Confirm & Pay ${formattedAmount} ${currency}`}
-              </Text>
-            </Flex>
-          </Button>
-
-          <Button
-            disabled={busy}
-            onPress={onCancel}
-            style={{
-              height: 44,
-              borderRadius: 12,
-              backgroundColor: colors.surface.primary,
-              borderColor: colors.border.hairline,
-            }}
-          >
-            Decline
-          </Button>
-        </View>
       </View>
-    </Modal>
+    </BottomSheet>
   );
 }

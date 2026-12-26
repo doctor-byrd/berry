@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import {
   MiniAppLaunchBundle,
   MiniAppScope,
@@ -14,6 +14,7 @@ import { MiniAppConsentSheet } from '../../components/miniapps/MiniAppConsentShe
 import { MiniAppPaymentSheet } from '../../components/miniapps/MiniAppPaymentSheet';
 import { MiniAppWebViewHost } from '../../components/miniapps/MiniAppWebViewHost';
 import { useAuth } from '../../components/auth/AuthContext';
+import { BoxButton, Spinner } from '../../components/ui';
 import {
   MiniAppHostCallbacks,
   RequestPaymentPayload,
@@ -23,7 +24,7 @@ import {
   PreparedMiniAppBundle,
 } from '../../lib/bundle-manager';
 import { API_BASE_URL, platform } from '../../lib/api';
-import { colors } from '../../lib/design';
+import { colors, platform_name } from '../../lib/design';
 
 type PaymentTransferResult = Awaited<
   ReturnType<MiniAppHostCallbacks['requestPayment']>
@@ -75,6 +76,7 @@ async function callScopedBff<T>(
 
   return envelope.data;
 }
+
 export default function MiniAppRuntimeScreen() {
   const { appId } = useLocalSearchParams<{ appId: string }>();
   const router = useRouter();
@@ -183,6 +185,7 @@ export default function MiniAppRuntimeScreen() {
       setIsSavingConsent(false);
     }
   };
+
   const handleApprovePayment = async () => {
     const current = pendingPaymentRef.current;
     if (!current || !launchBundle || isProcessingPayment) return;
@@ -246,7 +249,6 @@ export default function MiniAppRuntimeScreen() {
       current.reject(err);
     }
   };
-
   const hostCallbacks = useMemo<MiniAppHostCallbacks>(
     () => ({
       getUserProfile: async () => ({
@@ -271,8 +273,9 @@ export default function MiniAppRuntimeScreen() {
           setPendingPayment({ request, resolve, reject });
         }),
       shareToFeed: async ({ launch, request }) => {
+        const scheme = platform_name.toLowerCase();
         const content = request.deepLinkPath
-          ? `${request.text}\nberry://miniapps/${launch.app.slug}${request.deepLinkPath}`
+          ? `${request.text}\n${scheme}://miniapps/${launch.app.slug}${request.deepLinkPath}`
           : request.text;
 
         const post = await callScopedBff<{ id: string }>(
@@ -310,61 +313,53 @@ export default function MiniAppRuntimeScreen() {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#FFFFFF]">
+    <SafeAreaView className="flex-1 bg-surface-primary">
       <View className="flex-1 w-full max-w-[440px] self-center items-center justify-center px-6 gap-3">
         {errorMessage ? (
           <>
-            <View className="w-14 h-14 rounded-2xl bg-[#FEF2F2] items-center justify-center">
-              <Icon
-                name="safety-certificate"
+            <View className="h-14 w-14 items-center justify-center rounded-squircle bg-status-danger/10">
+              <Ionicons
+                name="shield-outline"
                 size={28}
                 color={colors.status.danger}
               />
             </View>
-            <Text className="text-[18px] font-bold text-[#111827] text-center">
+
+            <Text className="text-center text-[18px] leading-[24px] font-bold text-text-primary">
               Unable to Open Mini App
             </Text>
-            <Text className="text-[13px] text-[#6B7280] text-center">
+
+            <Text className="text-center text-[13px] leading-[18px] text-text-secondary">
               {errorMessage}
             </Text>
-            <View className="w-full mt-2 gap-2">
-              <Button
-                type="primary"
-                onPress={() => void bootstrapMiniApp()}
-                style={{
-                  height: 48,
-                  borderRadius: 12,
-                  backgroundColor: colors.brand[700],
-                  borderColor: colors.brand[700],
-                }}
-              >
-                <Text className="text-[15px] font-semibold text-[#FFFFFF]">
-                  Try Again
-                </Text>
-              </Button>
 
-              <Button
+            <View className="mt-2 w-full gap-2">
+              <BoxButton
+                label="Try Again"
+                variant="primary"
+                size="lg"
+                fullWidth
+                onPress={() => void bootstrapMiniApp()}
+              />
+
+              <BoxButton
+                label="Go Back"
+                variant="outline"
+                size="md"
+                fullWidth
                 onPress={handleClose}
-                style={{
-                  height: 44,
-                  borderRadius: 12,
-                  backgroundColor: colors.surface.primary,
-                  borderColor: colors.border.hairline,
-                }}
-              >
-                <Text className="text-[14px] font-medium text-[#111827]">
-                  Go Back
-                </Text>
-              </Button>
+              />
             </View>
           </>
         ) : (
           <>
-            <ActivityIndicator size="large" color={colors.brand[700]} />
-            <Text className="text-[15px] font-semibold text-[#111827]">
-              {appSummary?.name ?? 'Berry Mini App'}
+            <Spinner size="lg" tone="brand" />
+            <Text className="text-[15px] leading-[20px] font-semibold text-text-primary">
+              {appSummary?.name ?? `${platform_name} Mini App`}
             </Text>
-            <Text className="text-[13px] text-[#6B7280]">{statusLabel}</Text>
+            <Text className="text-[13px] leading-[18px] text-text-secondary">
+              {statusLabel}
+            </Text>
           </>
         )}
       </View>

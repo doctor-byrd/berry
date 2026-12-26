@@ -1,14 +1,13 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image, Text, View } from 'react-native';
 import WebView, {
   WebViewMessageEvent,
   WebViewNavigation,
 } from 'react-native-webview';
 import * as WebBrowser from 'expo-web-browser';
-import { Button, Flex, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { MiniAppLaunchBundle } from '@project/miniapp-sdk';
-
+import { Empty, IconButton, Spinner, TopNavigation } from '../ui';
 import { PreparedMiniAppBundle } from '../../lib/bundle-manager';
 import {
   buildMiniAppBridgeScript,
@@ -19,7 +18,7 @@ import {
   MiniAppHostCallbacks,
 } from '../../lib/bridge-handler';
 import { useMiniAppDataRooms } from '../../lib/use-miniapp-datarooms';
-import { colors, tw } from '../../lib/design';
+import { colors } from '../../lib/design';
 
 export interface MiniAppWebViewHostProps {
   launch: MiniAppLaunchBundle;
@@ -105,84 +104,80 @@ export function MiniAppWebViewHost({
   );
 
   return (
-    <SafeAreaView className={`flex-1 ${tw.surface.primary}`} edges={['top']}>
-      {/* 56px Top Header Bar (always native so guest cannot trap user) */}
-      <Flex
-        justify="between"
-        align="center"
-        className={`h-14 px-4 ${tw.surface.primary} ${tw.border.dividerBottom}`}
-      >
-        <Flex align="center" className="flex-1 mr-3 gap-2.5">
-          <View className="w-9 h-9 rounded-xl bg-[#F6EBFE] items-center justify-center overflow-hidden">
+    <View className="flex-1 bg-surface-primary">
+      {/* Native 56px Top Header Bar (always host-controlled so guest cannot trap user) */}
+      <TopNavigation
+        variant="sub"
+        bordered
+        leftSlot={
+          <View className="h-9 w-9 items-center justify-center overflow-hidden rounded-squircle border border-border-hairline bg-brand-50">
             {launch.app.iconUrl ? (
               <Image
                 source={{ uri: launch.app.iconUrl }}
                 accessibilityLabel={launch.app.name}
-                className="w-9 h-9"
+                className="h-9 w-9"
+                resizeMode="cover"
               />
             ) : (
-              <Icon name="appstore" size={18} color={colors.brand[700]} />
+              <Ionicons
+                name="apps-outline"
+                size={18}
+                color={colors.brand[700]}
+              />
             )}
           </View>
-
-          <View className="flex-1">
-            <Flex align="center" className="gap-1">
+        }
+        centerSlot={
+          <View className="flex-1 justify-center">
+            <View className="flex-row items-center gap-1">
               <Text
-                className="text-[15px] font-semibold text-[#111827]"
                 numberOfLines={1}
+                className="flex-shrink text-[15px] leading-[20px] font-semibold text-text-primary"
               >
                 {launch.app.name}
               </Text>
-              <Icon
-                name="safety-certificate"
+              <Ionicons
+                name="shield-checkmark"
                 size={14}
                 color={colors.status.success}
               />
-            </Flex>
-            <Text className="text-[11px] text-[#6B7280]" numberOfLines={1}>
+            </View>
+            <Text
+              numberOfLines={1}
+              className="text-[11px] leading-[14px] text-text-secondary"
+            >
               v{launch.version} • Verified Sandbox
             </Text>
           </View>
-        </Flex>
-
-        <Pressable
-          onPress={onClose}
-          accessibilityLabel="Close Mini App"
-          className="w-9 h-9 rounded-full bg-[#F5F6F8] active:bg-[#EBEDF0] items-center justify-center"
-        >
-          <Icon name="close" size={18} color={colors.text.primary} />
-        </Pressable>
-      </Flex>
+        }
+        rightSlot={
+          <IconButton
+            accessibilityLabel="Close Mini App"
+            onPress={onClose}
+            icon={
+              <Ionicons name="close" size={20} color={colors.text.primary} />
+            }
+            className="bg-surface-secondary"
+          />
+        }
+      />
 
       {/* Hardened Local Bundle WebView */}
-      <View className="flex-1 bg-[#F5F6F8]">
+      <View className="relative flex-1 bg-surface-secondary">
         {loadError ? (
-          <View className="flex-1 items-center justify-center px-6 gap-3">
-            <Icon
-              name="exclamation-circle"
-              size={40}
-              color={colors.status.danger}
-            />
-            <Text className="text-[15px] font-semibold text-[#111827] text-center">
-              Unable to load {launch.app.name}
-            </Text>
-            <Text className="text-[13px] text-[#6B7280] text-center">
-              {loadError}
-            </Text>
-            <Button
-              type="primary"
-              onPress={onClose}
-              style={{
-                height: 44,
-                borderRadius: 12,
-                paddingHorizontal: 24,
-                backgroundColor: colors.brand[700],
-                borderColor: colors.brand[700],
-              }}
-            >
-              Close Mini App
-            </Button>
-          </View>
+          <Empty
+            icon={
+              <Ionicons
+                name="alert-circle-outline"
+                size={28}
+                color={colors.status.danger}
+              />
+            }
+            title={`Unable to load ${launch.app.name}`}
+            description={loadError}
+            actionLabel="Close Mini App"
+            onAction={onClose}
+          />
         ) : (
           <WebView
             ref={webViewRef}
@@ -209,12 +204,12 @@ export function MiniAppWebViewHost({
           />
         )}
 
-        {isLoading && !loadError && (
-          <View className="absolute inset-0 bg-white/80 items-center justify-center">
-            <ActivityIndicator size="large" color={colors.brand[700]} />
+        {isLoading && !loadError ? (
+          <View className="absolute inset-0 items-center justify-center bg-surface-primary/80">
+            <Spinner size="lg" tone="brand" />
           </View>
-        )}
+        ) : null}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }

@@ -1,24 +1,27 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   ScrollView,
   Share,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import QRCode from 'react-native-qrcode-svg';
-import { Button, Flex, Icon } from '@ant-design/react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { PaymentIntent, SdkError } from '@project/platform-sdk';
 import { useAuth } from '../../components/auth/AuthContext';
+import {
+  BoxButton,
+  Card,
+  Input,
+  Spinner,
+  TopNavigation,
+} from '../../components/ui';
 import { platform } from '../../lib/api';
-import { colors, spacing } from '../../lib/design';
+import { colors } from '../../lib/design';
 
 function parseDecimalToMinor(raw: string, decimals: number): string | null {
   const cleaned = raw.trim().replace(/,/g, '');
@@ -45,7 +48,6 @@ function formatMinor(minorStr: string, decimals = 6): string {
 
 export default function ReceiveQrScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { user } = useAuth();
 
   const [amountInput, setAmountInput] = useState('');
@@ -128,44 +130,25 @@ export default function ReceiveQrScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 bg-[#F5F6F8]"
+      className="flex-1 bg-surface-secondary"
     >
-      {/* Top 56px Header */}
-      <View
-        style={{ paddingTop: insets.top }}
-        className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
-      >
-        <Flex
-          justify="between"
-          align="center"
-          style={{ height: spacing.headerHeight }}
-          className="px-3 w-full max-w-[680px] self-center"
-        >
-          <Flex align="center" className="gap-2">
-            <Pressable
-              onPress={() =>
-                router.canGoBack() ? router.back() : router.replace('/wallet')
-              }
-              accessibilityLabel="Back"
-              className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-            >
-              <Icon name="left" size={20} color={colors.text.primary} />
-            </Pressable>
-            <Text className="text-[20px] font-bold text-[#111827]">
-              Receive Payment
-            </Text>
-          </Flex>
-
-          <Pressable
+      <TopNavigation
+        variant="sub"
+        title="Receive Payment"
+        bordered
+        onBack={() =>
+          router.canGoBack() ? router.back() : router.replace('/wallet')
+        }
+        rightSlot={
+          <BoxButton
+            label="Scan QR"
+            variant="tinted"
+            size="xs"
             onPress={() => router.push('/wallet/scan' as never)}
-            className="bg-[#F6EBFE] px-3 py-1.5 rounded-full"
-          >
-            <Text className="text-[12px] font-semibold text-[#560591]">
-              Scan QR
-            </Text>
-          </Pressable>
-        </Flex>
-      </View>
+            className="rounded-full px-3"
+          />
+        }
+      />
 
       <ScrollView
         className="flex-1"
@@ -174,11 +157,11 @@ export default function ReceiveQrScreen() {
       >
         <View className="w-full max-w-[680px] self-center p-4 gap-3">
           {/* QR Display Card */}
-          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-5 items-center">
-            <Text className="text-[15px] font-bold text-[#111827]">
+          <Card bodyClassName="p-5 items-center">
+            <Text className="text-[15px] leading-[20px] font-bold text-text-primary">
               {user?.displayName ?? user?.email ?? 'My Wallet'}
             </Text>
-            <Text className="text-[12px] text-[#6B7280] mt-0.5">
+            <Text className="mt-0.5 text-[12px] leading-[16px] text-text-secondary">
               {intent?.amount
                 ? `Requesting ${formatMinor(intent.amount, decimals)} ${
                     intent.currency
@@ -186,141 +169,106 @@ export default function ReceiveQrScreen() {
                 : `Open Amount • ${currency}`}
             </Text>
 
-            <View className="my-5 w-52 h-52 rounded-2xl bg-[#FFFFFF] border-2 border-[#D49EFC] items-center justify-center p-4">
+            <View className="my-5 h-52 w-52 items-center justify-center rounded-2xl border-2 border-brand-100 bg-surface-primary p-4">
               {createIntentMutation.isPending ? (
-                <ActivityIndicator size="large" color={colors.brand[700]} />
+                <Spinner size="lg" tone="brand" />
               ) : intent?.qrPayload ? (
                 <QRCode
                   value={intent.qrPayload}
                   size={172}
                   color={colors.text.primary}
-                  backgroundColor="#FFFFFF"
+                  backgroundColor={colors.surface.primary}
                 />
               ) : (
-                <Text className="text-[12px] text-[#6B7280] text-center">
+                <Text className="text-center text-[12px] leading-[16px] text-text-secondary">
                   Generating QR...
                 </Text>
               )}
             </View>
 
             {intent?.qrPayload ? (
-              <View className="w-full bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl p-3 mb-4">
-                <Text className="text-[10px] font-semibold text-[#6B7280] uppercase mb-1">
+              <View className="mb-4 w-full rounded-lg border border-border-hairline bg-surface-secondary p-3">
+                <Text className="mb-1 text-[10px] leading-[14px] font-semibold uppercase text-text-secondary">
                   Payment Link / Payload
                 </Text>
                 <Text
                   selectable
                   numberOfLines={2}
-                  className="text-[12px] font-mono text-[#111827]"
+                  className="font-mono text-[12px] leading-[16px] text-text-primary"
                 >
                   {intent.qrPayload}
                 </Text>
               </View>
             ) : null}
 
-            <Flex align="center" className="w-full gap-2.5">
-              <View className="flex-1">
-                <Button
-                  type="primary"
-                  disabled={!intent}
-                  onPress={() => void handleSharePayload()}
-                  style={{
-                    height: 46,
-                    borderRadius: 12,
-                    backgroundColor: colors.brand[700],
-                    borderColor: colors.brand[700],
-                  }}
-                >
-                  <Flex align="center" justify="center" className="gap-1.5">
-                    <Icon
-                      name="share-alt"
-                      size={16}
-                      color={colors.text.inverse}
-                    />
-                    <Text className="text-[14px] font-semibold text-[#FFFFFF]">
-                      Share Link
-                    </Text>
-                  </Flex>
-                </Button>
-              </View>
+            <View className="w-full flex-row items-center gap-2.5">
+              <BoxButton
+                label="Share Link"
+                variant="primary"
+                size="md"
+                disabled={!intent}
+                leftIcon={
+                  <Ionicons
+                    name="share-outline"
+                    size={16}
+                    color={colors.text.inverse}
+                  />
+                }
+                onPress={() => void handleSharePayload()}
+                className="flex-1"
+              />
 
               {intent?.amount ? (
-                <Button
-                  disabled={cancelIntentMutation.isPending}
+                <BoxButton
+                  label="Reset"
+                  variant="outline"
+                  size="md"
                   loading={cancelIntentMutation.isPending}
                   onPress={() => cancelIntentMutation.mutate(intent.id)}
-                  style={{
-                    height: 46,
-                    borderRadius: 12,
-                    paddingHorizontal: 18,
-                    backgroundColor: colors.surface.primary,
-                    borderColor: colors.border.hairline,
-                  }}
-                >
-                  <Text className="text-[14px] font-medium text-[#111827]">
-                    Reset
-                  </Text>
-                </Button>
+                  className="px-4"
+                />
               ) : null}
-            </Flex>
-          </View>
-
+            </View>
+          </Card>
           {/* Optional Fixed Amount Request Card */}
-          <View className="bg-[#FFFFFF] rounded-2xl border border-[#E5E7EB] p-4">
-            <Text className="text-[15px] font-bold text-[#111827] mb-1">
+          <Card>
+            <Text className="mb-1 text-[15px] leading-[20px] font-bold text-text-primary">
               Set Specific Amount (Optional)
             </Text>
-            <Text className="text-[12px] text-[#6B7280] mb-3">
+            <Text className="mb-3 text-[12px] leading-[16px] text-text-secondary">
               Create a fixed-amount request link that expires in 15 minutes.
             </Text>
 
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center mb-3">
-              <TextInput
+            <View className="gap-3">
+              <Input
                 value={amountInput}
                 onChangeText={(val) => {
                   setAmountInput(val);
                   setErrorMsg(null);
                 }}
                 placeholder={`Amount in ${currency} (e.g. 15.00)`}
-                placeholderTextColor={colors.text.muted}
                 keyboardType="decimal-pad"
-                className="text-[14px] text-[#111827] py-0"
               />
-            </View>
 
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-xl h-11 px-3 justify-center mb-3">
-              <TextInput
+              <Input
                 value={memoInput}
                 onChangeText={setMemoInput}
                 placeholder="Memo / description (optional)"
-                placeholderTextColor={colors.text.muted}
                 maxLength={240}
-                className="text-[14px] text-[#111827] py-0"
+                error={errorMsg ?? undefined}
+              />
+
+              <BoxButton
+                label="Generate Amount QR"
+                variant="tinted"
+                size="md"
+                fullWidth
+                loading={createIntentMutation.isPending}
+                disabled={!amountInput.trim()}
+                onPress={handleSetAmount}
               />
             </View>
-
-            {errorMsg ? (
-              <Text className="text-[12px] text-[#EF4444] mb-2.5">
-                {errorMsg}
-              </Text>
-            ) : null}
-
-            <Button
-              disabled={createIntentMutation.isPending || !amountInput.trim()}
-              loading={createIntentMutation.isPending}
-              onPress={handleSetAmount}
-              style={{
-                height: 46,
-                borderRadius: 12,
-                backgroundColor: colors.brand[50],
-                borderColor: colors.brand[50],
-              }}
-            >
-              <Text className="text-[14px] font-semibold text-[#560591]">
-                Generate Amount QR
-              </Text>
-            </Button>
-          </View>
+          </Card>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

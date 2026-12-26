@@ -1,18 +1,15 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Image,
   Pressable,
   RefreshControl,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Button, Flex, Icon, Modal } from '@ant-design/react-native';
+import GorhomBottomSheet from '@gorhom/bottom-sheet';
+import { Ionicons } from '@expo/vector-icons';
 import {
   Post,
   PostVisibility,
@@ -21,25 +18,36 @@ import {
   SocialProfile,
 } from '@project/platform-sdk';
 import { PostCard } from '../../components/social/PostCard';
+import {
+  BottomSheet,
+  BoxButton,
+  Card,
+  Chip,
+  ChipGroup,
+  Empty,
+  FloatingActionButton,
+  IconButton,
+  Input,
+  Profile,
+  Spinner,
+  Tabs,
+  TextButton,
+  ToastOverlay,
+  TopNavigation,
+} from '../../components/ui';
 import { platform, queryClient } from '../../lib/api';
-import { colors, spacing } from '../../lib/design';
+import { colors } from '../../lib/design';
 
 type ActiveFeedTab = 'home' | 'explore';
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 0 || !parts[0]) return '?';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 export default function SocialTimelineScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
+  const composerSheetRef = useRef<GorhomBottomSheet>(null);
 
   const [activeTab, setActiveTab] = useState<ActiveFeedTab>('home');
   const [selectedHashtag, setSelectedHashtag] = useState<string | null>(null);
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Composer sheet state
   const [isComposerOpen, setIsComposerOpen] = useState(false);
@@ -47,6 +55,18 @@ export default function SocialTimelineScreen() {
   const [visibility, setVisibility] = useState<PostVisibility>('public');
   const [taggedProduct, setTaggedProduct] = useState<Product | null>(null);
   const [composerError, setComposerError] = useState<string | null>(null);
+
+  const openComposerSheet = useCallback(() => {
+    setComposerError(null);
+    setIsComposerOpen(true);
+    composerSheetRef.current?.snapToIndex(0);
+  }, []);
+
+  const closeComposerSheet = useCallback(() => {
+    composerSheetRef.current?.close();
+    setIsComposerOpen(false);
+    setComposerError(null);
+  }, []);
 
   const myProfileQuery = useQuery({
     queryKey: ['social', 'profile', 'me'],
@@ -127,10 +147,10 @@ export default function SocialTimelineScreen() {
       });
     },
     onSuccess: () => {
-      setIsComposerOpen(false);
+      closeComposerSheet();
       setDraftContent('');
       setTaggedProduct(null);
-      setComposerError(null);
+      setToastMessage('Post published');
       void queryClient.invalidateQueries({ queryKey: ['social', 'feed'] });
       void queryClient.invalidateQueries({ queryKey: ['social', 'profile'] });
     },
@@ -157,100 +177,63 @@ export default function SocialTimelineScreen() {
   const trendingTags = trendingQuery.data?.tags ?? [];
   const suggestedUsers = suggestedQuery.data?.items ?? [];
   const sellerProducts = myProductsQuery.data?.items ?? [];
-
   return (
-    <View className="flex-1 bg-[#FFFFFF]">
-      {/* Top 56px Chrome + Pinned Feed Tabs */}
-      <View
-        style={{ paddingTop: insets.top }}
-        className="bg-[#FFFFFF] border-b border-[#E5E7EB]"
-      >
-        <View className="w-full max-w-[680px] self-center">
-          <Flex
-            justify="between"
-            align="center"
-            style={{ height: spacing.headerHeight }}
-            className="px-3"
-          >
-            <Flex align="center" className="gap-2">
-              <Pressable
+    <View className="flex-1 bg-surface-secondary">
+      <TopNavigation
+        variant="sub"
+        title="Feed"
+        onBack={() =>
+          router.canGoBack() ? router.back() : router.replace('/')
+        }
+        rightSlot={
+          <>
+            <IconButton
+              accessibilityLabel="Bookmarks"
+              onPress={() => router.push('/social/bookmarks' as never)}
+              icon={
+                <Ionicons
+                  name="bookmark-outline"
+                  size={21}
+                  color={colors.text.primary}
+                />
+              }
+            />
+
+            {myProfileQuery.data ? (
+              <IconButton
+                accessibilityLabel="My Social Profile"
                 onPress={() =>
-                  router.canGoBack() ? router.back() : router.replace('/')
+                  router.push(
+                    `/social/${myProfileQuery.data.handle}` as never,
+                  )
                 }
-                accessibilityLabel="Back"
-                className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-              >
-                <Icon name="left" size={20} color={colors.text.primary} />
-              </Pressable>
-              <Text className="text-[20px] font-bold text-[#111827]">
-                Feed
-              </Text>
-            </Flex>
+                icon={
+                  <Ionicons
+                    name="person-outline"
+                    size={21}
+                    color={colors.text.primary}
+                  />
+                }
+              />
+            ) : null}
+          </>
+        }
+      />
 
-            <Flex align="center" className="gap-2">
-              <Pressable
-                onPress={() => router.push('/social/bookmarks' as never)}
-                accessibilityLabel="Bookmarks"
-                className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-              >
-                <Icon name="book" size={20} color={colors.text.primary} />
-              </Pressable>
-
-              {myProfileQuery.data ? (
-                <Pressable
-                  onPress={() =>
-                    router.push(
-                      `/social/${myProfileQuery.data.handle}` as never,
-                    )
-                  }
-                  accessibilityLabel="My Social Profile"
-                  className="w-9 h-9 rounded-full items-center justify-center active:bg-[#F5F6F8]"
-                >
-                  <Icon name="user" size={21} color={colors.text.primary} />
-                </Pressable>
-              ) : null}
-            </Flex>
-          </Flex>
-
-          {/* Underline Feed Switcher */}
-          <Flex className="px-4">
-            {(
-              [
-                { id: 'home', label: 'Following' },
-                { id: 'explore', label: 'Explore' },
-              ] as const
-            ).map((tab) => {
-              const isSelected = !selectedHashtag && activeTab === tab.id;
-              return (
-                <Pressable
-                  key={tab.id}
-                  onPress={() => {
-                    setSelectedHashtag(null);
-                    setActiveTab(tab.id);
-                  }}
-                  className="flex-1 py-2.5 items-center relative"
-                >
-                  <Text
-                    className={`text-[14px] ${
-                      isSelected
-                        ? 'font-bold text-[#111827]'
-                        : 'font-semibold text-[#6B7280]'
-                    }`}
-                  >
-                    {tab.label}
-                  </Text>
-                  {isSelected ? (
-                    <View className="absolute bottom-0 w-16 h-[3px] rounded-full bg-[#7214B8]" />
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </Flex>
-        </View>
-      </View>
+      <Tabs
+        activeKey={selectedHashtag ? '' : activeTab}
+        onChange={(key) => {
+          setSelectedHashtag(null);
+          setActiveTab(key as ActiveFeedTab);
+        }}
+        items={[
+          { key: 'home', label: 'Following' },
+          { key: 'explore', label: 'Explore' },
+        ]}
+      />
 
       <ScrollView
-        className="flex-1 bg-[#F5F6F8]"
+        className="flex-1"
         contentContainerStyle={{ paddingBottom: 88 }}
         refreshControl={
           <RefreshControl
@@ -263,63 +246,45 @@ export default function SocialTimelineScreen() {
         <View className="w-full max-w-[680px] self-center">
           {/* Active Hashtag Filter Banner */}
           {selectedHashtag ? (
-            <Flex
-              justify="between"
-              align="center"
-              className="bg-[#F6EBFE] px-4 py-2.5 border-b border-[#D49EFC]"
-            >
-              <Text className="text-[13px] font-bold text-[#560591]">
+            <View className="flex-row items-center justify-between border-b border-brand-100 bg-brand-50 px-4 py-2">
+              <Text className="text-[13px] leading-[18px] font-bold text-brand-900">
                 Showing #{selectedHashtag}
               </Text>
-              <Pressable onPress={() => setSelectedHashtag(null)}>
-                <Text className="text-[12px] font-semibold text-[#7214B8]">
-                  Clear
-                </Text>
-              </Pressable>
-            </Flex>
+              <TextButton
+                label="Clear"
+                variant="brand"
+                onPress={() => setSelectedHashtag(null)}
+                className="min-h-[28px] px-1"
+              />
+            </View>
           ) : null}
 
           {/* Trending Hashtags Strip */}
           {trendingTags.length > 0 ? (
-            <View className="bg-[#FFFFFF] border-b border-[#E5E7EB] py-2.5">
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
-              >
+            <View className="border-b border-border-hairline bg-surface-primary py-2.5">
+              <ChipGroup layout="scroll">
                 {trendingTags.map((item) => {
                   const isSelected = selectedHashtag === item.tag;
                   return (
-                    <Pressable
+                    <Chip
                       key={item.tag}
+                      label={`#${item.tag}`}
+                      selected={isSelected}
                       onPress={() =>
                         setSelectedHashtag(isSelected ? null : item.tag)
                       }
-                      className={`rounded-full px-3 py-1 ${
-                        isSelected ? 'bg-[#7214B8]' : 'bg-[#F5F6F8]'
-                      }`}
-                    >
-                      <Text
-                        className={`text-[12px] ${
-                          isSelected
-                            ? 'text-[#FFFFFF] font-bold'
-                            : 'text-[#6B7280] font-semibold'
-                        }`}
-                      >
-                        #{item.tag}
-                      </Text>
-                    </Pressable>
+                    />
                   );
                 })}
-              </ScrollView>
+              </ChipGroup>
             </View>
           ) : null}
 
           {/* Who to Follow Carousel (shown on Explore or empty Home) */}
           {(activeTab === 'explore' || posts.length === 0) &&
           suggestedUsers.length > 0 ? (
-            <View className="bg-[#FFFFFF] border-b border-[#E5E7EB] py-3.5 mb-2">
-              <Text className="text-[13px] font-bold text-[#111827] px-4 mb-2.5">
+            <View className="mb-2 border-b border-border-hairline bg-surface-primary py-3.5">
+              <Text className="mb-2.5 px-4 text-[13px] leading-[18px] font-bold text-text-primary">
                 Suggested Accounts
               </Text>
               <ScrollView
@@ -331,9 +296,11 @@ export default function SocialTimelineScreen() {
                   const isFollowing =
                     followedIds.has(person.userId) || person.isFollowing;
                   return (
-                    <View
+                    <Card
                       key={person.userId}
-                      className="w-36 bg-[#F5F6F8] border border-[#E5E7EB] rounded-2xl p-3 items-center"
+                      elevated={false}
+                      className="w-36 bg-surface-secondary"
+                      bodyClassName="p-3 items-center"
                     >
                       <Pressable
                         onPress={() =>
@@ -341,52 +308,35 @@ export default function SocialTimelineScreen() {
                         }
                         className="items-center"
                       >
-                        <View className="w-12 h-12 rounded-full bg-[#F6EBFE] items-center justify-center overflow-hidden">
-                          {person.avatarUrl ? (
-                            <Image
-                              source={{ uri: person.avatarUrl }}
-                              accessibilityLabel={person.displayName}
-                              className="w-full h-full"
-                              resizeMode="cover"
-                            />
-                          ) : (
-                            <Text className="text-[15px] font-bold text-[#7214B8]">
-                              {getInitials(person.displayName)}
-                            </Text>
-                          )}
-                        </View>
+                        <Profile
+                          name={person.displayName}
+                          uri={person.avatarUrl}
+                          size="md"
+                        />
 
                         <Text
                           numberOfLines={1}
-                          className="text-[13px] font-bold text-[#111827] mt-2 text-center"
+                          className="mt-2 text-center text-[13px] leading-[18px] font-bold text-text-primary"
                         >
                           {person.displayName}
                         </Text>
                         <Text
                           numberOfLines={1}
-                          className="text-[11px] text-[#6B7280] mb-2.5"
+                          className="mb-2.5 text-[11px] leading-[14px] text-text-secondary"
                         >
                           @{person.handle}
                         </Text>
                       </Pressable>
 
-                      <Pressable
+                      <BoxButton
+                        label={isFollowing ? 'Following' : 'Follow'}
+                        size="xs"
+                        fullWidth
+                        toggleState={isFollowing ? 'on' : 'off'}
                         onPress={() => followMutation.mutate(person)}
-                        className={`w-full py-1.5 rounded-full items-center ${
-                          isFollowing
-                            ? 'bg-[#FFFFFF] border border-[#E5E7EB]'
-                            : 'bg-[#7214B8]'
-                        }`}
-                      >
-                        <Text
-                          className={`text-[11px] font-bold ${
-                            isFollowing ? 'text-[#111827]' : 'text-[#FFFFFF]'
-                          }`}
-                        >
-                          {isFollowing ? 'Following' : 'Follow'}
-                        </Text>
-                      </Pressable>
-                    </View>
+                        className="rounded-full"
+                      />
+                    </Card>
                   );
                 })}
               </ScrollView>
@@ -396,17 +346,28 @@ export default function SocialTimelineScreen() {
           {/* Timeline Posts */}
           {feedQuery.isLoading ? (
             <View className="py-12 items-center">
-              <ActivityIndicator size="large" color={colors.brand[700]} />
+              <Spinner size="lg" tone="brand" />
             </View>
           ) : posts.length === 0 ? (
-            <View className="bg-[#FFFFFF] py-12 px-6 items-center border-b border-[#E5E7EB]">
-              <Icon name="compass" size={32} color={colors.text.muted} />
-              <Text className="text-[15px] font-bold text-[#111827] mt-2">
-                Nothing here yet
-              </Text>
-              <Text className="text-[13px] text-[#6B7280] text-center mt-1">
-                Follow creators or switch to Explore to discover posts.
-              </Text>
+            <View className="border-b border-border-hairline bg-surface-primary">
+              <Empty
+                icon={
+                  <Ionicons
+                    name="compass-outline"
+                    size={28}
+                    color={colors.brand[700]}
+                  />
+                }
+                title="Nothing here yet"
+                description="Follow creators or switch to Explore to discover posts."
+                actionLabel={activeTab === 'home' ? 'Explore Feed' : undefined}
+                actionVariant="tinted"
+                onAction={
+                  activeTab === 'home'
+                    ? () => setActiveTab('explore')
+                    : undefined
+                }
+              />
             </View>
           ) : (
             posts.map((post) => (
@@ -430,165 +391,108 @@ export default function SocialTimelineScreen() {
       </ScrollView>
 
       {/* Floating "+" Compose Button */}
-      <Pressable
-        onPress={() => {
-          setComposerError(null);
-          setIsComposerOpen(true);
-        }}
+      <FloatingActionButton
         accessibilityLabel="Create Post"
-        style={{ bottom: Math.max(insets.bottom, 16) + 8 }}
-        className="absolute right-4 w-14 h-14 rounded-full bg-[#7214B8] active:bg-[#560591] items-center justify-center shadow-md"
-      >
-        <Icon name="plus" size={26} color={colors.text.inverse} />
-      </Pressable>
+        onPress={openComposerSheet}
+      />
 
-      {/* Post Composer Bottom Sheet Modal */}
-      <Modal
-        popup
-        visible={isComposerOpen}
-        animationType="slide-up"
-        maskClosable={!createPostMutation.isPending}
-        onClose={() => setIsComposerOpen(false)}
-        styles={{
-          popupSlideUp: {
-            backgroundColor: colors.surface.primary,
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-          },
-        }}
-      >
-        <View className="bg-[#FFFFFF] px-4 pb-6 pt-3 rounded-t-3xl">
-          <View className="items-center mb-1">
-            <View className="w-10 h-1 rounded-full bg-[#E5E7EB]" />
-          </View>
-
-          <View className="w-full mt-2 mb-2 gap-3">
-            <Flex justify="between" align="center">
-              <Text className="text-[18px] font-bold text-[#111827]">
-                New Post
-              </Text>
-
-              <Flex align="center" className="gap-2">
-                {/* Visibility Toggle */}
-                <Pressable
-                  onPress={() =>
-                    setVisibility((v) =>
-                      v === 'public' ? 'followers' : 'public',
-                    )
-                  }
-                  className="bg-[#F6EBFE] px-3 py-1.5 rounded-full flex-row items-center gap-1"
-                >
-                  <Icon
-                    name={visibility === 'public' ? 'global' : 'team'}
-                    size={14}
-                    color={colors.brand[700]}
-                  />
-                  <Text className="text-[12px] font-semibold text-[#560591] capitalize">
-                    {visibility}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => setIsComposerOpen(false)}
-                  className="w-8 h-8 rounded-full bg-[#F5F6F8] items-center justify-center"
-                >
-                  <Icon name="close" size={16} color={colors.text.primary} />
-                </Pressable>
-              </Flex>
-            </Flex>
-
-            <View className="bg-[#F5F6F8] border border-[#E5E7EB] rounded-2xl p-3 min-h-[120px]">
-              <TextInput
-                value={draftContent}
-                onChangeText={(val) => {
-                  setDraftContent(val);
-                  setComposerError(null);
-                }}
-                placeholder="What's happening?"
-                placeholderTextColor={colors.text.muted}
-                multiline
-                maxLength={2000}
-                autoFocus
-                className="text-[15px] text-[#111827] leading-[21px] min-h-[96px] py-0"
-                textAlignVertical="top"
-              />
-            </View>
-
-            {/* Optional Seller Product Tagging */}
-            {mySellerId && sellerProducts.length > 0 ? (
-              <View className="gap-1.5">
-                <Text className="text-[12px] font-semibold text-[#6B7280]">
-                  Tag a Product from Your Shop (Optional)
-                </Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ gap: 8 }}
-                >
-                  {sellerProducts.map((prod) => {
-                    const selected = taggedProduct?.id === prod.id;
-                    return (
-                      <Pressable
-                        key={prod.id}
-                        onPress={() =>
-                          setTaggedProduct(selected ? null : prod)
-                        }
-                        className={`px-3 py-1.5 rounded-full border ${
-                          selected
-                            ? 'bg-[#7214B8] border-[#7214B8]'
-                            : 'bg-[#F5F6F8] border-[#E5E7EB]'
-                        }`}
-                      >
-                        <Text
-                          className={`text-[12px] ${
-                            selected
-                              ? 'text-[#FFFFFF] font-bold'
-                              : 'text-[#111827] font-medium'
-                          }`}
-                        >
-                          {prod.name}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              </View>
-            ) : null}
-
-            {composerError ? (
-              <Text className="text-[12px] text-[#EF4444]">
-                {composerError}
-              </Text>
-            ) : null}
-
-            <Flex justify="between" align="center" className="pt-1">
-              <Text className="text-[12px] text-[#9CA3AF]">
-                {draftContent.length} / 2000
-              </Text>
-
-              <Button
-                type="primary"
-                disabled={
-                  createPostMutation.isPending || !draftContent.trim()
+      {/* Post Composer Bottom Sheet */}
+      <BottomSheet
+        ref={composerSheetRef}
+        mode="modal"
+        snapPoints={['65%', '88%']}
+        initialIndex={-1}
+        enableDynamicSizing={false}
+        title="New Post"
+        headerRightAction={
+          <Chip
+            label={visibility === 'public' ? 'Public' : 'Followers'}
+            selected
+            leadingMedia={
+              <Ionicons
+                name={
+                  visibility === 'public'
+                    ? 'globe-outline'
+                    : 'people-outline'
                 }
-                loading={createPostMutation.isPending}
-                onPress={() => createPostMutation.mutate()}
-                style={{
-                  height: 44,
-                  borderRadius: 12,
-                  paddingHorizontal: 24,
-                  backgroundColor: colors.brand[700],
-                  borderColor: colors.brand[700],
-                }}
-              >
-                <Text className="text-[14px] font-semibold text-[#FFFFFF]">
-                  {createPostMutation.isPending ? 'Posting...' : 'Post'}
-                </Text>
-              </Button>
-            </Flex>
+                size={14}
+                color={colors.brand[700]}
+              />
+            }
+            onPress={() =>
+              setVisibility((v) => (v === 'public' ? 'followers' : 'public'))
+            }
+          />
+        }
+        onClose={closeComposerSheet}
+        onChange={(idx) => {
+          if (idx === -1) {
+            setIsComposerOpen(false);
+            setComposerError(null);
+          }
+        }}
+        footerButton={
+          <View className="flex-row items-center justify-between gap-3">
+            <Text className="text-[12px] leading-[16px] text-text-muted">
+              {draftContent.length} / 2000
+            </Text>
+
+            <BoxButton
+              label={createPostMutation.isPending ? 'Posting...' : 'Post'}
+              variant="primary"
+              size="md"
+              loading={createPostMutation.isPending}
+              disabled={!draftContent.trim()}
+              onPress={() => createPostMutation.mutate()}
+              className="px-7"
+            />
           </View>
+        }
+      >
+        <View className="gap-3.5 pb-4">
+          <Input
+            value={draftContent}
+            onChangeText={(val) => {
+              setDraftContent(val);
+              setComposerError(null);
+            }}
+            placeholder="What's happening?"
+            multiline
+            maxLength={2000}
+            autoFocus={isComposerOpen}
+            error={composerError ?? undefined}
+          />
+
+          {/* Optional Seller Product Tagging */}
+          {mySellerId && sellerProducts.length > 0 ? (
+            <View className="gap-2">
+              <Text className="text-[12px] leading-[16px] font-semibold text-text-secondary">
+                Tag a Product from Your Shop (Optional)
+              </Text>
+              <ChipGroup layout="wrap">
+                {sellerProducts.map((prod) => {
+                  const selected = taggedProduct?.id === prod.id;
+                  return (
+                    <Chip
+                      key={prod.id}
+                      label={prod.name}
+                      selected={selected}
+                      onPress={() => setTaggedProduct(selected ? null : prod)}
+                    />
+                  );
+                })}
+              </ChipGroup>
+            </View>
+          ) : null}
         </View>
-      </Modal>
+      </BottomSheet>
+
+      <ToastOverlay
+        visible={Boolean(toastMessage)}
+        message={toastMessage ?? ''}
+        icon="success"
+        onDismiss={() => setToastMessage(null)}
+      />
     </View>
   );
 }
