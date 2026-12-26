@@ -1,6 +1,8 @@
 # Design System
 
-**Target Stack:** Expo (React Native) + NativeWind + `react-native-gifted-chat`
+**Target Stack:** Expo (React Native) + NativeWind + `react-native-gifted-chat`  
+**Source Tokens:** `src/lib/design.ts` & `tailwind.config.js`  
+**UI Primitives:** `src/components/ui/index.ts`
 
 ---
 
@@ -9,112 +11,128 @@
 ### Brand Indigo Scale (`#560591` – `#F6EBFE`)
 Used for primary actions, active navigation states, sent chat bubbles, active filter chips, and focus indicators.
 
-| Token | Hex | NativeWind Utility | Usage |
+| Token (`colors.brand.*`) | Hex | NativeWind Utility | Usage |
 | :--- | :--- | :--- | :--- |
-| `brand-900` | `#560591` | `bg-brand-900` / `text-brand-900` | Deep Indigo — Pressed button states, high-contrast accents |
-| `brand-700` | `#7214B8` | `bg-brand-700` / `text-brand-700` | Primary Brand — Primary CTAs, active tab icons, outgoing chat bubbles |
-| `brand-500` | `#9333EA` | `bg-brand-500` / `ring-brand-500` | Interactive Accent — Links, toggles, active indicators, focus rings |
-| `brand-300` | `#B86DF5` | `bg-brand-300` / `text-brand-300` | Soft Highlight — Dark-mode primary accents, subtle highlights |
-| `brand-100` | `#D49EFC` | `bg-brand-100` / `border-brand-100` | Light Lavender — Selected row tints, active pill borders |
-| `brand-50` | `#F6EBFE` | `bg-brand-50` | Ultra-Light Tint — Tinted buttons, Mini App icon containers, soft banners |
+| `brand[900]` | `#560591` | `bg-brand-900` / `text-brand-900` | Deep Indigo — Pressed button states, high-contrast accents |
+| `brand[700]` | `#7214B8` | `bg-brand-700` / `text-brand-700` | Primary Brand — Primary CTAs, active tab icons, outgoing chat bubbles |
+| `brand[500]` | `#9333EA` | `bg-brand-500` / `border-brand-500` | Interactive Accent — Links, toggles, active indicators, focus rings |
+| `brand[300]` | `#B86DF5` | `bg-brand-300` / `text-brand-300` | Soft Highlight — Dark-mode primary accents, subtle highlights |
+| `brand[100]` | `#D49EFC` | `bg-brand-100` / `border-brand-100` | Light Lavender — Selected row tints, active pill borders |
+| `brand[50]` | `#F6EBFE` | `bg-brand-50` | Ultra-Light Tint — Tinted buttons, Mini App icon containers, soft banners |
 
 ### Neutral Canvas & Surfaces
 
-| Token | Hex | NativeWind Utility | Usage |
+| Token (`colors.*`) | Hex | NativeWind Utility | Usage |
 | :--- | :--- | :--- | :--- |
-| `surface-primary` | `#FFFFFF` | `bg-surface-primary` | Main screen background, cards, incoming chat bubbles, tab & header bars |
-| `surface-secondary` | `#F5F6F8` | `bg-surface-secondary` | Grouped section canvases, search inputs, chat thread canvas |
-| `surface-tertiary` | `#EBEDF0` | `bg-surface-tertiary` | Pressed states on neutral rows, skeleton loaders, inactive chips |
-| `border-hairline` | `#E5E7EB` | `border-border-hairline` | List dividers, card outlines, incoming bubble borders |
+| `surface.primary` | `#FFFFFF` | `bg-surface-primary` | Main screen background, cards, incoming chat bubbles, tab & header bars |
+| `surface.secondary` | `#F5F6F8` | `bg-surface-secondary` | Grouped section canvases, search inputs, chat thread canvas |
+| `surface.tertiary` | `#EBEDF0` | `bg-surface-tertiary` | Pressed states on neutral rows, skeleton loaders, inactive chips |
+| `border.hairline` | `#E5E7EB` | `border-border-hairline` | List dividers, card outlines, incoming bubble borders |
+| `border.subtle` | `#F3F4F6` | `border-border-subtle` | Ultra-light inner dividers |
 
 ### Typography & Status Colors
 
-| Token | Hex | NativeWind Utility | Usage |
+| Token (`colors.*`) | Hex | NativeWind Utility | Usage |
 | :--- | :--- | :--- | :--- |
-| `text-primary` | `#111827` | `text-text-primary` | Primary titles, sender names, incoming & general body text |
-| `text-secondary` | `#6B7280` | `text-text-secondary` | Message previews, timestamps, subtitles, inactive tab labels |
-| `text-muted` | `#9CA3AF` | `text-text-muted` | Input placeholders, disabled states, metadata |
-| `text-inverse` | `#FFFFFF` | `text-text-inverse` | Text on `brand-700` / `brand-900` buttons and outgoing chat bubbles |
-| `status-success` | `#10B981` | `bg-status-success` / `text-status-success` | Online presence dots, verified badges, completed states |
-| `status-danger` | `#EF4444` | `bg-status-danger` / `text-status-danger` | Unread count pills, destructive actions, error states |
-| `status-warning` | `#F59E0B` | `bg-status-warning` / `text-status-warning` | Pending states, service alerts |
+| `text.primary` | `#111827` | `text-text-primary` | Primary titles, sender names, incoming & general body text |
+| `text.secondary` | `#6B7280` | `text-text-secondary` | Message previews, timestamps, subtitles, inactive tab labels |
+| `text.muted` | `#9CA3AF` | `text-text-muted` | Input placeholders, disabled states, metadata |
+| `text.inverse` | `#FFFFFF` | `text-text-inverse` | Text on `brand-700` / `brand-900` buttons and outgoing chat bubbles |
+| `status.success` | `#10B981` | `bg-status-success` / `text-status-success` | Online presence dots, verified badges, completed states |
+| `status.danger` | `#EF4444` | `bg-status-danger` / `text-status-danger` | Unread count pills, destructive actions, error states |
+| `status.warning` | `#F59E0B` | `bg-status-warning` / `text-status-warning` | Pending states, service alerts |
 
-### Spacing Scale (`4px` Base Grid)
-Built on a `4px` base unit (`1` = `4px`) to keep screen margins, component padding, and touch targets consistent across iOS and Android.
+### Spacing Scale (`4px` Base Grid & Semantic Layout Tokens)
+Built on a `4px` base unit (`1` = `4px`) paired with semantic layout spacing tokens in `src/lib/design.ts`.
 
-| Token | Value | NativeWind Utility | Usage |
+| Token (`spacing.*`) | Value | NativeWind Utility | Usage |
 | :--- | :--- | :--- | :--- |
-| `space-0.5` | `2px` | `gap-0.5` / `p-0.5` | **Image Grid** inner gutters, avatar status dot border |
-| `space-1` | `4px` | `gap-1` / `p-1` | Tight icon-to-label gaps, badge padding |
-| `space-2` | `8px` | `gap-2` / `p-2` | **Chips** horizontal/vertical spacing, compact inline gaps |
-| `space-3` | `12px` | `gap-3` / `p-3` | **Card** spacing, **Radio Button** vertical gaps, inner button padding |
-| `space-4` | `16px` | `gap-4` / `p-4` / `px-4` | **Standard screen horizontal margin**, **FAB** edge offset, **List** row padding |
-| `space-6` | `24px` | `gap-6` / `p-6` | **Empty** state horizontal padding, section breaks |
-| `space-8` | `32px` | `gap-8` / `p-8` | **Popup** minimum horizontal screen margin, large modal spacing |
-| `touch-min` | `44px` | `min-h-[44px] min-w-[44px]` | Minimum accessible tap target for **Text Buttons** and **Icon Buttons** |
+| `0.5` / `1` / `2` | `2px` / `4px` / `8px` | `gap-0.5` / `gap-1` / `gap-2` | **Image Grid** inner gutters (`2px`), icon gaps (`4px`), **Chips** spacing (`8px`) |
+| `sectionGap` | `12px` | `gap-section-gap` / `gap-3` | Vertical gap between grouped **Cards**, **Radio Button** vertical spacing |
+| `screenX` | `16px` | `px-screen-x` / `px-4` | **Standard screen horizontal margin**, **FAB** edge offset, **List** row padding |
+| `cardPadding` | `16px` | `p-card-p` / `p-4` | Standard internal **Card** padding |
+| `6` / `8` | `24px` / `32px` | `p-6` / `px-7` / `p-8` | **Empty** state horizontal padding, **Popup** screen margins |
+| `touchMin` | `44px` | `min-h-touch min-w-touch` | Minimum accessible tap target for **Text Buttons** and **Icon Buttons** |
+| `rowHeight.compact` | `52px` | `min-h-row-compact` | Settings, contact, and Mini App **List** rows |
+| `headerHeight` | `56px` | `h-header` | **Top Navigation** bar height |
+| `tabBarHeight` | `60px` | `h-tab-bar` | **Bottom Navigation** bar height (excluding bottom safe area) |
+| `rowHeight.chat` | `68px` | `min-h-row-chat` | Standard chat conversation **List** row |
 
 ### Typography Scale
-Uses system-native font rendering (`SF Pro` on iOS, `Roboto` on Android) with fixed mobile size and line-height pairings.
+Uses system-native font rendering (`SF Pro` on iOS, `Roboto` on Android, plus CJK fallbacks) with fixed mobile size and line-height pairings.
 
-| Token | Size / Line Height | Weight | NativeWind Utility | Usage |
-| :--- | :--- | :--- | :--- | :--- |
-| `type-heading` | `22px` / `28px` | `700` (Bold) | `text-heading` | Root tab screen titles (*"Chats"*, *"Mini Apps"*), **Empty** headlines |
-| `type-title` | `17px` / `22px` | `600` (Semibold) | `text-title` | Sub-screen **Top Navigation** titles, **Popup** & **Bottom Sheet** headers |
-| `type-subtitle` | `15px` / `20px` | `600` (Semibold) | `text-subtitle` | **List** row primary titles, sender names, **Card** headers, **Box Button** labels |
-| `type-body` | `15px` / `21px` | `400` (Regular) | `text-body` | Incoming & outgoing chat message text, form **Inputs**, modal body copy |
-| `type-preview` | `13px` / `18px` | `400` (Regular) | `text-preview` | Chat list message previews, **List** subtitles, **Chips**, **Tabs** |
-| `type-caption` | `12px` / `16px` | `500` (Medium) | `text-caption` | Timestamps, helper/error labels, **Bottom Navigation** labels |
-| `type-micro` | `10px` / `12px` | `700` (Bold) | `text-micro` | Unread count pills (`status-danger`), **Pagination** counters (`2 / 12`) |
+| Token (`typography.*`) | Size / Line Height | Weight | Usage |
+| :--- | :--- | :--- | :--- |
+| `screenTitle` | `22px` / `28px` | `700` (Bold) | Root tab screen titles (*"Chats"*, *"Mini Apps"*) |
+| `sectionHeader` | `16px`–`17px` / `22px` | `600`–`700` | Sub-screen **Top Navigation** titles, **Popup** & **Bottom Sheet** headers |
+| `itemTitle` | `15px` / `20px` | `600` (Semibold) | **List** row primary titles, sender names, **Card** headers, **Box Button** labels |
+| `body` | `15px` / `21px` | `400` (Regular) | Incoming & outgoing chat message text, form **Inputs**, modal body copy |
+| `preview` | `13px` / `18px` | `400` (Regular) | Chat list message previews, **List** subtitles, **Chips**, **Tabs** |
+| `miniAppLabel` | `12px` / `15px` | `500` (Medium) | Mini App directory labels, helper/error labels, **Bottom Navigation** labels |
+| `caption` / `badge` | `10px`–`11px` / `14px` | `500`–`700` | Timestamps (`11px`), unread count pills (`10px` bold), **Pagination** counters |
 
 ### Border Radius Scale
-Standardized corner radii mapped directly to component surfaces.
 
-| Token | Value | NativeWind Utility | Usage |
+| Token (`radius.*`) | Value | NativeWind Utility | Usage |
 | :--- | :--- | :--- | :--- |
-| `radius-xs` | `4px` | `rounded-xs` | **Checkbox** indicators, subtle inline tags |
-| `radius-sm` | `8px` | `rounded-sm` | **Tooltips**, compact badges, small thumbnails |
-| `radius-input` | `10px` | `rounded-input` | **Inputs**, **Search Bars**, **Snackbars**, **Box Buttons** |
-| `radius-card` | `12px` | `rounded-card` | **Cards**, **Image Grids**, **Video Player** viewports, **Toast Overlays** |
-| `radius-sheet` | `14px` | `rounded-t-sheet` | **Bottom Sheet** top corners *(strict, non-modifiable)* |
-| `radius-popup` | `16px` | `rounded-popup` | **Popup** modal containers |
-| `radius-full` | `9999px` | `rounded-full` | **Capsule Buttons**, **FABs**, **Chips**, **Profiles**, **Switches** |
+| `xs` | `4px` | `rounded-xs` | **Checkbox** indicators, subtle inline tags |
+| `sm` | `6px` | `rounded-sm` | Compact badges, small thumbnails |
+| `md` | `10px` | `rounded-md` | **Inputs**, **Search Bars**, **Snackbars**, **Tooltips** |
+| `lg` | `12px` | `rounded-lg` | **Cards**, **Image Grids**, **Video Player** viewports, **Box Buttons** |
+| `xl` / `sheet` | `14px` | `rounded-t-sheet` / `rounded-squircle` | **Bottom Sheet** top corners *(strict, non-modifiable)*, Mini App squircle icons |
+| `2xl` | `16px` | `rounded-2xl` | **Popup** modal containers |
+| `bubble` / `bubbleTail` | `18px` / `4px` | `rounded-bubble` / `rounded-bubble-tail` | Outgoing & incoming chat bubbles (`4px` tail corner) |
+| `full` | `9999px` | `rounded-full` | **Capsule Buttons**, **FABs**, **Chips**, **Profiles**, **Switches**, **Toast Overlays** |
+
+### Elevation & Motion Tokens
+
+| Category | Token | Value / Behavior | Usage |
+| :--- | :--- | :--- | :--- |
+| **Elevation** | `elevation.flat` / `ring` | `0` shadow / `1px` `border.hairline` | Flat containers, bordered surfaces |
+| | `elevation.raised` | `y: 1, blur: 2, opacity: 0.06` | Whisper-quiet lift for incoming chat bubbles & **Cards** |
+| | `elevation.floating` | `y: 4, blur: 12, opacity: 0.08` | **Capsule Buttons**, **FABs**, **Snackbars**, **Toast Overlays**, **Tooltips** |
+| | `elevation.modal` | `y: 8, blur: 24, opacity: 0.14` | **Bottom Sheets** and **Popups** |
+| **Motion** | `duration.instant` / `fast` | `75ms` / `100ms` | Icon toggles, **Switch** transitions, button press feedback |
+| | `duration.base` / `sheet` | `200ms` / `280ms` | Chat bubble entry, **Tab** fades (`200ms`), **Bottom Sheet** slides (`280ms`) |
 
 ---
 
 ## 2. Component Directory
 
-| Category | Component | Purpose |
-| :--- | :--- | :--- |
-| **Navigation** | **Top Navigation** | Displays the screen title and primary screen-level action buttons. |
-| | **Bottom Navigation** | Fixed bar providing fast access to 3–5 core app destinations. |
-| | **Tabs** | Organizes and groups related content views within a single screen. |
-| | **Pagination** | Controls page transitions or indicates the current page index. |
-| **Actions** | **Box Button** | Standard rectangular button for primary, secondary, or toggle actions. |
-| | **Capsule Button** | Floating pill button that scrolls to new content and dismisses on tap/scroll. |
-| | **Floating Action Button (FAB)** | Circular overlay button for the primary constructive action on a screen. |
-| | **Icon Button** | Compact action or toggle button represented primarily by an icon. |
-| | **Text Button** | Low-emphasis button for secondary tasks unrelated to main screen content. |
-| **Selection & Inputs** | **Input** | Text field for entering critical user data (e.g., login, sign-up). |
-| | **Search Bar** | Input control for querying and filtering app content. |
-| | **Chips** | Compact element representing an input, attribute, filter state, or action. |
-| | **Checkbox** | Selection control allowing users to choose multiple items from a set. |
-| | **Radio Button** | Selection control enforcing a single choice from mutually exclusive options. |
-| | **Switch** | Immediate on/off toggle control for system or feature settings. |
-| **Overlays & Feedback** | **Bottom Sheet** | Fixed bottom surface presenting contextual tasks or content (modal or interactive). |
-| | **Popup** | Modal dialog appearing over screen content for critical alerts or decisions. |
-| | **Banner** | Prominent inline message highlighting events, updates, or promotions. |
-| | **Snackbar** | Temporary top/bottom message providing action feedback with optional actions. |
-| | **Toast Overlay** | Brief, non-interactive overlay confirming system status changes. |
-| | **Tooltip** | Contextual popover explaining a specific UI element or function. |
-| | **Progress Indicator** | Real-time visual indicator of upload, download, or task completion. |
-| | **Spinner** | Indeterminate loading animation when process duration is unknown. |
-| | **Empty** | Placeholder view displayed when a list or screen has no content to show. |
-| **Data & Media** | **Card** | Contained surface grouping related information and actions. |
-| | **List** | Continuous vertical index of text, avatars, or media rows. |
-| | **List Header** | Section header introducing and categorizing a group of list items. |
-| | **Profile** | Circular avatar component representing a user or entity. |
-| | **Image Grid** | Structured multi-column grid for displaying visual media. |
-| | **Video Player** | Inline or fullscreen media player with playback controls. |
+| Category | Component | Exports (`src/components/ui`) | Purpose |
+| :--- | :--- | :--- | :--- |
+| **Navigation** | **Top Navigation** | `TopNavigation` | Displays the screen title and primary screen-level action buttons. |
+| | **Bottom Navigation** | `BottomNavigation` | Fixed bar providing fast access to 3–5 core app destinations. |
+| | **Tabs** | `Tabs` | Organizes and groups related content views within a single screen. |
+| | **Pagination** | `Pagination` | Controls page transitions or indicates the current page index. |
+| **Actions** | **Box Button** | `BoxButton` | Standard rectangular button for primary, secondary, or toggle actions. |
+| | **Capsule Button** | `CapsuleButton` | Floating pill button that scrolls to new content and dismisses on tap/scroll. |
+| | **Floating Action Button (FAB)** | `FloatingActionButton` | Circular overlay button for the primary constructive action on a screen. |
+| | **Icon Button** | `IconButton` | Compact action or toggle button represented primarily by an icon. |
+| | **Text Button** | `TextButton` | Low-emphasis button for secondary tasks unrelated to main screen content. |
+| **Selection & Inputs** | **Input** | `Input` | Text field for entering critical user data (e.g., login, sign-up). |
+| | **Search Bar** | `SearchBar` | Input control for querying and filtering app content. |
+| | **Chips** | `Chip`, `ChipGroup` | Compact element representing an input, attribute, filter state, or action. |
+| | **Checkbox** | `Checkbox` | Selection control allowing users to choose multiple items from a set. |
+| | **Radio Button** | `RadioButton`, `RadioGroup` | Selection control enforcing a single choice from mutually exclusive options. |
+| | **Switch** | `Switch` | Immediate on/off toggle control for system or feature settings. |
+| **Overlays & Feedback** | **Bottom Sheet** | `BottomSheet` | Fixed bottom surface presenting contextual tasks or content (modal or interactive). |
+| | **Popup** | `Popup` | Modal dialog appearing over screen content for critical alerts or decisions. |
+| | **Banner** | `Banner` | Prominent inline message highlighting events, updates, or promotions. |
+| | **Snackbar** | `Snackbar` | Temporary top/bottom message providing action feedback with optional actions. |
+| | **Toast Overlay** | `ToastOverlay` | Brief, non-interactive overlay confirming system status changes. |
+| | **Tooltip** | `Tooltip` | Contextual popover explaining a specific UI element or function. |
+| | **Progress Indicator** | `ProgressIndicator` | Real-time visual indicator of upload, download, or task completion. |
+| | **Spinner** | `Spinner` | Indeterminate loading animation when process duration is unknown. |
+| | **Empty** | `Empty` | Placeholder view displayed when a list or screen has no content to show. |
+| **Data, Chat & Media** | **Card** | `Card` | Contained surface grouping related information and actions. |
+| | **List** | `ListRow` | Continuous vertical index of text, avatars, or media rows. |
+| | **List Header** | `ListHeader` | Section header introducing and categorizing a group of list items. |
+| | **Profile** | `Profile` | Circular avatar component representing a user or entity. |
+| | **Image Grid** | `ImageGrid` | Structured multi-column grid for displaying visual media. |
+| | **Video Player** | `VideoPlayer` | Inline or fullscreen media player with playback controls. |
+| | **Chat Thread** | `AppChat` | Brand-neutral `react-native-gifted-chat` wrapper mapped to design tokens. |
+
 ## 3. Component Specifications
 
 ### Banner
