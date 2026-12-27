@@ -349,13 +349,13 @@ To allow third-party developers and first-party Mini Apps to run custom server-s
   - Executes each hook inside an isolated `node:worker_threads` `Worker` with a bounded `WebAssembly.Memory` ceiling (`maxMemoryMb`) and a hard parent-thread wall-clock kill timer (`worker.terminate()` at `maxExecutionMs`) so infinite loops (`while (true) {}`) cannot stall the main NestJS event loop.
   - Because `WasmHookRunnerService` lives directly inside `DomainMiniappsModule`, guest host calls (`app_host.host_call`) communicate synchronously/asynchronously over the `Worker` `MessagePort` directly into `MiniappsService` (with Valkey `CACHE_MANAGER` and `EventBusService`) without extra internal HTTP round-trips.
 
-### 2. Extended Full-Stack `manifest.json` (`manifestVersion: "1.1.0"`)
+### 2. Extended Full-Stack `manifest.json` (`manifestVersion: "1.0.0"`)
 
 Developers package both their client WebView assets (`client/`) and optional compiled server module (`server/hooks.wasm`) inside a single `.zip` archive signed atomically by `MiniappSignerService`:
 
 ```json
 {
-  "manifestVersion": "1.1.0",
+  "manifestVersion": "1.0.0",
   "appId": "app_loyalty_spin_99",
   "name": "Spin & Earn Rewards",
   "version": "1.2.0",

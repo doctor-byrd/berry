@@ -4,9 +4,11 @@ import { strToU8, zipSync } from 'fflate';
 import {
   MiniAppStatus,
   MiniAppVersionStatus,
+} from '@project/shared-types';
+import {
   decodeDataPacket,
   encodeDataPacket,
-} from '@project/shared-types';
+} from '@project/domain-communications';
 import {
   createE2ETestContext,
   E2ETestContext,
@@ -452,7 +454,7 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
       developer.accessToken,
       {
         'manifest.json': JSON.stringify({
-          manifestVersion: '1.1.0',
+          manifestVersion: '1.0.0',
           appId,
           name: `Wasm Rewards ${suffix}`,
           version: '1.0.0',
@@ -497,10 +499,10 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
       developer.accessToken,
       {
         'manifest.json': JSON.stringify({
-          manifestVersion: '1.1.0',
+          manifestVersion: '1.0.0',
           appId,
           name: `Wasm Rewards ${suffix}`,
-          version: '1.1.0',
+          version: '1.0.0',
           entryPoint: 'index.html',
           scopes: ['wallet:read', 'comm:notify'],
           serverHooks: {
@@ -524,14 +526,14 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
 
     await ctx.http.post(
       `/v1/miniapps/developer/apps/${appId}/versions`,
-      { version: '1.1.0', bundleAssetId: goodWasmAssetId },
+      { version: '1.0.0', bundleAssetId: goodWasmAssetId },
       { headers: { Authorization: `Bearer ${developer.accessToken}` } },
     );
     const published = await waitForVersionTerminalStatus(
       ctx,
       developer.accessToken,
       appId,
-      '1.1.0',
+      '1.0.0',
     );
     expect(published.status).toBe(MiniAppVersionStatus.PUBLISHED);
     expect(published.bundleSha256).toHaveLength(64);
