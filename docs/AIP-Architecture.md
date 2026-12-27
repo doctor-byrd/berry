@@ -1,4 +1,4 @@
-# Mango (Artificial Intelligence Platform) — Architecture & Implementation Plan — DRAFT v 1.1 (SUBJECT TO CHANGE NOT FINAL)
+# Mango (Artificial Intelligence Platform) — Architecture & Implementation Plan — DRAFT v 1.0 (SUBJECT TO CHANGE NOT FINAL)
 
 * **Scope:** Standalone, self-hosted, multi-tenant **neuro-symbolic** AI-native Hybrid Transactional/Analytical Processing (HTAP), GraphRAG, Formal Verification, and Durable Workflow Automation platform built in its own independent Nx monorepo (`@mango/*`). Designed around strict separation of concerns, Mango decouples high-throughput analytical ingestion, transactional state, graph topology, neural inference, deterministic programmatic execution, formal SMT constraint solving, and durable external automation into specialized layers behind a single NestJS BFF and framework-free TypeScript SDK (`@mango/sdk`).
 
