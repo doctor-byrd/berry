@@ -1,6 +1,6 @@
 # Berry
 
-A complete, modular, event-driven SuperApp platform built with **Expo (React Native)**, **NestJS**, **TypeORM**, **NATS JetStream**, **BullMQ**, **FalkorDB**, **Valkey**, and **MinIO**, unified by a strict, framework-free TypeScript SDK (`@project/platform-sdk`).
+A complete, modular, event-driven Super App platform built with **Expo (React Native)**, **NestJS**, **TypeORM**, **NATS JetStream**, **BullMQ**, **FalkorDB**, **Valkey**, and **MinIO**, unified by a strict, framework-free TypeScript SDK (`@project/platform-sdk`).
 
 ---
 
@@ -97,7 +97,7 @@ Authentik  Blnk/FireFly Vendure   Pleroma    ejabberd   LiveKit    MinIO +
 | **Social** | `/v1/social` | Profiles, follow/unfollow/block, Home/Explore/User/Hashtag feeds, threads, likes/reposts/bookmarks, shoppable posts (`taggedProduct`), FalkorDB friend-of-friend suggestions, Valkey trending tags. | `cg-social-provisioner`, `cg-social-graph-follows`, `cg-social-graph-posts` |
 
 | **Communications** | `/v1/comm` | XMPP WebSocket credentials (`@xmpp/client`), 1:1 DMs, group rooms, order-linked buyer/seller threads, LiveKit audio/video call tokens, LiveKit Data Rooms (`/v1/comm/data-rooms/*`) with `p2p` & `authoritative` modes and `app.comm.v1.DataPacket` binary Protobuf streaming. | `cg-comm-provisioner`, `cg-comm-finance-receipts`, `cg-comm-order-placed`, `cg-comm-order-shipped`, `cg-comm-dispute-opened`, `cg-comm-miniapp-receipts` |
-| **Mini Apps** | `/v1/miniapps` | App store catalog, granular user consent grants, Ed25519-signed bundle launches, short-lived `aud: "miniapp"` sandbox JWTs, developer portal version submission, full-stack `manifestVersion: "1.1.0"` server-side AssemblyScript/Wasm hooks. | `VALIDATE_BUNDLE` (`fflate` zip inspection + static JS/HTML & `.wasm` validation + Ed25519 signing), `WasmHookRunnerService` (`worker_threads` Wasm sandbox + NATS JetStream event router) |
+| **Mini Apps** | `/v1/miniapps` | App store catalog, granular user consent grants, Ed25519-signed bundle launches, short-lived `aud: "miniapp"` sandbox JWTs, developer portal version submission, full-stack `manifestVersion: "1.0.0"` server-side AssemblyScript/Wasm hooks. | `VALIDATE_BUNDLE` (`fflate` zip inspection + static JS/HTML & `.wasm` validation + Ed25519 signing), `WasmHookRunnerService` (`worker_threads` Wasm sandbox + NATS JetStream event router) |
 
 ## 4. Expo Mobile Client Architecture (`mobile/`)
 
