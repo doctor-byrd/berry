@@ -392,18 +392,6 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
       displayName: `WasmDev ${suffix}`,
     });
 
-    // Compile minimal AssemblyScript hook module exporting alloc() & handle_hook()
-    const asSource = `
-      export function alloc(size: i32): i32 {
-        return heap.alloc(size) as i32;
-      }
-      export function handle_hook(ptr: i32, len: i32): i64 {
-        // Return a valid minimal HookResponse protobuf (status_code = 0 -> empty proto3 message)
-        const outPtr = heap.alloc(0) as i32;
-        return ((outPtr as u64) << 32) as i64;
-      }
-    `;
-
     // Valid minimal WebAssembly module exporting:
     //   - memory (1 page)
     //   - alloc(size: i32) -> i32 (returns offset 0)
@@ -419,20 +407,19 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
       0x03, 0x03, 0x02, 0x00, 0x01,
       // Memory section (id=5): 1 memory (min=1)
       0x05, 0x03, 0x01, 0x00, 0x01,
-      // Export section (id=7): 33 bytes (0x21) -> memory, alloc, handle_hook
-      0x07, 0x21, 0x03,
-      0x06, 0x6d, 0x65, 0x6d, 0x6f, 0x72, 0x79, 0x02, 0x00, // "memory" -> mem 0 (9 bytes)
-      0x05, 0x61, 0x6c, 0x6c, 0x6f, 0x63, 0x00, 0x00, // "alloc" -> func 0 (8 bytes)
-      0x0b, 0x68, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x5f, 0x68, 0x6f, 0x6f, 0x6b, 0x00, 0x01, // "handle_hook" -> func 1 (15 bytes)
+      // Export section (id=7): 32 bytes (0x20) -> memory, alloc, handle_hook
+      0x07, 0x20, 0x03,
+      0x06, 0x6d, 0x65, 0x6d, 0x6f, 0x72, 0x79, 0x02, 0x00, // "memory" -> mem 0
+      0x05, 0x61, 0x6c, 0x6c, 0x6f, 0x63, 0x00, 0x00, // "alloc" -> func 0
+      0x0b, 0x68, 0x61, 0x6e, 0x64, 0x6c, 0x65, 0x5f, 0x68, 0x6f, 0x6f, 0x6b, 0x00, 0x01, // "handle_hook" -> func 1
       // Code section (id=10): 2 function bodies
       0x0a, 0x0b, 0x02,
       0x04, 0x00, 0x41, 0x00, 0x0b, // func 0: i32.const 0; end
       0x04, 0x00, 0x42, 0x00, 0x0b, // func 1: i64.const 0; end
     ]);
-    expect(wasmBinary).toBeTruthy();
 
     const wasmSha256 = createHash('sha256')
-      .update(wasmBinary!)
+      .update(wasmBinary)
       .digest('hex');
 
     const regRes = await ctx.http.post(
@@ -454,10 +441,10 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
       developer.accessToken,
       {
         'manifest.json': JSON.stringify({
-          manifestVersion: '5.0.0',
+          manifestVersion: '1.0.0',
           appId,
           name: `Wasm Rewards ${suffix}`,
-          version: '7.0.0',
+          version: '1.0.0',
           entryPoint: 'index.html',
           scopes: ['wallet:read', 'comm:notify'],
           serverHooks: {
@@ -475,15 +462,17 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
           },
         }),
         'index.html': '<!doctype html><html><body>Loyalty</body></html>',
-        'server/hooks.wasm': wasmBinary!,
+        'server/hooks.wasm': wasmBinary,
       },
     );
 
-    await ctx.http.post(
+    const badSubmitRes = await ctx.http.post(
       `/v1/miniapps/developer/apps/${appId}/versions`,
       { version: '1.0.0', bundleAssetId: badWasmAssetId },
       { headers: { Authorization: `Bearer ${developer.accessToken}` } },
     );
+    expect(badSubmitRes.status).toBe(201);
+
     const rejected = await waitForVersionTerminalStatus(
       ctx,
       developer.accessToken,
@@ -502,7 +491,7 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
           manifestVersion: '1.0.0',
           appId,
           name: `Wasm Rewards ${suffix}`,
-          version: '1.0.0',
+          version: '1.0.1',
           entryPoint: 'index.html',
           scopes: ['wallet:read', 'comm:notify'],
           serverHooks: {
@@ -520,20 +509,22 @@ describe('Mini-App Platform Lifecycle, MinIO Bundle Signing & Bridge Scopes (e2e
           },
         }),
         'index.html': '<!doctype html><html><body>Loyalty v1.1</body></html>',
-        'server/hooks.wasm': wasmBinary!,
+        'server/hooks.wasm': wasmBinary,
       },
     );
 
-    await ctx.http.post(
+    const goodSubmitRes = await ctx.http.post(
       `/v1/miniapps/developer/apps/${appId}/versions`,
-      { version: '1.0.0', bundleAssetId: goodWasmAssetId },
+      { version: '1.0.1', bundleAssetId: goodWasmAssetId },
       { headers: { Authorization: `Bearer ${developer.accessToken}` } },
     );
+    expect(goodSubmitRes.status).toBe(201);
+
     const published = await waitForVersionTerminalStatus(
       ctx,
       developer.accessToken,
       appId,
-      '1.0.0',
+      '1.0.1',
     );
     expect(published.status).toBe(MiniAppVersionStatus.PUBLISHED);
     expect(published.bundleSha256).toHaveLength(64);
