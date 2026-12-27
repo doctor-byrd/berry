@@ -359,12 +359,8 @@ Developers package both their client WebView assets (`client/`) and optional com
   "appId": "app_loyalty_spin_99",
   "name": "Spin & Earn Rewards",
   "version": "1.2.0",
-  "description": "Automatic purchase cashback and provably fair prize wheel for community shops.",
-  "client": {
-    "entry": "client/index.html",
-    "icon": "assets/icon.png",
-    "offlineCapable": true
-  },
+  "entryPoint": "client/index.html",
+  "iconPath": "assets/icon.png",
   "scopes": [
     "profile:read",
     "finance:pay",
@@ -375,7 +371,7 @@ Developers package both their client WebView assets (`client/`) and optional com
   "serverHooks": {
     "runtime": "wasm-worker-v1",
     "module": "server/hooks.wasm",
-    "moduleSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "moduleSha256": "<actual_64_char_sha256_of_hooks.wasm>",
     "limits": {
       "maxMemoryMb": 16,
       "maxExecutionMs": 50
