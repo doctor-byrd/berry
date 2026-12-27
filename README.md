@@ -6,7 +6,7 @@ A complete, modular, event-driven Super App platform built with **Expo (React Na
 
 ## 1. High-Level Platform Architecture
 
-Berry is a full-stack **SuperApp platform**—combining a cross-platform **Expo Mobile & Web Client (`mobile/`)**, a **contracts-first TypeScript SDK suite (`libs/`)**, and an **event-driven NestJS backend (`server/`)** that orchestrates six integrated domains (`Identity`, `Finance`, `Commerce`, `Social`, `Communications`, and `Mini Apps`) behind a single authenticated REST/WebSocket API (`/v1/*`).
+Berry is a full-stack **Super App platform**—combining a cross-platform **Expo Mobile & Web Client (`mobile/`)**, a **contracts-first TypeScript SDK suite (`libs/`)**, and an **event-driven NestJS backend (`server/`)** that orchestrates six integrated domains (`Identity`, `Finance`, `Commerce`, `Social`, `Communications`, and `Mini Apps`) behind a single authenticated REST/WebSocket API (`/v1/*`).
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
