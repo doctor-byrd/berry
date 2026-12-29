@@ -249,7 +249,7 @@ const bundle = await platform.miniapps.launchMiniApp(appId);
 
 ---
 
-## 6. Local Development Setup
+## 6. Quick Start
 
 See `NOTES.md`
 
@@ -262,4 +262,67 @@ npx nx serve server
 
 # 3. Start the web version of the Expo client
 npx nx start mobile --web
+```
+
+## 7. Deployment & GitOps Architecture
+
+Berry uses a declarative, GitOps-driven Kubernetes deployment model powered by **ArgoCD**, **Helm**, and **CloudNativePG (CNPG)**. Rather than bundling the entire platform into a monolithic umbrella Helm chart—which couples upgrade lifecycles and widens rollback blast radii—each infrastructure component and domain engine is deployed as an independent, atomic ArgoCD `Application` ordered via sync waves.
+
+### Repository Layout (`charts/` & `infra/`)
+
+```text
+├── server/Dockerfile               # Multi-stage Nx production build for @project/server
+├── charts/
+│   ├── berry-bff/                  # First-party Helm chart for the NestJS BFF (API, HPA, probes, Ed25519 key mount)
+│   └── berry-workload/             # Reusable atomic workload chart for internal engines & sidecars
+└── infra/
+    ├── cnpg/                       # CloudNativePG Cluster, PgBouncer Pooler & declarative Database CRDs
+    │   ├── base/                   # Bootstraps dev_db + 6 engine DBs and aliases primary RW to supabase-db:5432
+    │   └── overlays/{local,prod}/  # 1-node minimal laptop profile vs. 3-node HA + PgBouncer Pooler profile
+    ├── values/
+    │   ├── base/                   # Engine-specific deployments, ports, ConfigMaps & Pleroma zero-federation NetworkPolicy
+    │   └── {local,prod}/           # Environment overrides (LoadBalancer/low-CPU local vs. ClusterIP/TLS Ingress prod)
+    └── argocd/
+        ├── bootstrap-{local,prod}.yaml  # Root App-of-Apps entrypoints
+        └── apps-{local,prod}/           # Atomic ArgoCD Applications ordered via sync waves (-2 to +2)
+```
+
+### Startup Ordering & Sync Waves
+
+ArgoCD enforces strict startup dependencies using `argocd.argoproj.io/sync-wave` annotations:
+
+| Sync Wave | Components | Purpose |
+| :--- | :--- | :--- |
+| **`-2`** | `cnpg-operator` | Installs the CloudNativePG operator and CRDs (`Cluster`, `Pooler`, `Database`). |
+| **`-1`** | `cnpg-cluster` | Provisions PostgreSQL (`berry-pg`), declaratively creates all 7 databases (`dev_db`, `authentik_db`, `vendure_db`, `firefly_db`, `blnk_db`, `pleroma_db`, `ejabberd_db`), enables `hstore`, and exposes `supabase-db:5432`. |
+| **`0`** | `storage`, `redis`, `graph`, `broker-service` | Starts the core shared substrate (MinIO `:9000`, Valkey `:6379`, FalkorDB `:6380`, NATS JetStream `:4222`). |
+| **`1`** | `identity`, `finance`, `commerce`, `social`, `communications` | Boots Authentik, Besu + FireFly + Blnk (`blnk start` + `blnk workers` sidecar), Vendure (API + Worker), Pleroma (with egress `NetworkPolicy` blocking federation), ejabberd, and LiveKit. |
+| **`2`** | `berry-bff` | Deploys the NestJS BFF once all downstream databases, brokers, and engines are healthy. |
+
+### Dual-Plane Networking (Local Minikube vs. Production)
+
+* **Internal Control Plane:** All backend-to-backend communication routes over internal Kubernetes DNS (`supabase-db:5432`, `redis:6379`, `graph:6380`, `broker-service:4222`, `storage:9000`, `finance-ledger:5001`, `commerce-api:8001`, `social-api:8081`).
+* **External Client Data Plane:** Because the mobile client connects directly to **ejabberd** (XMPP WebSocket) and **LiveKit** (WebRTC signaling & UDP media) using endpoints returned by the BFF (`EJABBERD_WS_URL`, `LIVEKIT_URL`), environment values separate internal cluster DNS from client-facing URLs:
+  * **Local (`values-local.yaml`):** Exposes `LoadBalancer` services bound to `127.0.0.1` via `minikube tunnel` (BFF `:3000`, MinIO `:9000`, Authentik `:9002`, ejabberd `:5280`, LiveKit `:7880–7885`).
+  * **Production (`values-prod.yaml`):** Locks internal engines to `ClusterIP`, routes BFF/Auth/XMPP/LiveKit signaling over TLS Ingresses (`https://` / `wss://`), and switches the BFF to the CNPG PgBouncer `Pooler` (`berry-pg-pooler-rw:5432`).
+
+### Local Minikube Bootstrap
+
+```bash
+# 1. Build the NestJS BFF container and load it into Minikube
+docker build -f server/Dockerfile -t berry-bff:local .
+minikube start --cpus=4 --memory=8192
+minikube image load berry-bff:local
+
+# 2. Install ArgoCD
+alias kubectl="minikube kubectl --"
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -n argocd --server-side --force-conflicts -f https://githubusercontent.com
+kubectl wait --for=condition=available deployment/argocd-server -n argocd --timeout=180s
+
+# 3. Bootstrap the platform via App-of-Apps (ensure charts/ and infra/ are pushed to Git)
+kubectl apply -f infra/argocd/bootstrap-local.yaml
+
+# 4. In a separate terminal, bind LoadBalancer services to 127.0.0.1
+minikube tunnel
 ```
