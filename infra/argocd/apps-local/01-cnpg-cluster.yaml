@@ -8,11 +8,11 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com
+    repoURL: https://github.com/doctor-byrd/berry.git
     targetRevision: main
     path: infra/cnpg/overlays/local   # Change to infra/cnpg/overlays/prod in apps-prod/
   destination:
-    server: https://default.svc
+    name: in-cluster
     namespace: default
   syncPolicy:
     automated:

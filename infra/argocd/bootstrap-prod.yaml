@@ -12,7 +12,7 @@ spec:
     targetRevision: main
     path: infra/argocd/apps-prod
   destination:
-    server: https://default.svc
+    name: in-cluster
     namespace: argocd
   syncPolicy:
     automated:

@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com
+    repoURL: https://github.com/doctor-byrd/berry.git
     targetRevision: main
     path: charts/berry-bff
     helm:
@@ -16,7 +16,7 @@ spec:
         - values.yaml
         - values-local.yaml   # Change to values-prod.yaml in apps-prod/
   destination:
-    server: https://default.svc
+    name: in-cluster
     namespace: default
   syncPolicy:
     automated:

@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com
+    repoURL: https://github.com/doctor-byrd/berry.git
     targetRevision: main
     path: charts/berry-workload
     helm:
@@ -16,7 +16,7 @@ spec:
         - ../../infra/values/base/finance.yaml
         - ../../infra/values/local/internal-substrate.yaml
   destination:
-    server: https://default.svc
+    name: in-cluster
     namespace: default
   syncPolicy:
     automated:
