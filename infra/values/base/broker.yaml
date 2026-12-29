@@ -1,0 +1,36 @@
+pvcs:
+  - name: broker-data
+    size: 256Mi
+deployments:
+  - name: broker-service
+    strategy: Recreate
+    selectorLabels:
+      io.kompose.service: broker-service
+    containers:
+      - name: nats-broker
+        image: nats:2-alpine
+        args: ["-js", "-sd", "/data", "-m", "8222"]
+        ports:
+          - name: client
+            containerPort: 4222
+          - name: monitor
+            containerPort: 8222
+        volumeMounts:
+          - name: broker-data
+            mountPath: /data
+    volumes:
+      - name: broker-data
+        persistentVolumeClaim:
+          claimName: broker-data
+services:
+  - name: broker-service
+    selectorLabels:
+      io.kompose.service: broker-service
+    ports:
+      - name: "4222"
+        port: 4222
+        targetPort: 4222
+      - name: "8222"
+        port: 8222
+        targetPort: 8222
+

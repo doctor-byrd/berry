@@ -1,0 +1,56 @@
+replicaCount: 2
+
+image:
+  repository: ghcr.io/doctor-byrd/berry-bff
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 75
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: 1500m
+    memory: 1Gi
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+  hosts:
+    - host: https://example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: berry-bff-tls
+      hosts:
+        - https://example.com
+
+env:
+  ENVIRONMENT: "production"
+  OIDC_ISSUER_URL: "https://example.com"
+  OIDC_REDIRECT_URI: "https://example.com"
+  OIDC_POST_LOGOUT_REDIRECT_URI: "https://example.com"
+  EJABBERD_XMPP_DOMAIN: "https://example.com"
+  EJABBERD_CONFERENCE_DOMAIN: "https://example.com"
+  EJABBERD_WS_URL: "wss://https://example.com"
+  LIVEKIT_URL: "wss://https://example.com"
+
+secrets:
+  create: false
+  existingSecret: "berry-bff-prod-secrets"
+  # Points to CNPG PgBouncer Pooler (`berry-pg-pooler-rw:5432`) in production!
+  DATABASE_URL: "postgresql://postgres:CHANGE_ME@berry-pg-pooler-rw:5432/dev_db"

@@ -1,0 +1,20 @@
+{{- range .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .name }}
+  labels:
+    {{- if .labels }}
+    {{- toYaml .labels | nindent 4 }}
+    {{- else }}
+    {{- include "berry-workload.labels" $ | nindent 4 }}
+    {{- end }}
+spec:
+  type: {{ default $.Values.defaultServiceType .type }}
+  ports:
+    {{- toYaml .ports | nindent 4 }}
+  selector:
+    {{- toYaml .selectorLabels | nindent 4 }}
+{{- end }}
+

@@ -1,0 +1,262 @@
+pvcs:
+  - name: communication-data
+    size: 256Mi
+configMaps:
+  - name: livekit-config
+    data:
+      livekit.yaml: |
+        port: 7880
+        rtc:
+          tcp_port: 7881
+          port_range_start: 7882
+          port_range_end: 7885
+        redis:
+          address: redis:6379
+          password: dev_redis_password
+        logging:
+          level: info
+  - name: ejabberd-config
+    data:
+      ejabberd.yml: |
+        hosts:
+          - "localhost"
+        loglevel: 3
+        log_rotate_size: 10485760
+        log_rotate_count: 1
+        certfiles:
+          - "/home/ejabberd/conf/server.pem"
+        sql_type: pgsql
+        sql_server: "supabase-db"
+        sql_port: 5432
+        sql_database: "ejabberd_db"
+        sql_username: "postgres"
+        sql_password: "dev_password"
+        default_db: sql
+        auth_method: sql
+        update_sql_schema: true
+        listen:
+          - port: 5222
+            ip: "::"
+            module: ejabberd_c2s
+            starttls: true
+            max_stanza_size: 2048000
+            shaper: c2s_shaper
+            access: c2s
+          - port: 5280
+            ip: "::"
+            module: ejabberd_http
+            request_handlers:
+              /ws: ejabberd_http_ws
+              /bosh: mod_bosh
+              /admin: ejabberd_web_admin
+              /api: mod_http_api
+              /oauth: ejabberd_oauth
+        shaper:
+          normal: 1000
+          fast: 50000
+        shaper_rules:
+          c2s_shaper:
+            - none: admin
+            - normal
+          s2s_shaper:
+            - fast
+        acl:
+          admin:
+            user:
+              - "admin@localhost"
+        access_rules:
+          local:
+            - allow: local
+          c2s:
+            - deny: blocked
+            - allow
+          announce:
+            - allow: admin
+          configure:
+            - allow: admin
+        oauth_access: all
+        oauth_db_type: sql
+        api_permissions:
+          "console commands":
+            from:
+              - ejabberd_ctl
+            who:
+              - all
+            what:
+              - "*"
+          "admin access":
+            from:
+              - mod_http_api
+            who:
+              ip:
+                - "10.0.0.0/8"
+                - "127.0.0.0/8"
+                - "192.168.0.0/16"
+              access:
+                allow:
+                  - acl: admin
+              oauth:
+                scope: "ejabberd:admin"
+                access:
+                  allow:
+                    - acl: admin
+            what:
+              - "*"
+        modules:
+          mod_adhoc: {}
+          mod_admin_extra: {}
+          mod_announce:
+            access: announce
+          mod_avatar: {}
+          mod_vcard_xupdate: {}
+          mod_bosh: {}
+          mod_caps: {}
+          mod_carboncopy: {}
+          mod_client_state: {}
+          mod_configure: {}
+          mod_disco: {}
+          mod_http_upload:
+            docroot: "/home/ejabberd/upload"
+            put_url: "http://localhost:5280/upload"
+          mod_last: {}
+          mod_mam:
+            assume_mam_usage: true
+            default: always
+          mod_http_api: {}
+          mod_muc:
+            access: muc
+            access_admin: muc_admin
+            access_create: muc_create
+            access_persistent: muc_create
+            default_room_options:
+              mam: true
+              persistent: true
+          mod_muc_admin: {}
+          mod_offline: {}
+          mod_ping: {}
+          mod_privacy: {}
+          mod_private: {}
+          mod_pubsub:
+            access_createnode: pubsub_createnode
+            plugins:
+              - "flat"
+              - "pep"
+          mod_push: {}
+          mod_roster:
+            versioning: true
+          mod_shared_roster: {}
+          mod_stream_mgmt: {}
+          mod_vcard: {}
+deployments:
+  - name: communication-media
+    selectorLabels:
+      io.kompose.service: communication-media
+    containers:
+      - name: nx-communication-media
+        image: livekit/livekit-server:v1.13.11
+        args: ["--config", "/local/livekit.yaml"]
+        env:
+          - name: LIVEKIT_KEYS
+            value: 'dev_media_key_change_me: dev_media_secret_change_me!!32bytes'
+          - name: LIVEKIT_REDIS_HOST
+            value: redis
+          - name: LIVEKIT_REDIS_PASSWORD
+            value: dev_redis_password
+          - name: LIVEKIT_REDIS_PORT
+            value: "6379"
+        ports:
+          - name: http
+            containerPort: 7880
+          - name: rtc-tcp
+            containerPort: 7881
+            protocol: TCP
+          - name: rtc-udp-0
+            containerPort: 7882
+            protocol: UDP
+          - name: rtc-udp-1
+            containerPort: 7883
+            protocol: UDP
+          - name: rtc-udp-2
+            containerPort: 7884
+            protocol: UDP
+          - name: rtc-udp-3
+            containerPort: 7885
+            protocol: UDP
+        volumeMounts:
+          - name: livekit-config
+            mountPath: /local/livekit.yaml
+            subPath: livekit.yaml
+    volumes:
+      - name: livekit-config
+        configMap:
+          name: livekit-config
+
+  - name: communication-messaging
+    strategy: Recreate
+    selectorLabels:
+      io.kompose.service: communication-messaging
+    containers:
+      - name: nx-communication-messaging
+        image: ejabberd/ecs:26.09
+        resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+        ports:
+          - containerPort: 5222
+          - containerPort: 5280
+        volumeMounts:
+          - name: ejabberd-config
+            mountPath: /home/ejabberd/conf/ejabberd.yml
+            subPath: ejabberd.yml
+          - name: communication-data
+            mountPath: /home/ejabberd/database
+    volumes:
+      - name: ejabberd-config
+        configMap:
+          name: ejabberd-config
+      - name: communication-data
+        persistentVolumeClaim:
+          claimName: communication-data
+services:
+  - name: communication-media
+    selectorLabels:
+      io.kompose.service: communication-media
+    ports:
+      - name: "7880"
+        port: 7880
+        targetPort: 7880
+      - name: "7881"
+        port: 7881
+        targetPort: 7881
+        protocol: TCP
+      - name: "7882-udp"
+        port: 7882
+        targetPort: 7882
+        protocol: UDP
+      - name: "7883-udp"
+        port: 7883
+        targetPort: 7883
+        protocol: UDP
+      - name: "7884-udp"
+        port: 7884
+        targetPort: 7884
+        protocol: UDP
+      - name: "7885-udp"
+        port: 7885
+        targetPort: 7885
+        protocol: UDP
+  - name: communication-messaging
+    selectorLabels:
+      io.kompose.service: communication-messaging
+    ports:
+      - name: "5222"
+        port: 5222
+        targetPort: 5222
+      - name: "5280"
+        port: 5280
+        targetPort: 5280
+

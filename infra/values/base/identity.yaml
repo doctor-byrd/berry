@@ -1,0 +1,104 @@
+pvcs:
+  - name: identity-media
+    size: 256Mi
+  - name: identity-templates
+    size: 100Mi
+deployments:
+  - name: identity-server
+    strategy: Recreate
+    selectorLabels:
+      io.kompose.service: identity-server
+    containers:
+      - name: nx-identity-server
+        image: ghcr.io/goauthentik/server:2024.10.3
+        args: ["server"]
+        env:
+          - name: AUTHENTIK_ERROR_REPORTING__ENABLED
+            value: "false"
+          - name: AUTHENTIK_POSTGRESQL__HOST
+            value: supabase-db
+          - name: AUTHENTIK_POSTGRESQL__NAME
+            value: authentik_db
+          - name: AUTHENTIK_POSTGRESQL__PASSWORD
+            value: dev_password
+          - name: AUTHENTIK_POSTGRESQL__USER
+            value: postgres
+          - name: AUTHENTIK_REDIS__HOST
+            value: redis
+          - name: AUTHENTIK_REDIS__PASSWORD
+            value: dev_redis_password
+          - name: AUTHENTIK_SECRET_KEY
+            value: dev_identity_secret_key_change_me
+          - name: AUTHENTIK_BOOTSTRAP_EMAIL
+            value: dev@email.com
+          - name: AUTHENTIK_BOOTSTRAP_PASSWORD
+            value: dev_password
+        ports:
+          - containerPort: 9000
+          - containerPort: 9443
+        volumeMounts:
+          - name: identity-media
+            mountPath: /media
+          - name: identity-templates
+            mountPath: /templates
+    volumes:
+      - name: identity-media
+        persistentVolumeClaim:
+          claimName: identity-media
+      - name: identity-templates
+        persistentVolumeClaim:
+          claimName: identity-templates
+
+  - name: identity-worker
+    strategy: Recreate
+    selectorLabels:
+      io.kompose.service: identity-worker
+    containers:
+      - name: nx-identity-worker
+        image: ghcr.io/goauthentik/server:2024.10.3
+        args: ["worker"]
+        env:
+          - name: AUTHENTIK_ERROR_REPORTING__ENABLED
+            value: "false"
+          - name: AUTHENTIK_POSTGRESQL__HOST
+            value: supabase-db
+          - name: AUTHENTIK_POSTGRESQL__NAME
+            value: authentik_db
+          - name: AUTHENTIK_POSTGRESQL__PASSWORD
+            value: dev_password
+          - name: AUTHENTIK_POSTGRESQL__USER
+            value: postgres
+          - name: AUTHENTIK_REDIS__HOST
+            value: redis
+          - name: AUTHENTIK_REDIS__PASSWORD
+            value: dev_redis_password
+          - name: AUTHENTIK_SECRET_KEY
+            value: dev_identity_secret_key_change_me
+          - name: AUTHENTIK_BOOTSTRAP_EMAIL
+            value: dev@email.com
+          - name: AUTHENTIK_BOOTSTRAP_PASSWORD
+            value: dev_password
+        volumeMounts:
+          - name: identity-media
+            mountPath: /media
+          - name: identity-templates
+            mountPath: /templates
+    volumes:
+      - name: identity-media
+        persistentVolumeClaim:
+          claimName: identity-media
+      - name: identity-templates
+        persistentVolumeClaim:
+          claimName: identity-templates
+services:
+  - name: identity-server
+    selectorLabels:
+      io.kompose.service: identity-server
+    ports:
+      - name: "9002"
+        port: 9002
+        targetPort: 9000
+      - name: "9443"
+        port: 9443
+        targetPort: 9443
+

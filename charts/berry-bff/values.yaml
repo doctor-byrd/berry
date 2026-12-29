@@ -1,0 +1,84 @@
+fullnameOverride: "berry-bff"
+replicaCount: 1
+
+image:
+  repository: berry-bff
+  tag: "local"
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 3000
+  targetPort: 3000
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts: []
+  tls: []
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 75
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+# Internal Cluster DNS (eliminates manual IP chasing!)
+env:
+  ENVIRONMENT: "development"
+  BFF_INTERNAL_URL: "http://berry-bff:3000"
+  STORAGE_ENDPOINT: "http://storage"
+  STORAGE_PORT: "9000"
+  STORAGE_BUCKET: "hub-assets"
+  STORAGE_USE_SSL: "false"
+  OIDC_ISSUER_URL: "http://identity-server:9002/application/o/server/"
+  OIDC_CLIENT_ID: "NPdayMMdMjqVkQK0tkEybWl1CLpcEOpvQcfOmLjT"
+  OIDC_REDIRECT_URI: "http://127.0.0"
+  OIDC_POST_LOGOUT_REDIRECT_URI: "http://127.0.0"
+  OIDC_SCOPES: "openid profile email"
+  BLNK_URL: "http://finance-ledger:5001"
+  FIREFLY_URL: "http://finance-processor:8000"
+  VENDURE_SHOP_API_URL: "http://commerce-api:8001/shop-api"
+  VENDURE_ADMIN_API_URL: "http://commerce-api:8001/admin-api"
+  VENDURE_ADMIN_USERNAME: "dev@email.com"
+  PLEROMA_URL: "http://social-api:8081"
+  EJABBERD_API_URL: "http://communication-messaging:5280/api"
+  EJABBERD_XMPP_DOMAIN: "localhost"
+  EJABBERD_CONFERENCE_DOMAIN: "conference.localhost"
+  EJABBERD_WS_URL: "ws://127.0.0.1:5280/ws"
+  LIVEKIT_URL: "ws://127.0.0.1:7880"
+
+secrets:
+  create: true
+  existingSecret: ""
+  JWT_SECRET: "FOO_BAR"
+  DATABASE_URL: "postgresql://postgres:dev_password@supabase-db:5432/dev_db"
+  REDIS_URL: "redis://:dev_redis_password@redis:6379"
+  GRAPH_URL: "redis://:dev_redis_password@graph:6380"
+  NATS_URL: "nats://broker-service:4222"
+  VAULT_ROOT_KEY: "ff544dd0d2a67586742d9c2e4cefe69262e488cb7dea7f93003797999e227c18"
+  STORAGE_ACCESS_KEY: "storage_admin"
+  STORAGE_SECRET_KEY: "storage_secure_password"
+  IDENTITY_WEBHOOK_SECRET: "1b0f27f498b87108e6f571600dea692b95cf5264d9e58fe461bbb2ce31af6bc3"
+  IDENTITY_ADMIN_TOKEN: "8Hmr8syoj6HEkLVPCWOCcLRUnAspLHpNdwns3EGveb7hvhG5H2xwvDUvkYrq"
+  OIDC_CLIENT_SECRET: "MDkmzND6ZnkvoUqzxpQ5UgyobvuC1ncTUdUxvupD2oZILdKkNtH3bwGDDIiUgpf00bDUZiBaltSMMVU994XRxQBZtKpGvuaCFjwYsdSgp4bo87afJcg47Fhg7cbqV54V"
+  BLNK_API_KEY: "dev_ledger_secure_secret_change_me"
+  FIREFLY_WEBHOOK_SECRET: "dev-firefly-webhook-secret"
+  VENDURE_ADMIN_PASSWORD: "dev_password"
+  EJABBERD_ADMIN_TOKEN: "ImGe50EiRv4vq9PcmoPtoHWOn7UAGYoU"
+  LIVEKIT_API_KEY: "dev_media_key_change_me"
+  LIVEKIT_API_SECRET: "dev_media_secret_change_me!!32bytes"
+  # Replace with output of: openssl genpkey -algorithm Ed25519 -out private_key.pem
+  MINIAPP_SIGNING_PRIVATE_KEY: |
+    -----BEGIN PRIVATE KEY-----
+    MC4CAQAwBQYDK2VwBCIEIIqSVvyQ2o6/dcrUO/Xzw3QBK2L8dIgIukiwTJOv9BOL
+    -----END PRIVATE KEY-----

@@ -1,0 +1,38 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - pooler.yaml
+patches:
+  - target:
+      kind: Cluster
+      name: berry-pg
+    patch: |-
+      - op: replace
+        path: /spec/instances
+        value: 3
+      - op: replace
+        path: /spec/storage/size
+        value: 50Gi
+      - op: replace
+        path: /spec/postgresql/parameters/max_connections
+        value: "500"
+      - op: replace
+        path: /spec/postgresql/parameters/shared_buffers
+        value: "1GB"
+      - op: replace
+        path: /spec/resources
+        value:
+          requests:
+            cpu: 500m
+            memory: 2Gi
+          limits:
+            cpu: 2000m
+            memory: 4Gi
+  - target:
+      kind: Service
+      name: supabase-db
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: ClusterIP

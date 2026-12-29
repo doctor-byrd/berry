@@ -1,0 +1,70 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: authentik-db
+spec:
+  name: authentik_db
+  owner: postgres
+  cluster:
+    name: berry-pg
+  extensions:
+    - name: hstore
+      ensure: present
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: vendure-db
+spec:
+  name: vendure_db
+  owner: postgres
+  cluster:
+    name: berry-pg
+  extensions:
+    - name: hstore
+      ensure: present
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: firefly-db
+spec:
+  name: firefly_db
+  owner: postgres
+  cluster:
+    name: berry-pg
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: blnk-db
+spec:
+  name: blnk_db
+  owner: postgres
+  cluster:
+    name: berry-pg
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: pleroma-db
+spec:
+  name: pleroma_db
+  owner: postgres
+  cluster:
+    name: berry-pg
+  extensions:
+    - name: hstore
+      ensure: present
+    - name: citext
+      ensure: present
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: ejabberd-db
+spec:
+  name: ejabberd_db
+  owner: postgres
+  cluster:
+    name: berry-pg

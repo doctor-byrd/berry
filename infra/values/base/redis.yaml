@@ -1,0 +1,32 @@
+pvcs:
+  - name: redis-data
+    size: 256Mi
+deployments:
+  - name: redis
+    strategy: Recreate
+    selectorLabels:
+      io.kompose.service: redis
+    containers:
+      - name: nx-redis
+        image: valkey/valkey:9.0-alpine
+        env:
+          - name: VALKEY_EXTRA_FLAGS
+            value: --requirepass dev_redis_password
+        ports:
+          - containerPort: 6379
+        volumeMounts:
+          - name: redis-data
+            mountPath: /data
+    volumes:
+      - name: redis-data
+        persistentVolumeClaim:
+          claimName: redis-data
+services:
+  - name: redis
+    selectorLabels:
+      io.kompose.service: redis
+    ports:
+      - name: "6379"
+        port: 6379
+        targetPort: 6379
+

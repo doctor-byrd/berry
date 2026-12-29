@@ -1,0 +1,19 @@
+{{- range .Values.pvcs }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .name }}
+  labels:
+    {{- include "berry-workload.labels" $ | nindent 4 }}
+spec:
+  accessModes:
+    - {{ default "ReadWriteOnce" .accessMode }}
+  {{- if .storageClassName }}
+  storageClassName: {{ .storageClassName }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .size | quote }}
+{{- end }}
+

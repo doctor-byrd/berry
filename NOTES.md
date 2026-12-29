@@ -156,6 +156,52 @@ nx test-storybook <project-name>
 
 ### Infrastructure
 
+#### Bootstrap Services
+```sh
+# 1. Verify all Helm templates render cleanly with zero errors
+helm template berry-bff charts/berry-bff -f charts/berry-bff/values-local.yaml
+helm template finance charts/berry-workload -f infra/values/base/finance.yaml -f infra/values/local/internal-substrate.yaml
+helm template communications charts/berry-workload -f infra/values/base/communications.yaml -f infra/values/local/internal-substrate.yaml
+
+# 2. Build the NestJS BFF image on host Docker, start fresh Minikube, and load the image
+eval $(minikube docker-env -u)
+docker build -f server/Dockerfile -t berry-bff:local .
+minikube start --cpus=4 --memory=8192
+minikube image load berry-bff:local
+minikube image ls | grep berry
+
+# 3. Install ArgoCD on Minikube
+alias kubectl="minikube kubectl --"
+kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+kubectl wait --for=condition=available deployment/argocd-server -n argocd --timeout=180s
+
+# 4. Push charts/ and infra/ to your GitHub `main` branch first, then bootstrap ArgoCD
+kubectl apply -f infra/argocd/bootstrap-local.yaml
+
+# 5. In a separate terminal window, expose all LoadBalancer services on 127.0.0.1
+minikube tunnel
+```
+
+Watch Sync Waves & Pod Rollout:
+```sh
+kubectl get applications -n argocd -w
+kubectl get pods -A -w
+```
+
+Open the ArgoCD Web UI (Optional):
+```sh
+# Grab the initial admin password
+kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d; echo
+
+# Port-forward the ArgoCD UI to https://localhost:8443
+kubectl port-forward svc/argocd-server -n argocd 8443:443
+```
+
+Start Minikube Tunnel in separate terminal:
+```sh
+minikube tunnel
+```
 
 #### Docker & Kubernetes
 The following instructions assume you are running on a Debian instance, we will install `Docker` and `K8s`:

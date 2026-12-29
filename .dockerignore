@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+.nx
+mobile
+infra
+charts
+docs
+*.log

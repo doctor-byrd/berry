@@ -1,0 +1,39 @@
+defaultServiceType: ClusterIP
+ingresses:
+  - name: ejabberd-ws-ingress
+    enabled: true
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    hosts:
+      - host: https://example.com
+        paths:
+          - path: /ws
+            pathType: Prefix
+            serviceName: communication-messaging
+            servicePort: 5280
+    tls:
+      - secretName: ejabberd-tls
+        hosts:
+          - https://example.com
+  - name: livekit-ws-ingress
+    enabled: true
+    className: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+      nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    hosts:
+      - host: https://example.com
+        paths:
+          - path: /
+            pathType: Prefix
+            serviceName: communication-media
+            servicePort: 7880
+    tls:
+      - secretName: livekit-tls
+        hosts:
+          - https://example.com
+

@@ -1,0 +1,81 @@
+{{- range .Values.deployments }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .name }}
+  labels:
+    {{- if .labels }}
+    {{- toYaml .labels | nindent 4 }}
+    {{- else }}
+    {{- include "berry-workload.labels" $ | nindent 4 }}
+    {{- end }}
+spec:
+  replicas: {{ default 1 .replicas }}
+  {{- if .strategy }}
+  strategy:
+    type: {{ .strategy }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- toYaml .selectorLabels | nindent 6 }}
+  template:
+    metadata:
+      {{- if .podAnnotations }}
+      annotations:
+        {{- toYaml .podAnnotations | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- toYaml .selectorLabels | nindent 8 }}
+    spec:
+      restartPolicy: Always
+      {{- if .initContainers }}
+      initContainers:
+        {{- toYaml .initContainers | nindent 8 }}
+      {{- end }}
+      containers:
+        {{- range .containers }}
+        - name: {{ .name }}
+          image: {{ .image | quote }}
+          imagePullPolicy: {{ default "IfNotPresent" .imagePullPolicy }}
+          {{- if .command }}
+          command:
+            {{- toYaml .command | nindent 12 }}
+          {{- end }}
+          {{- if .args }}
+          args:
+            {{- toYaml .args | nindent 12 }}
+          {{- end }}
+          {{- if .env }}
+          env:
+            {{- toYaml .env | nindent 12 }}
+          {{- end }}
+          {{- if .ports }}
+          ports:
+            {{- toYaml .ports | nindent 12 }}
+          {{- end }}
+          {{- if .livenessProbe }}
+          livenessProbe:
+            {{- toYaml .livenessProbe | nindent 12 }}
+          {{- end }}
+          {{- if .readinessProbe }}
+          readinessProbe:
+            {{- toYaml .readinessProbe | nindent 12 }}
+          {{- end }}
+          {{- if .volumeMounts }}
+          volumeMounts:
+            {{- toYaml .volumeMounts | nindent 12 }}
+          {{- end }}
+          resources:
+            {{- if .resources }}
+            {{- toYaml .resources | nindent 12 }}
+            {{- else }}
+            {{- toYaml $.Values.defaultResources | nindent 12 }}
+            {{- end }}
+        {{- end }}
+      {{- if .volumes }}
+      volumes:
+        {{- toYaml .volumes | nindent 8 }}
+      {{- end }}
+{{- end }}
+

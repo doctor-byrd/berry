@@ -1,0 +1,49 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: berry-pg
+  labels:
+    app.kubernetes.io/part-of: berry-platform
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.6
+
+  enableSuperuserAccess: true
+  superuserSecret:
+    name: berry-pg-superuser
+
+  bootstrap:
+    initdb:
+      database: dev_db
+      owner: postgres
+      secret:
+        name: berry-pg-superuser
+      postInitSQL:
+        - CREATE EXTENSION IF NOT EXISTS hstore;
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS hstore;
+
+  managed:
+    roles:
+      - name: supabase_admin
+        ensure: present
+        login: true
+        superuser: true
+        passwordSecret:
+          name: berry-pg-app
+
+  postgresql:
+    parameters:
+      max_connections: "200"
+      shared_buffers: "128MB"
+
+  storage:
+    size: 1Gi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi

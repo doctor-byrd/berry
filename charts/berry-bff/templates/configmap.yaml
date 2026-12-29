@@ -1,0 +1,31 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "berry-bff.fullname" . }}-config
+  labels:
+    {{- include "berry-bff.labels" . | nindent 4 }}
+data:
+  ENVIRONMENT: {{ .Values.env.ENVIRONMENT | quote }}
+  PORT: {{ .Values.service.targetPort | quote }}
+  BFF_INTERNAL_URL: {{ .Values.env.BFF_INTERNAL_URL | quote }}
+  STORAGE_ENDPOINT: {{ .Values.env.STORAGE_ENDPOINT | quote }}
+  STORAGE_PORT: {{ .Values.env.STORAGE_PORT | quote }}
+  STORAGE_BUCKET: {{ .Values.env.STORAGE_BUCKET | quote }}
+  STORAGE_USE_SSL: {{ .Values.env.STORAGE_USE_SSL | quote }}
+  OIDC_ISSUER_URL: {{ .Values.env.OIDC_ISSUER_URL | quote }}
+  OIDC_CLIENT_ID: {{ .Values.env.OIDC_CLIENT_ID | quote }}
+  OIDC_REDIRECT_URI: {{ .Values.env.OIDC_REDIRECT_URI | quote }}
+  OIDC_POST_LOGOUT_REDIRECT_URI: {{ .Values.env.OIDC_POST_LOGOUT_REDIRECT_URI | quote }}
+  OIDC_SCOPES: {{ .Values.env.OIDC_SCOPES | quote }}
+  BLNK_URL: {{ .Values.env.BLNK_URL | quote }}
+  FIREFLY_URL: {{ .Values.env.FIREFLY_URL | quote }}
+  VENDURE_SHOP_API_URL: {{ .Values.env.VENDURE_SHOP_API_URL | quote }}
+  VENDURE_ADMIN_API_URL: {{ .Values.env.VENDURE_ADMIN_API_URL | quote }}
+  VENDURE_ADMIN_USERNAME: {{ .Values.env.VENDURE_ADMIN_USERNAME | quote }}
+  PLEROMA_URL: {{ .Values.env.PLEROMA_URL | quote }}
+  EJABBERD_API_URL: {{ .Values.env.EJABBERD_API_URL | quote }}
+  EJABBERD_XMPP_DOMAIN: {{ .Values.env.EJABBERD_XMPP_DOMAIN | quote }}
+  EJABBERD_CONFERENCE_DOMAIN: {{ .Values.env.EJABBERD_CONFERENCE_DOMAIN | quote }}
+  EJABBERD_WS_URL: {{ .Values.env.EJABBERD_WS_URL | quote }}
+  LIVEKIT_URL: {{ .Values.env.LIVEKIT_URL | quote }}
+  MINIAPP_SIGNING_PRIVATE_KEY_PATH: "/app/secrets/private_key.pem"

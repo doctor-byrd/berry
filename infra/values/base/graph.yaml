@@ -1,0 +1,32 @@
+pvcs:
+  - name: graph-data
+    size: 256Mi
+deployments:
+  - name: graph
+    strategy: Recreate
+    selectorLabels:
+      io.kompose.service: graph
+    containers:
+      - name: nx-graph
+        image: falkordb/falkordb:6.0.1
+        env:
+          - name: REDIS_ARGS
+            value: --requirepass dev_redis_password
+        ports:
+          - containerPort: 6379
+        volumeMounts:
+          - name: graph-data
+            mountPath: /data
+    volumes:
+      - name: graph-data
+        persistentVolumeClaim:
+          claimName: graph-data
+services:
+  - name: graph
+    selectorLabels:
+      io.kompose.service: graph
+    ports:
+      - name: "6380"
+        port: 6380
+        targetPort: 6379
+

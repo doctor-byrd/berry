@@ -1,0 +1,39 @@
+pvcs:
+  - name: storage-data
+    size: 1Gi
+deployments:
+  - name: storage
+    strategy: Recreate
+    selectorLabels:
+      io.kompose.service: storage
+    containers:
+      - name: local-object-storage
+        image: alpine/minio:RELEASE.2025-10-15T17-29-55Z
+        args: ["server", "/data", "--console-address", ":9001"]
+        env:
+          - name: MINIO_ROOT_USER
+            value: storage_admin
+          - name: MINIO_ROOT_PASSWORD
+            value: storage_secure_password
+        ports:
+          - containerPort: 9000
+          - containerPort: 9001
+        volumeMounts:
+          - name: storage-data
+            mountPath: /data
+    volumes:
+      - name: storage-data
+        persistentVolumeClaim:
+          claimName: storage-data
+services:
+  - name: storage
+    selectorLabels:
+      io.kompose.service: storage
+    ports:
+      - name: "9000"
+        port: 9000
+        targetPort: 9000
+      - name: "9001"
+        port: 9001
+        targetPort: 9001
+

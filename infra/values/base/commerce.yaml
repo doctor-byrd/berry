@@ -1,0 +1,106 @@
+pvcs:
+  - name: commerce-media
+    size: 256Mi
+deployments:
+  - name: commerce-api
+    strategy: Recreate
+    selectorLabels:
+      io.kompose.service: commerce-api
+    containers:
+      - name: nx-commerce-api
+        image: martijnfrompinelab/dokploy-vendure-demo:latest
+        args: ["npm", "run", "start:server"]
+        env:
+          - name: COOKIE_SECRET
+            value: dev_commerce_secret_key_change_me
+          - name: DB_HOST
+            value: supabase-db
+          - name: DB_NAME
+            value: vendure_db
+          - name: DB_PASSWORD
+            value: dev_password
+          - name: DB_PORT
+            value: "5432"
+          - name: DB_TYPE
+            value: postgres
+          - name: DB_USERNAME
+            value: postgres
+          - name: NODE_ENV
+            value: production
+          - name: PORT
+            value: "3000"
+          - name: REDIS_HOST
+            value: redis
+          - name: REDIS_PASSWORD
+            value: dev_redis_password
+          - name: REDIS_PORT
+            value: "6379"
+          - name: SUPERADMIN_PASSWORD
+            value: dev_password
+          - name: SUPERADMIN_USERNAME
+            value: dev@email.com
+          - name: VENDURE_HOST
+            value: localhost
+        ports:
+          - containerPort: 3000
+        volumeMounts:
+          - name: commerce-media
+            mountPath: /usr/src/app/vendure_files
+    volumes:
+      - name: commerce-media
+        persistentVolumeClaim:
+          claimName: commerce-media
+
+  - name: commerce-worker
+    strategy: Recreate
+    selectorLabels:
+      io.kompose.service: commerce-worker
+    containers:
+      - name: nx-commerce-worker
+        image: martijnfrompinelab/dokploy-vendure-demo:latest
+        args: ["npm", "run", "start:worker"]
+        env:
+          - name: COOKIE_SECRET
+            value: dev_commerce_secret_key_change_me
+          - name: DB_HOST
+            value: supabase-db
+          - name: DB_NAME
+            value: vendure_db
+          - name: DB_PASSWORD
+            value: dev_password
+          - name: DB_PORT
+            value: "5432"
+          - name: DB_TYPE
+            value: postgres
+          - name: DB_USERNAME
+            value: postgres
+          - name: NODE_ENV
+            value: production
+          - name: REDIS_HOST
+            value: redis
+          - name: REDIS_PASSWORD
+            value: dev_redis_password
+          - name: REDIS_PORT
+            value: "6379"
+          - name: SUPERADMIN_PASSWORD
+            value: dev_password
+          - name: SUPERADMIN_USERNAME
+            value: dev@email.com
+          - name: VENDURE_HOST
+            value: localhost
+        volumeMounts:
+          - name: commerce-media
+            mountPath: /usr/src/app/vendure_files
+    volumes:
+      - name: commerce-media
+        persistentVolumeClaim:
+          claimName: commerce-media
+services:
+  - name: commerce-api
+    selectorLabels:
+      io.kompose.service: commerce-api
+    ports:
+      - name: "8001"
+        port: 8001
+        targetPort: 3000
+

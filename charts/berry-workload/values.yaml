@@ -1,0 +1,17 @@
+defaultServiceType: LoadBalancer
+defaultResources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+pvcs: []
+configMaps: []
+secrets: []
+deployments: []
+services: []
+ingresses: []
+networkPolicy:
+  enabled: false
+
