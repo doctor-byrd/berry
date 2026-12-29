@@ -8,7 +8,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com
+    repoURL: https://github.com/doctor-byrd/berry.git
     targetRevision: main
     path: infra/argocd/apps-local
   destination:
