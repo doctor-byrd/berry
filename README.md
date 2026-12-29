@@ -309,20 +309,27 @@ ArgoCD enforces strict startup dependencies using `argocd.argoproj.io/sync-wave`
 ### Local Minikube Bootstrap
 
 ```bash
-# 1. Build the NestJS BFF container and load it into Minikube
+# 1. Verify all Helm templates render cleanly with zero errors
+helm template berry-bff charts/berry-bff -f charts/berry-bff/values-local.yaml
+helm template finance charts/berry-workload -f infra/values/base/finance.yaml -f infra/values/local/internal-substrate.yaml
+helm template communications charts/berry-workload -f infra/values/base/communications.yaml -f infra/values/local/internal-substrate.yaml
+
+# 2. Build the NestJS BFF image on host Docker, start fresh Minikube, and load the image
+eval $(minikube docker-env -u)
 docker build -f server/Dockerfile -t berry-bff:local .
 minikube start --cpus=4 --memory=8192
 minikube image load berry-bff:local
+minikube image ls | grep berry
 
-# 2. Install ArgoCD
+# 3. Install ArgoCD on Minikube
 alias kubectl="minikube kubectl --"
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
-kubectl apply -n argocd --server-side --force-conflicts -f https://githubusercontent.com
+kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 kubectl wait --for=condition=available deployment/argocd-server -n argocd --timeout=180s
 
-# 3. Bootstrap the platform via App-of-Apps (ensure charts/ and infra/ are pushed to Git)
+# 4. Push charts/ and infra/ to your GitHub `main` branch first, then bootstrap ArgoCD
 kubectl apply -f infra/argocd/bootstrap-local.yaml
 
-# 4. In a separate terminal, bind LoadBalancer services to 127.0.0.1
+# 5. In a separate terminal window, expose all LoadBalancer services on 127.0.0.1
 minikube tunnel
 ```
