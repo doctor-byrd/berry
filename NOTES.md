@@ -234,6 +234,101 @@ env:
   LIVEKIT_URL: "ws://10.98.191.104:7880"
 ```
 
+Enable Ingress:
+```sh
+minikube addons enable ingress
+```
+
+Map hostnames to /etc/hosts
+```sh
+echo "$(minikube ip) auth.berry.local api.berry.local shop.berry.local social.berry.local chat.berry.local media.berry.local" | sudo tee -a /etc/hosts
+```
+
+Enable ingress in berry-bff:
+```yaml
+//charts/berry-bff/values-local.yaml
+ingress:
+  enabled: true
+  className: "nginx"
+  hosts:
+    - host: api.berry.local
+      paths:
+        - path: /
+          pathType: Prefix
+
+env:
+  ENVIRONMENT: "development"
+  OIDC_ISSUER_URL: "http://berry.local"
+  OIDC_REDIRECT_URI: "http://localhost:19000/auth/callback"
+  OIDC_POST_LOGOUT_REDIRECT_URI: "http://berry.local"
+  EJABBERD_WS_URL: "ws://chat.berry.local/ws"
+  LIVEKIT_URL: "ws://media.berry.local"
+```
+
+`ingress.yaml`
+```yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: berry-platform-ingress
+  namespace: default
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-buffer-size: "16k"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: auth.berry.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: identity-server
+                port:
+                  number: 9002
+    - host: shop.berry.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: commerce-api
+                port:
+                  number: 8001
+    - host: social.berry.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: social-api
+                port:
+                  number: 8081
+    - host: chat.berry.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: communication-messaging
+                port:
+                  number: 5280
+    - host: media.berry.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: communication-media
+                port:
+                  number: 7880
+```
+
 #### Docker & Kubernetes
 The following instructions assume you are running on a Debian instance, we will install `Docker` and `K8s`:
 
