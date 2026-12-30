@@ -178,6 +178,13 @@ deployments:
             readOnly: true
       - name: evmconnect
         image: ghcr.io/hyperledger/firefly-evmconnect:v1.4.3
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
         command: ["/bin/sh", "-c"]
         args:
           - |
