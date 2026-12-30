@@ -223,6 +223,17 @@ See Bff logs:
 kubectl logs -l app.kubernetes.io/name=berry-bff -f --tail=100
 ```
 
+In the `values-local.yaml` set the OIDC_ISSUER_URL to Authentik's URL and set the OIDC_REDIRECT_URI to the Berry BFF External IP, sync and redeploy the services:
+```sh
+env:
+  ENVIRONMENT: "development"
+  OIDC_ISSUER_URL: "http://10.97.21.192:9002/application/o/server/"
+  OIDC_REDIRECT_URI: "http://<BERRY_BFF_EXTERNAL_IP>:3000/auth/callback"
+  OIDC_POST_LOGOUT_REDIRECT_URI: "http://10.97.21.192:9002/application/o/server/end-session/"
+  EJABBERD_WS_URL: "ws://10.107.191.10:5280/ws"
+  LIVEKIT_URL: "ws://10.98.191.104:7880"
+```
+
 #### Docker & Kubernetes
 The following instructions assume you are running on a Debian instance, we will install `Docker` and `K8s`:
 
