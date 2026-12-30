@@ -54,7 +54,7 @@ deployments:
           - name: NOTIFY_EMAIL
             value: "notify@email.com"
           - name: DB_HOST
-            value: "supabase-db"
+            value: "berry-pg-rw"
           - name: DB_PORT
             value: "5432"
           - name: DB_NAME

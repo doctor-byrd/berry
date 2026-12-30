@@ -26,7 +26,7 @@ configMaps:
         certfiles:
           - "/home/ejabberd/conf/server.pem"
         sql_type: pgsql
-        sql_server: "supabase-db"
+        sql_server: "berry-pg-rw"
         sql_port: 5432
         sql_database: "ejabberd_db"
         sql_username: "postgres"

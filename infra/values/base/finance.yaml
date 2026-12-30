@@ -53,7 +53,7 @@ configMaps:
             - name: database0
               type: postgres
               postgres:
-                url: "postgres://postgres:dev_password@supabase-db:5432/firefly_db?sslmode=disable"
+                url: "postgres://postgres:dev_password@berry-pg-rw:5432/firefly_db?sslmode=disable"
           blockchain:
             - name: blockchain0
               type: ethereum
@@ -216,7 +216,7 @@ deployments:
     initContainers:
       - name: wait-for-db
         image: busybox:1.36
-        command: ['sh', '-c', 'until nc -z supabase-db 5432; do echo waiting for postgres; sleep 2; done']
+        command: ['sh', '-c', 'until nc -z berry-pg-rw 5432; do echo waiting for postgres; sleep 2; done']
     containers:
       - name: finance-processor
         image: ghcr.io/hyperledger-firefly/firefly:v1.5.0-20260916-863
@@ -225,7 +225,7 @@ deployments:
           - migrate -path /firefly/db/migrations/postgres -database "$DATABASE_URL" up && firefly -f /config/firefly.yaml
         env:
           - name: DATABASE_URL
-            value: "postgres://postgres:dev_password@supabase-db:5432/firefly_db?sslmode=disable"
+            value: "postgres://postgres:dev_password@berry-pg-rw:5432/firefly_db?sslmode=disable"
         ports:
           - containerPort: 8000
           - containerPort: 8081
@@ -247,7 +247,7 @@ deployments:
         args: ["blnk migrate up && blnk start"]
         env:
           - name: BLNK_DATA_SOURCE_DNS
-            value: postgres://postgres:dev_password@supabase-db:5432/blnk_db?sslmode=disable
+            value: postgres://postgres:dev_password@berry-pg-rw:5432/blnk_db?sslmode=disable
           - name: BLNK_PROJECT_NAME
             value: Blnk
           - name: BLNK_REDIS_DNS
@@ -266,7 +266,7 @@ deployments:
         args: ["sleep 3 && blnk workers"]
         env:
           - name: BLNK_DATA_SOURCE_DNS
-            value: postgres://postgres:dev_password@supabase-db:5432/blnk_db?sslmode=disable
+            value: postgres://postgres:dev_password@berry-pg-rw:5432/blnk_db?sslmode=disable
           - name: BLNK_PROJECT_NAME
             value: Blnk
           - name: BLNK_REDIS_DNS

@@ -16,7 +16,7 @@ deployments:
           - name: AUTHENTIK_ERROR_REPORTING__ENABLED
             value: "false"
           - name: AUTHENTIK_POSTGRESQL__HOST
-            value: supabase-db
+            value: berry-pg-rw
           - name: AUTHENTIK_POSTGRESQL__NAME
             value: authentik_db
           - name: AUTHENTIK_POSTGRESQL__PASSWORD
@@ -61,7 +61,7 @@ deployments:
           - name: AUTHENTIK_ERROR_REPORTING__ENABLED
             value: "false"
           - name: AUTHENTIK_POSTGRESQL__HOST
-            value: supabase-db
+            value: berry-pg-rw
           - name: AUTHENTIK_POSTGRESQL__NAME
             value: authentik_db
           - name: AUTHENTIK_POSTGRESQL__PASSWORD

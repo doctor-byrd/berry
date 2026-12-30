@@ -14,7 +14,7 @@ deployments:
           - name: COOKIE_SECRET
             value: dev_commerce_secret_key_change_me
           - name: DB_HOST
-            value: supabase-db
+            value: berry-pg-rw
           - name: DB_NAME
             value: vendure_db
           - name: DB_PASSWORD
@@ -63,7 +63,7 @@ deployments:
           - name: COOKIE_SECRET
             value: dev_commerce_secret_key_change_me
           - name: DB_HOST
-            value: supabase-db
+            value: berry-pg-rw
           - name: DB_NAME
             value: vendure_db
           - name: DB_PASSWORD
