@@ -31,6 +31,19 @@ deployments:
     selectorLabels:
       io.kompose.service: social-api
     initContainers:
+      - name: wait-for-db
+        image: postgres:16-alpine
+        env:
+          - name: PGPASSWORD
+            value: dev_password
+        command:
+          - /bin/sh
+          - -c
+          - |
+            until psql -h berry-pg-rw -U postgres -d pleroma_db -c '\q' 2>/dev/null; do
+              echo "Waiting for pleroma_db..."
+              sleep 2
+            done
       - name: copy-pleroma-config
         image: busybox:1.36
         command: ['sh', '-c', 'cp /config-src/config.exs /data/config.exs && chmod 644 /data/config.exs']
@@ -41,7 +54,14 @@ deployments:
             mountPath: /data
     containers:
       - name: nx-social-api
-        image: ghcr.io/explodingcamera/pleroma:stable
+        image: ghcr.io/explodingcamera/pleroma:2.9.1
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 2000m
+            memory: 2Gi
         ports:
           - containerPort: 4000
         env:
@@ -102,4 +122,3 @@ networkPolicy:
             cidr: 172.16.0.0/12
         - ipBlock:
             cidr: 192.168.0.0/16
-
