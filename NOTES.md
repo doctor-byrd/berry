@@ -218,6 +218,11 @@ Sync an application manually (i.e. berry-bff):
 kubectl patch application <app-name> -n argocd -p '{"metadata":{"annotations":{"argocd.argoproj.io/refresh":"hard"}},"operation":{"initiatedBy":{"username":"admin"},"sync":{}}}' --type merge
 ```
 
+See Bff logs:
+```sh
+kubectl logs -l app.kubernetes.io/name=berry-bff -f --tail=100
+```
+
 #### Docker & Kubernetes
 The following instructions assume you are running on a Debian instance, we will install `Docker` and `K8s`:
 

@@ -19,7 +19,7 @@ resources:
 env:
   ENVIRONMENT: "development"
   # Client-facing URLs resolved via minikube tunnel on 127.0.0.1 (or your LAN IP for physical devices)
-  OIDC_REDIRECT_URI: "http://127.0.0.1:3000/auth/callback"
-  OIDC_POST_LOGOUT_REDIRECT_URI: "http://127.0.0.1:9002/application/o/server/end-session/"
-  EJABBERD_WS_URL: "ws://127.0.0.1:5280/ws"
-  LIVEKIT_URL: "ws://127.0.0.1:7880"
+  OIDC_REDIRECT_URI: "http://10.97.21.192:9002/auth/callback"
+  OIDC_POST_LOGOUT_REDIRECT_URI: "http://10.97.21.192:9002/application/o/server/end-session/"
+  EJABBERD_WS_URL: "ws://10.107.191.10:5280/ws"
+  LIVEKIT_URL: "ws://10.98.191.104:7880"

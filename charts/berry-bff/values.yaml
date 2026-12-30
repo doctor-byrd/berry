@@ -54,8 +54,8 @@ env:
   EJABBERD_API_URL: "http://communication-messaging:5280/api"
   EJABBERD_XMPP_DOMAIN: "localhost"
   EJABBERD_CONFERENCE_DOMAIN: "conference.localhost"
-  EJABBERD_WS_URL: "ws://127.0.0.1:5280/ws"
-  LIVEKIT_URL: "ws://127.0.0.1:7880"
+  EJABBERD_WS_URL: "ws://communication-messaging:5280/ws"
+  LIVEKIT_URL: "ws://communication-media:7880"
 
 secrets:
   create: true
