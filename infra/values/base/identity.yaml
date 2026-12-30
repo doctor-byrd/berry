@@ -8,10 +8,31 @@ deployments:
     strategy: Recreate
     selectorLabels:
       io.kompose.service: identity-server
+    initContainers:
+      - name: wait-for-db
+        image: postgres:16-alpine
+        env:
+          - name: PGPASSWORD
+            value: dev_password
+        command:
+          - /bin/sh
+          - -c
+          - |
+            until psql -h berry-pg-rw -U postgres -d authentik_db -c '\q' 2>/dev/null; do
+              echo "Waiting for authentik_db..."
+              sleep 2
+            done
     containers:
       - name: nx-identity-server
         image: ghcr.io/goauthentik/server:2024.10.3
         args: ["server"]
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
         env:
           - name: AUTHENTIK_ERROR_REPORTING__ENABLED
             value: "false"
@@ -53,10 +74,31 @@ deployments:
     strategy: Recreate
     selectorLabels:
       io.kompose.service: identity-worker
+    initContainers:
+      - name: wait-for-db
+        image: postgres:16-alpine
+        env:
+          - name: PGPASSWORD
+            value: dev_password
+        command:
+          - /bin/sh
+          - -c
+          - |
+            until psql -h berry-pg-rw -U postgres -d authentik_db -c '\q' 2>/dev/null; do
+              echo "Waiting for authentik_db..."
+              sleep 2
+            done
     containers:
       - name: nx-identity-worker
         image: ghcr.io/goauthentik/server:2024.10.3
         args: ["worker"]
+        resources:
+          requests:
+            cpu: 250m
+            memory: 512Mi
+          limits:
+            cpu: 1000m
+            memory: 1Gi
         env:
           - name: AUTHENTIK_ERROR_REPORTING__ENABLED
             value: "false"
@@ -101,4 +143,3 @@ services:
       - name: "9443"
         port: 9443
         targetPort: 9443
-
