@@ -322,7 +322,6 @@ minikube image load berry-bff:local
 minikube image ls | grep berry
 
 # 3. Install ArgoCD on Minikube
-alias kubectl="minikube kubectl --"
 kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
 kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 kubectl wait --for=condition=available deployment/argocd-server -n argocd --timeout=180s
