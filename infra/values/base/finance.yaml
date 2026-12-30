@@ -142,6 +142,13 @@ deployments:
       - name: ffsigner
         image: ghcr.io/hyperledger/firefly-signer:v1.1.12
         command: ["/bin/sh", "-c"]
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
         args:
           - |
             cat <<EOF > /tmp/firefly.signer.yaml
