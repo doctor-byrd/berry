@@ -24,7 +24,7 @@ deployments:
             done
     containers:
       - name: nx-identity-server
-        image: ghcr.io/goauthentik/server:2024.10.3
+        image: ghcr.io/goauthentik/server:2025.2.1
         args: ["server"]
         resources:
           requests:
@@ -75,22 +75,12 @@ deployments:
     selectorLabels:
       io.kompose.service: identity-worker
     initContainers:
-      - name: wait-for-db
-        image: postgres:16-alpine
-        env:
-          - name: PGPASSWORD
-            value: dev_password
-        command:
-          - /bin/sh
-          - -c
-          - |
-            until psql -h berry-pg-rw -U postgres -d authentik_db -c '\q' 2>/dev/null; do
-              echo "Waiting for authentik_db..."
-              sleep 2
-            done
+      - name: wait-for-server
+        image: busybox:1.36
+        command: ['sh', '-c', 'until nc -z identity-server 9002; do echo "Waiting for identity-server..."; sleep 3; done']
     containers:
       - name: nx-identity-worker
-        image: ghcr.io/goauthentik/server:2024.10.3
+        image: ghcr.io/goauthentik/server:2025.2.1
         args: ["worker"]
         resources:
           requests:
