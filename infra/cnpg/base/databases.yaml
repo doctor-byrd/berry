@@ -7,9 +7,6 @@ spec:
   owner: postgres
   cluster:
     name: berry-pg
-  extensions:
-    - name: hstore
-      ensure: present
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
@@ -20,9 +17,6 @@ spec:
   owner: postgres
   cluster:
     name: berry-pg
-  extensions:
-    - name: hstore
-      ensure: present
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
@@ -53,11 +47,6 @@ spec:
   owner: postgres
   cluster:
     name: berry-pg
-  extensions:
-    - name: hstore
-      ensure: present
-    - name: citext
-      ensure: present
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
