@@ -41,7 +41,7 @@ env:
   STORAGE_BUCKET: "hub-assets"
   STORAGE_USE_SSL: "false"
   OIDC_ISSUER_URL: "http://identity-server:9002/application/o/server/"
-  OIDC_CLIENT_ID: "NPdayMMdMjqVkQK0tkEybWl1CLpcEOpvQcfOmLjT"
+  OIDC_CLIENT_ID: "vFDpHT7FxccrYI8nvFASXB3S8gGip0Zl6lFpKoy8"
   OIDC_REDIRECT_URI: "http://127.0.0"
   OIDC_POST_LOGOUT_REDIRECT_URI: "http://127.0.0"
   OIDC_SCOPES: "openid profile email"
