@@ -193,6 +193,13 @@ deployments:
             containerPort: 8080
       - name: tokens-erc20-erc721
         image: ghcr.io/hyperledger/firefly-tokens-erc20-erc721:v1.3.2
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            cpu: 500m
+            memory: 1Gi
         env:
           - name: ETHCONNECT_URL
             value: "http://127.0.0.1:8080"
