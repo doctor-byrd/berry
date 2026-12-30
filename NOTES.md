@@ -157,6 +157,9 @@ nx test-storybook <project-name>
 ### Infrastructure
 
 #### Bootstrap Services
+
+After applying individual service configs be sure to place the updated values in `charts/berry-bff/values.yaml`
+
 ```sh
 # 1. Verify all Helm templates render cleanly with zero errors
 helm template berry-bff charts/berry-bff -f charts/berry-bff/values-local.yaml
