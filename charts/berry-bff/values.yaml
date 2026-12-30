@@ -61,7 +61,7 @@ secrets:
   create: true
   existingSecret: ""
   JWT_SECRET: "FOO_BAR"
-  DATABASE_URL: "postgresql://postgres:dev_password@supabase-db:5432/dev_db"
+  DATABASE_URL: "postgresql://postgres:dev_password@berry-pg-rw:5432/dev_db"
   REDIS_URL: "redis://:dev_redis_password@redis:6379"
   GRAPH_URL: "redis://:dev_redis_password@graph:6380"
   NATS_URL: "nats://broker-service:4222"

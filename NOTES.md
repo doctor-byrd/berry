@@ -206,6 +206,13 @@ Start Minikube Tunnel in separate terminal:
 minikube tunnel
 ```
 
+You only need to rebuild the bff when code or the package.json is modified:
+```sh
+eval $(minikube docker-env)
+docker build -t berry-bff:local -f server/Dockerfile .
+kubectl rollout restart deployment berry-bff
+``
+
 #### Docker & Kubernetes
 The following instructions assume you are running on a Debian instance, we will install `Docker` and `K8s`:
 
