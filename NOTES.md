@@ -211,7 +211,12 @@ You only need to rebuild the bff when code or the package.json is modified:
 eval $(minikube docker-env)
 docker build -t berry-bff:local -f server/Dockerfile .
 kubectl rollout restart deployment berry-bff
-``
+```
+
+Sync an application manually (i.e. berry-bff):
+```sh
+kubectl patch application <app-name> -n argocd -p '{"metadata":{"annotations":{"argocd.argoproj.io/refresh":"hard"}},"operation":{"initiatedBy":{"username":"admin"},"sync":{}}}' --type merge
+```
 
 #### Docker & Kubernetes
 The following instructions assume you are running on a Debian instance, we will install `Docker` and `K8s`:
