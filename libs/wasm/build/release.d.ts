@@ -109,3 +109,22 @@ export declare function seededIntRange(seedStr: string, index: number, min: numb
  * @returns `~lib/typedarray/Int32Array`
  */
 export declare function deterministicShuffleIndices(seedStr: string, length: number): Int32Array;
+/**
+ * assembly/text/countCodePoints
+ * @param text `~lib/string/String`
+ * @returns `i32`
+ */
+export declare function countCodePoints(text: string): number;
+/**
+ * assembly/text/extractHashtagsJson
+ * @param text `~lib/string/String`
+ * @returns `~lib/string/String`
+ */
+export declare function extractHashtagsJson(text: string): string;
+/**
+ * assembly/text/normalizeSlug
+ * @param input `~lib/string/String`
+ * @param maxLen `i32`
+ * @returns `~lib/string/String`
+ */
+export declare function normalizeSlug(input: string, maxLen?: number): string;

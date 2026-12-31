@@ -113,6 +113,22 @@ async function instantiate(module, imports = {}) {
       seedStr = __lowerString(seedStr) || __notnull();
       return __liftTypedArray(Int32Array, exports.deterministicShuffleIndices(seedStr, length) >>> 0);
     },
+    countCodePoints(text) {
+      // assembly/text/countCodePoints(~lib/string/String) => i32
+      text = __lowerString(text) || __notnull();
+      return exports.countCodePoints(text);
+    },
+    extractHashtagsJson(text) {
+      // assembly/text/extractHashtagsJson(~lib/string/String) => ~lib/string/String
+      text = __lowerString(text) || __notnull();
+      return __liftString(exports.extractHashtagsJson(text) >>> 0);
+    },
+    normalizeSlug(input, maxLen) {
+      // assembly/text/normalizeSlug(~lib/string/String, i32?) => ~lib/string/String
+      input = __lowerString(input) || __notnull();
+      exports.__setArgumentsLength(arguments.length);
+      return __liftString(exports.normalizeSlug(input, maxLen) >>> 0);
+    },
   }, exports);
   function __liftString(pointer) {
     if (!pointer) return null;
@@ -212,6 +228,9 @@ export const {
   seededFloatSequence,
   seededIntRange,
   deterministicShuffleIndices,
+  countCodePoints,
+  extractHashtagsJson,
+  normalizeSlug,
 } = await (async url => instantiate(
   await (async () => {
     const isNodeOrBun = typeof process != "undefined" && process.versions != null && (process.versions.node != null || process.versions.bun != null);
