@@ -68,6 +68,36 @@ async function instantiate(module, imports = {}) {
       totalMinor = __lowerString(totalMinor) || __notnull();
       return __liftString(exports.splitMinorEqual(totalMinor, count) >>> 0);
     },
+    crc32(data) {
+      // assembly/codex/crc32(~lib/typedarray/Uint8Array) => u32
+      data = __lowerTypedArray(Uint8Array, 6, 0, data) || __notnull();
+      return exports.crc32(data) >>> 0;
+    },
+    crc32Hex(data) {
+      // assembly/codex/crc32Hex(~lib/typedarray/Uint8Array) => ~lib/string/String
+      data = __lowerTypedArray(Uint8Array, 6, 0, data) || __notnull();
+      return __liftString(exports.crc32Hex(data) >>> 0);
+    },
+    fnv1a64Hex(data) {
+      // assembly/codex/fnv1a64Hex(~lib/typedarray/Uint8Array) => ~lib/string/String
+      data = __lowerTypedArray(Uint8Array, 6, 0, data) || __notnull();
+      return __liftString(exports.fnv1a64Hex(data) >>> 0);
+    },
+    sha256Hex(data) {
+      // assembly/codex/sha256Hex(~lib/typedarray/Uint8Array) => ~lib/string/String
+      data = __lowerTypedArray(Uint8Array, 6, 0, data) || __notnull();
+      return __liftString(exports.sha256Hex(data) >>> 0);
+    },
+    rleCompress(data) {
+      // assembly/codex/rleCompress(~lib/typedarray/Uint8Array) => ~lib/typedarray/Uint8Array
+      data = __lowerTypedArray(Uint8Array, 6, 0, data) || __notnull();
+      return __liftTypedArray(Uint8Array, exports.rleCompress(data) >>> 0);
+    },
+    rleDecompress(encoded) {
+      // assembly/codex/rleDecompress(~lib/typedarray/Uint8Array) => ~lib/typedarray/Uint8Array
+      encoded = __lowerTypedArray(Uint8Array, 6, 0, encoded) || __notnull();
+      return __liftTypedArray(Uint8Array, exports.rleDecompress(encoded) >>> 0);
+    },
   }, exports);
   function __liftString(pointer) {
     if (!pointer) return null;
@@ -89,6 +119,27 @@ async function instantiate(module, imports = {}) {
     for (let i = 0; i < length; ++i) memoryU16[(pointer >>> 1) + i] = value.charCodeAt(i);
     return pointer;
   }
+  function __liftTypedArray(constructor, pointer) {
+    if (!pointer) return null;
+    return new constructor(
+      memory.buffer,
+      __getU32(pointer + 4),
+      __dataview.getUint32(pointer + 8, true) / constructor.BYTES_PER_ELEMENT
+    ).slice();
+  }
+  function __lowerTypedArray(constructor, id, align, values) {
+    if (values == null) return 0;
+    const
+      length = values.length,
+      buffer = exports.__pin(exports.__new(length << align, 1)) >>> 0,
+      header = exports.__new(12, id) >>> 0;
+    __setU32(header + 0, buffer);
+    __dataview.setUint32(header + 4, buffer, true);
+    __dataview.setUint32(header + 8, length << align, true);
+    new constructor(memory.buffer, buffer, length).set(values);
+    exports.__unpin(buffer);
+    return header;
+  }
   const refcounts = new Map();
   function __retain(pointer) {
     if (pointer) {
@@ -109,6 +160,23 @@ async function instantiate(module, imports = {}) {
   function __notnull() {
     throw TypeError("value must not be null");
   }
+  let __dataview = new DataView(memory.buffer);
+  function __setU32(pointer, value) {
+    try {
+      __dataview.setUint32(pointer, value, true);
+    } catch {
+      __dataview = new DataView(memory.buffer);
+      __dataview.setUint32(pointer, value, true);
+    }
+  }
+  function __getU32(pointer) {
+    try {
+      return __dataview.getUint32(pointer, true);
+    } catch {
+      __dataview = new DataView(memory.buffer);
+      return __dataview.getUint32(pointer, true);
+    }
+  }
   return adaptedExports;
 }
 export const {
@@ -120,6 +188,12 @@ export const {
   formatMinorUnits,
   parseMajorToMinor,
   splitMinorEqual,
+  crc32,
+  crc32Hex,
+  fnv1a64Hex,
+  sha256Hex,
+  rleCompress,
+  rleDecompress,
 } = await (async url => instantiate(
   await (async () => {
     const isNodeOrBun = typeof process != "undefined" && process.versions != null && (process.versions.node != null || process.versions.bun != null);

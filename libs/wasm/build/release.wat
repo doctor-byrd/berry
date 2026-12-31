@@ -4,9 +4,9 @@
  (type $2 (func (param i32)))
  (type $3 (func))
  (type $4 (func (param i32 i32 i32) (result i32)))
- (type $5 (func (param i32 i32)))
- (type $6 (func (param i32 i32 i32 i32)))
- (type $7 (func (param i32 i32 i32)))
+ (type $5 (func (param i32 i32 i32)))
+ (type $6 (func (param i32 i32)))
+ (type $7 (func (param i32 i32 i32 i32)))
  (type $8 (func (result i32)))
  (type $9 (func (param i32 i32 i64)))
  (type $10 (func (param f64 f64) (result f64)))
@@ -22,55 +22,67 @@
  (global $~lib/rt/itcms/fromSpace (mut i32) (i32.const 0))
  (global $~lib/rt/tlsf/ROOT (mut i32) (i32.const 0))
  (global $~argumentsLength (mut i32) (i32.const 0))
- (global $~lib/rt/__rtti_base i32 (i32.const 2112))
- (global $~lib/memory/__stack_pointer (mut i32) (i32.const 34904))
+ (global $~lib/rt/__rtti_base i32 (i32.const 2704))
+ (global $~lib/memory/__stack_pointer (mut i32) (i32.const 35504))
  (memory $0 1)
- (data $0 (i32.const 1036) "\1c")
- (data $0.1 (i32.const 1048) "\02")
- (data $1 (i32.const 1068) "<")
- (data $1.1 (i32.const 1080) "\02\00\00\00(\00\00\00A\00l\00l\00o\00c\00a\00t\00i\00o\00n\00 \00t\00o\00o\00 \00l\00a\00r\00g\00e")
- (data $2 (i32.const 1132) "<")
- (data $2.1 (i32.const 1144) "\02\00\00\00 \00\00\00~\00l\00i\00b\00/\00r\00t\00/\00i\00t\00c\00m\00s\00.\00t\00s")
- (data $5 (i32.const 1260) "<")
- (data $5.1 (i32.const 1272) "\02\00\00\00$\00\00\00I\00n\00d\00e\00x\00 \00o\00u\00t\00 \00o\00f\00 \00r\00a\00n\00g\00e")
- (data $6 (i32.const 1324) ",")
- (data $6.1 (i32.const 1336) "\02\00\00\00\14\00\00\00~\00l\00i\00b\00/\00r\00t\00.\00t\00s")
- (data $8 (i32.const 1404) "<")
- (data $8.1 (i32.const 1416) "\02\00\00\00\1e\00\00\00~\00l\00i\00b\00/\00r\00t\00/\00t\00l\00s\00f\00.\00t\00s")
- (data $9 (i32.const 1468) "\1c")
- (data $9.1 (i32.const 1480) "\02\00\00\00\06\00\00\00N\00a\00N")
- (data $10 (i32.const 1500) "\1c")
- (data $10.1 (i32.const 1512) "\02\00\00\00\02\00\00\000")
- (data $11 (i32.const 1532) "\1c")
- (data $11.1 (i32.const 1544) "\02\00\00\00\02\00\00\00-")
- (data $12 (i32.const 1564) "\1c")
- (data $12.1 (i32.const 1576) "\02\00\00\00\04\00\00\000\00 ")
- (data $13 (i32.const 1596) "\1c")
- (data $13.1 (i32.const 1608) "\02\00\00\00\02\00\00\00,")
- (data $14 (i32.const 1628) "\1c")
- (data $14.1 (i32.const 1640) "\02\00\00\00\04\00\00\000\00.")
- (data $15 (i32.const 1660) "\1c")
- (data $15.1 (i32.const 1672) "\02\00\00\00\02\00\00\00.")
- (data $16 (i32.const 1692) "\1c\00\00\00\03\00\00\00\00\00\00\00\04\00\00\00\0c\00\00\00\00\00\00\00\90\06")
- (data $17 (i32.const 1724) "\1c")
- (data $17.1 (i32.const 1736) "\02\00\00\00\02\00\00\00 ")
- (data $18 (i32.const 1756) "\1c\00\00\00\03\00\00\00\00\00\00\00\04\00\00\00\0c\00\00\00\00\00\00\00\d0\06")
- (data $19 (i32.const 1788) "\1c")
- (data $19.1 (i32.const 1800) "\02\00\00\00\04\00\00\00[\00]")
- (data $20 (i32.const 1820) "\1c")
- (data $20.1 (i32.const 1832) "\02\00\00\00\02\00\00\001")
- (data $21 (i32.const 1852) "\1c")
- (data $21.1 (i32.const 1864) "\02\00\00\00\02\00\00\00[")
- (data $22 (i32.const 1884) "\1c")
- (data $22.1 (i32.const 1896) "\02\00\00\00\02\00\00\00\"")
- (data $23 (i32.const 1916) "\1c\00\00\00\03\00\00\00\00\00\00\00\04\00\00\00\0c\00\00\00p\07\00\00\00\00\00\00p\07")
- (data $24 (i32.const 1948) "\1c")
- (data $24.1 (i32.const 1960) "\02\00\00\00\02\00\00\00]")
- (data $25 (i32.const 1980) "<")
- (data $25.1 (i32.const 1992) "\02\00\00\00*\00\00\00O\00b\00j\00e\00c\00t\00 \00a\00l\00r\00e\00a\00d\00y\00 \00p\00i\00n\00n\00e\00d")
- (data $26 (i32.const 2044) "<")
- (data $26.1 (i32.const 2056) "\02\00\00\00(\00\00\00O\00b\00j\00e\00c\00t\00 \00i\00s\00 \00n\00o\00t\00 \00p\00i\00n\00n\00e\00d")
- (data $27 (i32.const 2112) "\05\00\00\00 \00\00\00 \00\00\00 \00\00\00\00\00\00\00\04A")
+ (data $0 (i32.const 1036) "<")
+ (data $0.1 (i32.const 1048) "\02\00\00\00 \00\00\000\001\002\003\004\005\006\007\008\009\00a\00b\00c\00d\00e\00f")
+ (data $1 (i32.const 1100) "\1c\01")
+ (data $1.1 (i32.const 1112) "\04\00\00\00\00\01\00\00\98/\8aB\91D7q\cf\fb\c0\b5\a5\db\b5\e9[\c2V9\f1\11\f1Y\a4\82?\92\d5^\1c\ab\98\aa\07\d8\01[\83\12\be\851$\c3}\0cUt]\ber\fe\b1\de\80\a7\06\dc\9bt\f1\9b\c1\c1i\9b\e4\86G\be\ef\c6\9d\c1\0f\cc\a1\0c$o,\e9-\aa\84tJ\dc\a9\b0\\\da\88\f9vRQ>\98m\c61\a8\c8\'\03\b0\c7\7fY\bf\f3\0b\e0\c6G\91\a7\d5Qc\ca\06g))\14\85\n\b7\'8!\1b.\fcm,M\13\r8STs\ne\bb\njv.\c9\c2\81\85,r\92\a1\e8\bf\a2Kf\1a\a8p\8bK\c2\a3Ql\c7\19\e8\92\d1$\06\99\d6\855\0e\f4p\a0j\10\16\c1\a4\19\08l7\1eLwH\'\b5\bc\b04\b3\0c\1c9J\aa\d8NO\ca\9c[\f3o.h\ee\82\8ftoc\a5x\14x\c8\84\08\02\c7\8c\fa\ff\be\90\eblP\a4\f7\a3\f9\be\f2xq\c6")
+ (data $2 (i32.const 1388) "\1c")
+ (data $2.1 (i32.const 1400) "\02")
+ (data $3 (i32.const 1420) "<")
+ (data $3.1 (i32.const 1432) "\02\00\00\00(\00\00\00A\00l\00l\00o\00c\00a\00t\00i\00o\00n\00 \00t\00o\00o\00 \00l\00a\00r\00g\00e")
+ (data $4 (i32.const 1484) "<")
+ (data $4.1 (i32.const 1496) "\02\00\00\00 \00\00\00~\00l\00i\00b\00/\00r\00t\00/\00i\00t\00c\00m\00s\00.\00t\00s")
+ (data $7 (i32.const 1612) "<")
+ (data $7.1 (i32.const 1624) "\02\00\00\00$\00\00\00I\00n\00d\00e\00x\00 \00o\00u\00t\00 \00o\00f\00 \00r\00a\00n\00g\00e")
+ (data $8 (i32.const 1676) ",")
+ (data $8.1 (i32.const 1688) "\02\00\00\00\14\00\00\00~\00l\00i\00b\00/\00r\00t\00.\00t\00s")
+ (data $10 (i32.const 1756) "<")
+ (data $10.1 (i32.const 1768) "\02\00\00\00\1e\00\00\00~\00l\00i\00b\00/\00r\00t\00/\00t\00l\00s\00f\00.\00t\00s")
+ (data $11 (i32.const 1820) "\1c")
+ (data $11.1 (i32.const 1832) "\02\00\00\00\06\00\00\00N\00a\00N")
+ (data $12 (i32.const 1852) "\1c")
+ (data $12.1 (i32.const 1864) "\02\00\00\00\02\00\00\000")
+ (data $13 (i32.const 1884) "\1c")
+ (data $13.1 (i32.const 1896) "\02\00\00\00\02\00\00\00-")
+ (data $14 (i32.const 1916) "\1c")
+ (data $14.1 (i32.const 1928) "\02\00\00\00\04\00\00\000\00 ")
+ (data $15 (i32.const 1948) "\1c")
+ (data $15.1 (i32.const 1960) "\02\00\00\00\02\00\00\00,")
+ (data $16 (i32.const 1980) "\1c")
+ (data $16.1 (i32.const 1992) "\02\00\00\00\04\00\00\000\00.")
+ (data $17 (i32.const 2012) "\1c")
+ (data $17.1 (i32.const 2024) "\02\00\00\00\02\00\00\00.")
+ (data $18 (i32.const 2044) "\1c\00\00\00\03\00\00\00\00\00\00\00\05\00\00\00\0c\00\00\00\00\00\00\00\f0\07")
+ (data $19 (i32.const 2076) "\1c")
+ (data $19.1 (i32.const 2088) "\02\00\00\00\02\00\00\00 ")
+ (data $20 (i32.const 2108) "\1c\00\00\00\03\00\00\00\00\00\00\00\05\00\00\00\0c\00\00\00\00\00\00\000\08")
+ (data $21 (i32.const 2140) "\1c")
+ (data $21.1 (i32.const 2152) "\02\00\00\00\04\00\00\00[\00]")
+ (data $22 (i32.const 2172) "\1c")
+ (data $22.1 (i32.const 2184) "\02\00\00\00\02\00\00\001")
+ (data $23 (i32.const 2204) "\1c")
+ (data $23.1 (i32.const 2216) "\02\00\00\00\02\00\00\00[")
+ (data $24 (i32.const 2236) "\1c")
+ (data $24.1 (i32.const 2248) "\02\00\00\00\02\00\00\00\"")
+ (data $25 (i32.const 2268) "\1c\00\00\00\03\00\00\00\00\00\00\00\05\00\00\00\0c\00\00\00\d0\08\00\00\00\00\00\00\d0\08")
+ (data $26 (i32.const 2300) "\1c")
+ (data $26.1 (i32.const 2312) "\02\00\00\00\02\00\00\00]")
+ (data $27 (i32.const 2332) ",")
+ (data $27.1 (i32.const 2344) "\02\00\00\00\1c\00\00\00I\00n\00v\00a\00l\00i\00d\00 \00l\00e\00n\00g\00t\00h")
+ (data $28 (i32.const 2380) "<")
+ (data $28.1 (i32.const 2392) "\02\00\00\00&\00\00\00~\00l\00i\00b\00/\00a\00r\00r\00a\00y\00b\00u\00f\00f\00e\00r\00.\00t\00s")
+ (data $29 (i32.const 2444) "<")
+ (data $29.1 (i32.const 2456) "\02\00\00\00$\00\00\00~\00l\00i\00b\00/\00t\00y\00p\00e\00d\00a\00r\00r\00a\00y\00.\00t\00s")
+ (data $30 (i32.const 2508) "<")
+ (data $30.1 (i32.const 2520) "\02\00\00\00&\00\00\00~\00l\00i\00b\00/\00s\00t\00a\00t\00i\00c\00a\00r\00r\00a\00y\00.\00t\00s")
+ (data $31 (i32.const 2572) "<")
+ (data $31.1 (i32.const 2584) "\02\00\00\00*\00\00\00O\00b\00j\00e\00c\00t\00 \00a\00l\00r\00e\00a\00d\00y\00 \00p\00i\00n\00n\00e\00d")
+ (data $32 (i32.const 2636) "<")
+ (data $32.1 (i32.const 2648) "\02\00\00\00(\00\00\00O\00b\00j\00e\00c\00t\00 \00i\00s\00 \00n\00o\00t\00 \00p\00i\00n\00n\00e\00d")
+ (data $33 (i32.const 2704) "\07\00\00\00 \00\00\00 \00\00\00 \00\00\00\00\00\00\00$\01\00\00\04A\00\00A")
  (export "add" (func $assembly/math/add))
  (export "__new" (func $~lib/rt/itcms/__new))
  (export "__pin" (func $~lib/rt/itcms/__pin))
@@ -85,6 +97,12 @@
  (export "formatMinorUnits" (func $export:assembly/ledger/formatMinorUnits@varargs))
  (export "parseMajorToMinor" (func $export:assembly/ledger/parseMajorToMinor))
  (export "splitMinorEqual" (func $export:assembly/ledger/splitMinorEqual))
+ (export "crc32" (func $export:assembly/codex/crc32))
+ (export "crc32Hex" (func $export:assembly/codex/crc32Hex))
+ (export "fnv1a64Hex" (func $export:assembly/codex/fnv1a64Hex))
+ (export "sha256Hex" (func $export:assembly/codex/sha256Hex))
+ (export "rleCompress" (func $export:assembly/codex/rleCompress))
+ (export "rleDecompress" (func $export:assembly/codex/rleDecompress))
  (start $~start)
  (func $~lib/string/String.__concat (param $0 i32) (param $1 i32) (result i32)
   global.get $~lib/memory/__stack_pointer
@@ -92,11 +110,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -119,55 +137,6 @@
   i32.add
   global.set $~lib/memory/__stack_pointer
  )
- (func $~lib/string/String#charCodeAt (param $0 i32) (param $1 i32) (result i32)
-  global.get $~lib/memory/__stack_pointer
-  i32.const 4
-  i32.sub
-  global.set $~lib/memory/__stack_pointer
-  global.get $~lib/memory/__stack_pointer
-  i32.const 2136
-  i32.lt_s
-  if
-   i32.const 34928
-   i32.const 34976
-   i32.const 1
-   i32.const 1
-   call $~lib/builtins/abort
-   unreachable
-  end
-  global.get $~lib/memory/__stack_pointer
-  i32.const 0
-  i32.store
-  global.get $~lib/memory/__stack_pointer
-  local.get $0
-  i32.store
-  local.get $1
-  local.get $0
-  i32.const 20
-  i32.sub
-  i32.load offset=16
-  i32.const 1
-  i32.shr_u
-  i32.ge_u
-  if
-   global.get $~lib/memory/__stack_pointer
-   i32.const 4
-   i32.add
-   global.set $~lib/memory/__stack_pointer
-   i32.const -1
-   return
-  end
-  local.get $0
-  local.get $1
-  i32.const 1
-  i32.shl
-  i32.add
-  i32.load16_u
-  global.get $~lib/memory/__stack_pointer
-  i32.const 4
-  i32.add
-  global.set $~lib/memory/__stack_pointer
- )
  (func $~lib/rt/itcms/__new (param $0 i32) (param $1 i32) (result i32)
   (local $2 i32)
   (local $3 i32)
@@ -178,8 +147,8 @@
   i32.const 1073741804
   i32.ge_u
   if
-   i32.const 1088
-   i32.const 1152
+   i32.const 1440
+   i32.const 1504
    i32.const 261
    i32.const 31
    call $~lib/builtins/abort
@@ -239,8 +208,8 @@
   i32.const 1073741820
   i32.gt_u
   if
-   i32.const 1088
-   i32.const 1424
+   i32.const 1440
+   i32.const 1776
    i32.const 461
    i32.const 29
    call $~lib/builtins/abort
@@ -343,7 +312,7 @@
    i32.eqz
    if
     i32.const 0
-    i32.const 1424
+    i32.const 1776
     i32.const 499
     i32.const 16
     call $~lib/builtins/abort
@@ -358,7 +327,7 @@
   i32.gt_u
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 501
    i32.const 14
    call $~lib/builtins/abort
@@ -377,7 +346,7 @@
   i32.and
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 361
    i32.const 14
    call $~lib/builtins/abort
@@ -482,6 +451,111 @@
   memory.fill
   local.get $1
  )
+ (func $~lib/typedarray/Uint8Array#__uget (param $0 i32) (param $1 i32) (result i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  i32.const 0
+  i32.store
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store
+  local.get $1
+  local.get $0
+  i32.load offset=4
+  i32.add
+  i32.load8_u
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+ )
+ (func $~lib/rt/itcms/__visit (param $0 i32)
+  local.get $0
+  i32.eqz
+  if
+   return
+  end
+  global.get $~lib/rt/itcms/white
+  local.get $0
+  i32.const 20
+  i32.sub
+  local.tee $0
+  i32.load offset=4
+  i32.const 3
+  i32.and
+  i32.eq
+  if
+   local.get $0
+   call $~lib/rt/itcms/Object#makeGray
+   global.get $~lib/rt/itcms/visitCount
+   i32.const 1
+   i32.add
+   global.set $~lib/rt/itcms/visitCount
+  end
+ )
+ (func $~lib/string/String#charCodeAt (param $0 i32) (param $1 i32) (result i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  i32.const 0
+  i32.store
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store
+  local.get $1
+  local.get $0
+  i32.const 20
+  i32.sub
+  i32.load offset=16
+  i32.const 1
+  i32.shr_u
+  i32.ge_u
+  if
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   i32.const -1
+   return
+  end
+  local.get $0
+  local.get $1
+  i32.const 1
+  i32.shl
+  i32.add
+  i32.load16_u
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+ )
  (func $assembly/ledger/normalizeDigits (param $0 i32) (result i32)
   (local $1 i32)
   global.get $~lib/memory/__stack_pointer
@@ -489,11 +563,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -549,6 +623,106 @@
   i32.add
   global.set $~lib/memory/__stack_pointer
  )
+ (func $assembly/codex/u32ToHex (param $0 i32) (result i32)
+  (local $1 i32)
+  (local $2 i32)
+  (local $3 i32)
+  (local $4 i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 12
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  i64.const 0
+  i64.store
+  global.get $~lib/memory/__stack_pointer
+  i32.const 0
+  i32.store offset=8
+  i32.const 1408
+  local.set $1
+  global.get $~lib/memory/__stack_pointer
+  i32.const 1408
+  i32.store
+  i32.const 28
+  local.set $2
+  loop $for-loop|0
+   local.get $2
+   i32.const 0
+   i32.ge_s
+   if
+    global.get $~lib/memory/__stack_pointer
+    local.get $1
+    i32.store offset=4
+    global.get $~lib/memory/__stack_pointer
+    i32.const 1056
+    local.get $0
+    local.get $2
+    i32.shr_u
+    i32.const 15
+    i32.and
+    call $~lib/string/String#charAt
+    local.set $3
+    global.get $~lib/memory/__stack_pointer
+    local.get $3
+    i32.store offset=8
+    local.get $1
+    local.get $3
+    call $~lib/string/String.__concat
+    local.tee $1
+    i32.store
+    local.get $2
+    i32.const 4
+    i32.sub
+    local.set $2
+    br $for-loop|0
+   end
+  end
+  global.get $~lib/memory/__stack_pointer
+  i32.const 12
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+  local.get $1
+ )
+ (func $~lib/typedarray/Uint8Array#get:length (param $0 i32) (result i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  i32.const 0
+  i32.store
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store
+  local.get $0
+  i32.load offset=8
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+ )
  (func $assembly/ledger/isValidUnsignedInt (param $0 i32) (result i32)
   (local $1 i32)
   (local $2 i32)
@@ -557,11 +731,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -629,89 +803,231 @@
   global.set $~lib/memory/__stack_pointer
   i32.const 0
  )
- (func $~lib/rt/itcms/__visit (param $0 i32)
-  local.get $0
+ (func $~lib/rt/itcms/__link (param $0 i32) (param $1 i32) (param $2 i32)
+  (local $3 i32)
+  local.get $1
   i32.eqz
   if
    return
   end
-  global.get $~lib/rt/itcms/white
   local.get $0
+  i32.eqz
+  if
+   i32.const 0
+   i32.const 1504
+   i32.const 295
+   i32.const 14
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/rt/itcms/white
+  local.get $1
   i32.const 20
   i32.sub
-  local.tee $0
+  local.tee $1
   i32.load offset=4
   i32.const 3
   i32.and
   i32.eq
   if
    local.get $0
-   call $~lib/rt/itcms/Object#makeGray
-   global.get $~lib/rt/itcms/visitCount
-   i32.const 1
-   i32.add
-   global.set $~lib/rt/itcms/visitCount
-  end
- )
- (func $~lib/staticarray/StaticArray<~lib/string/String>#__uset (param $0 i32) (param $1 i32) (param $2 i32)
-  local.get $0
-  local.get $1
-  i32.const 2
-  i32.shl
-  i32.add
-  local.get $2
-  i32.store
-  local.get $2
-  if
-   local.get $0
-   i32.eqz
-   if
-    i32.const 0
-    i32.const 1152
-    i32.const 295
-    i32.const 14
-    call $~lib/builtins/abort
-    unreachable
-   end
-   global.get $~lib/rt/itcms/white
-   local.get $2
    i32.const 20
    i32.sub
-   local.tee $1
+   local.tee $0
    i32.load offset=4
    i32.const 3
    i32.and
+   local.tee $3
+   global.get $~lib/rt/itcms/white
+   i32.eqz
    i32.eq
    if
     local.get $0
-    i32.const 20
-    i32.sub
-    local.tee $0
-    i32.load offset=4
-    i32.const 3
-    i32.and
-    local.tee $2
-    global.get $~lib/rt/itcms/white
-    i32.eqz
+    local.get $1
+    local.get $2
+    select
+    call $~lib/rt/itcms/Object#makeGray
+   else
+    global.get $~lib/rt/itcms/state
+    i32.const 1
     i32.eq
+    local.get $3
+    i32.const 3
+    i32.eq
+    i32.and
     if
-     local.get $0
+     local.get $1
      call $~lib/rt/itcms/Object#makeGray
-    else
-     global.get $~lib/rt/itcms/state
-     i32.const 1
-     i32.eq
-     local.get $2
-     i32.const 3
-     i32.eq
-     i32.and
-     if
-      local.get $1
-      call $~lib/rt/itcms/Object#makeGray
-     end
     end
    end
   end
+ )
+ (func $~lib/typedarray/Uint8Array#constructor (param $0 i32) (result i32)
+  (local $1 i32)
+  (local $2 i32)
+  (local $3 i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 8
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  block $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i64.const 0
+   i64.store
+   global.get $~lib/memory/__stack_pointer
+   i32.const 12
+   i32.const 6
+   call $~lib/rt/itcms/__new
+   local.tee $1
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=4
+   global.get $~lib/memory/__stack_pointer
+   i32.const 16
+   i32.sub
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i64.const 0
+   i64.store
+   global.get $~lib/memory/__stack_pointer
+   i64.const 0
+   i64.store offset=8
+   local.get $1
+   i32.eqz
+   if
+    global.get $~lib/memory/__stack_pointer
+    i32.const 12
+    i32.const 3
+    call $~lib/rt/itcms/__new
+    local.tee $1
+    i32.store
+   end
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=4
+   local.get $1
+   i32.const 0
+   i32.store
+   local.get $1
+   i32.const 0
+   i32.const 0
+   call $~lib/rt/itcms/__link
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=4
+   local.get $1
+   i32.const 0
+   i32.store offset=4
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=4
+   local.get $1
+   i32.const 0
+   i32.store offset=8
+   local.get $0
+   i32.const 1073741820
+   i32.gt_u
+   if
+    i32.const 2352
+    i32.const 2400
+    i32.const 19
+    i32.const 57
+    call $~lib/builtins/abort
+    unreachable
+   end
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.const 1
+   call $~lib/rt/itcms/__new
+   local.tee $2
+   i32.store offset=8
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=4
+   global.get $~lib/memory/__stack_pointer
+   local.get $2
+   i32.store offset=12
+   local.get $1
+   local.get $2
+   i32.store
+   local.get $1
+   local.get $2
+   i32.const 0
+   call $~lib/rt/itcms/__link
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=4
+   local.get $1
+   local.get $2
+   i32.store offset=4
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=4
+   local.get $1
+   local.get $0
+   i32.store offset=8
+   global.get $~lib/memory/__stack_pointer
+   i32.const 16
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   i32.const 8
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   local.get $1
+   return
+  end
+  i32.const 35536
+  i32.const 35584
+  i32.const 1
+  i32.const 1
+  call $~lib/builtins/abort
+  unreachable
+ )
+ (func $~lib/typedarray/Uint8Array#__uset (param $0 i32) (param $1 i32) (param $2 i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  i32.const 0
+  i32.store
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store
+  local.get $1
+  local.get $0
+  i32.load offset=4
+  i32.add
+  local.get $2
+  i32.store8
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.add
+  global.set $~lib/memory/__stack_pointer
  )
  (func $~lib/string/String#slice@varargs (param $0 i32) (param $1 i32) (result i32)
   (local $2 i32)
@@ -720,11 +1036,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -767,11 +1083,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -809,7 +1125,7 @@
    i32.const 8
    i32.add
    global.set $~lib/memory/__stack_pointer
-   i32.const 1056
+   i32.const 1408
    return
   end
   global.get $~lib/memory/__stack_pointer
@@ -916,7 +1232,7 @@
      local.set $0
      loop $while-continue|0
       local.get $0
-      i32.const 34904
+      i32.const 35504
       i32.lt_u
       if
        local.get $0
@@ -1005,14 +1321,14 @@
     i32.ne
     if
      i32.const 0
-     i32.const 1152
+     i32.const 1504
      i32.const 229
      i32.const 20
      call $~lib/builtins/abort
      unreachable
     end
     local.get $0
-    i32.const 34904
+    i32.const 35504
     i32.lt_u
     if
      local.get $0
@@ -1035,7 +1351,7 @@
      i32.const 4
      i32.add
      local.tee $0
-     i32.const 34904
+     i32.const 35504
      i32.ge_u
      if
       global.get $~lib/rt/tlsf/ROOT
@@ -1064,7 +1380,7 @@
       end
       if
        i32.const 0
-       i32.const 1424
+       i32.const 1776
        i32.const 562
        i32.const 3
        call $~lib/builtins/abort
@@ -1108,7 +1424,7 @@
    i32.eqz
    if
     i32.const 0
-    i32.const 1152
+    i32.const 1504
     i32.const 148
     i32.const 30
     call $~lib/builtins/abort
@@ -1130,12 +1446,12 @@
    i32.const 1
   else
    local.get $2
-   i32.const 2112
+   i32.const 2704
    i32.load
    i32.gt_u
    if
-    i32.const 1280
-    i32.const 1344
+    i32.const 1632
+    i32.const 1696
     i32.const 21
     i32.const 28
     call $~lib/builtins/abort
@@ -1144,7 +1460,7 @@
    local.get $2
    i32.const 2
    i32.shl
-   i32.const 2116
+   i32.const 2708
    i32.add
    i32.load
    i32.const 32
@@ -1200,11 +1516,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -1246,11 +1562,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -1322,7 +1638,7 @@
    i32.const 8
    i32.add
    global.set $~lib/memory/__stack_pointer
-   i32.const 1056
+   i32.const 1408
    return
   end
   global.get $~lib/memory/__stack_pointer
@@ -1348,6 +1664,65 @@
   global.set $~lib/memory/__stack_pointer
   local.get $3
  )
+ (func $~lib/string/String#charAt (param $0 i32) (param $1 i32) (result i32)
+  (local $2 i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 8
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  i64.const 0
+  i64.store
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store
+  local.get $1
+  local.get $0
+  i32.const 20
+  i32.sub
+  i32.load offset=16
+  i32.const 1
+  i32.shr_u
+  i32.ge_u
+  if
+   global.get $~lib/memory/__stack_pointer
+   i32.const 8
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   i32.const 1408
+   return
+  end
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2
+  i32.const 2
+  call $~lib/rt/itcms/__new
+  local.tee $2
+  i32.store offset=4
+  local.get $2
+  local.get $0
+  local.get $1
+  i32.const 1
+  i32.shl
+  i32.add
+  i32.load16_u
+  i32.store16
+  global.get $~lib/memory/__stack_pointer
+  i32.const 8
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+  local.get $2
+ )
  (func $~lib/staticarray/StaticArray<~lib/string/String>#join (param $0 i32) (result i32)
   (local $1 i32)
   global.get $~lib/memory/__stack_pointer
@@ -1355,11 +1730,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -1379,7 +1754,7 @@
   i32.shr_u
   local.set $1
   global.get $~lib/memory/__stack_pointer
-  i32.const 1056
+  i32.const 1408
   i32.store
   local.get $0
   local.get $1
@@ -1402,7 +1777,7 @@
   i32.eqz
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 268
    i32.const 14
    call $~lib/builtins/abort
@@ -1416,7 +1791,7 @@
   i32.lt_u
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 270
    i32.const 14
    call $~lib/builtins/abort
@@ -1462,7 +1837,7 @@
   i32.eqz
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 284
    i32.const 14
    call $~lib/builtins/abort
@@ -1545,7 +1920,7 @@
   i32.eqz
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 201
    i32.const 14
    call $~lib/builtins/abort
@@ -1559,7 +1934,7 @@
   i32.eqz
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 203
    i32.const 14
    call $~lib/builtins/abort
@@ -1620,7 +1995,7 @@
    i32.eqz
    if
     i32.const 0
-    i32.const 1424
+    i32.const 1776
     i32.const 221
     i32.const 16
     call $~lib/builtins/abort
@@ -1653,7 +2028,7 @@
   i32.lt_u
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 233
    i32.const 14
    call $~lib/builtins/abort
@@ -1668,7 +2043,7 @@
   i32.ne
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 234
    i32.const 14
    call $~lib/builtins/abort
@@ -1719,7 +2094,7 @@
   i32.eqz
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 251
    i32.const 14
    call $~lib/builtins/abort
@@ -1794,13 +2169,13 @@
    i32.load offset=8
    i32.eqz
    local.get $0
-   i32.const 34904
+   i32.const 35504
    i32.lt_u
    i32.and
    i32.eqz
    if
     i32.const 0
-    i32.const 1152
+    i32.const 1504
     i32.const 128
     i32.const 18
     call $~lib/builtins/abort
@@ -1814,7 +2189,7 @@
   i32.eqz
   if
    i32.const 0
-   i32.const 1152
+   i32.const 1504
    i32.const 132
    i32.const 16
    call $~lib/builtins/abort
@@ -1836,54 +2211,63 @@
   (local $1 i32)
   (local $2 i32)
   block $invalid
-   block $~lib/staticarray/StaticArray<~lib/string/String>
-    block $~lib/arraybuffer/ArrayBufferView
-     block $~lib/string/String
-      block $~lib/arraybuffer/ArrayBuffer
-       block $~lib/object/Object
-        local.get $0
-        i32.const 8
-        i32.sub
-        i32.load
-        br_table $~lib/object/Object $~lib/arraybuffer/ArrayBuffer $~lib/string/String $~lib/arraybuffer/ArrayBufferView $~lib/staticarray/StaticArray<~lib/string/String> $invalid
+   block $~lib/typedarray/Uint8Array
+    block $~lib/staticarray/StaticArray<~lib/string/String>
+     block $~lib/staticarray/StaticArray<u32>
+      block $~lib/arraybuffer/ArrayBufferView
+       block $~lib/string/String
+        block $~lib/arraybuffer/ArrayBuffer
+         block $~lib/object/Object
+          local.get $0
+          i32.const 8
+          i32.sub
+          i32.load
+          br_table $~lib/object/Object $~lib/arraybuffer/ArrayBuffer $~lib/string/String $~lib/arraybuffer/ArrayBufferView $~lib/staticarray/StaticArray<u32> $~lib/staticarray/StaticArray<~lib/string/String> $~lib/typedarray/Uint8Array $invalid
+         end
+         return
+        end
+        return
        end
        return
       end
+      local.get $0
+      i32.load
+      call $~lib/rt/itcms/__visit
       return
      end
      return
     end
     local.get $0
-    i32.load
-    call $~lib/rt/itcms/__visit
+    local.get $0
+    i32.const 20
+    i32.sub
+    i32.load offset=16
+    i32.add
+    local.set $1
+    loop $while-continue|0
+     local.get $0
+     local.get $1
+     i32.lt_u
+     if
+      local.get $0
+      i32.load
+      local.tee $2
+      if
+       local.get $2
+       call $~lib/rt/itcms/__visit
+      end
+      local.get $0
+      i32.const 4
+      i32.add
+      local.set $0
+      br $while-continue|0
+     end
+    end
     return
    end
    local.get $0
-   local.get $0
-   i32.const 20
-   i32.sub
-   i32.load offset=16
-   i32.add
-   local.set $1
-   loop $while-continue|0
-    local.get $0
-    local.get $1
-    i32.lt_u
-    if
-     local.get $0
-     i32.load
-     local.tee $2
-     if
-      local.get $2
-      call $~lib/rt/itcms/__visit
-     end
-     local.get $0
-     i32.const 4
-     i32.add
-     local.set $0
-     br $while-continue|0
-    end
-   end
+   i32.load
+   call $~lib/rt/itcms/__visit
    return
   end
   unreachable
@@ -1902,11 +2286,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -1916,9 +2300,9 @@
   i64.const 0
   i64.store
   global.get $~lib/memory/__stack_pointer
-  i32.const 1680
+  i32.const 2032
   i32.store
-  i32.const 1676
+  i32.const 2028
   i32.load
   i32.const 1
   i32.shr_u
@@ -1977,9 +2361,9 @@
     local.get $0
     i32.store
     global.get $~lib/memory/__stack_pointer
-    i32.const 1680
+    i32.const 2032
     i32.store offset=4
-    i32.const 1680
+    i32.const 2032
     local.set $4
     i32.const 1
     local.get $0
@@ -2134,7 +2518,7 @@
   i32.eqz
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 334
    i32.const 14
    call $~lib/builtins/abort
@@ -2186,7 +2570,7 @@
     i32.eqz
     if
      i32.const 0
-     i32.const 1424
+     i32.const 1776
      i32.const 347
      i32.const 18
      call $~lib/builtins/abort
@@ -2228,10 +2612,10 @@
   if
    unreachable
   end
-  i32.const 34912
+  i32.const 35504
   i32.const 0
   i32.store
-  i32.const 36480
+  i32.const 37072
   i32.const 0
   i32.store
   loop $for-loop|0
@@ -2242,7 +2626,7 @@
     local.get $0
     i32.const 2
     i32.shl
-    i32.const 34912
+    i32.const 35504
     i32.add
     i32.const 0
     i32.store offset=4
@@ -2260,7 +2644,7 @@
       i32.add
       i32.const 2
       i32.shl
-      i32.const 34912
+      i32.const 35504
       i32.add
       i32.const 0
       i32.store offset=96
@@ -2278,14 +2662,14 @@
     br $for-loop|0
    end
   end
-  i32.const 34912
-  i32.const 36484
+  i32.const 35504
+  i32.const 37076
   memory.size
   i64.extend_i32_s
   i64.const 16
   i64.shl
   call $~lib/rt/tlsf/addMemory
-  i32.const 34912
+  i32.const 35504
   global.set $~lib/rt/tlsf/ROOT
  )
  (func $~lib/rt/tlsf/addMemory (param $0 i32) (param $1 i32) (param $2 i64)
@@ -2298,7 +2682,7 @@
   i64.lt_u
   if
    i32.const 0
-   i32.const 1424
+   i32.const 1776
    i32.const 382
    i32.const 14
    call $~lib/builtins/abort
@@ -2323,7 +2707,7 @@
    i32.gt_u
    if
     i32.const 0
-    i32.const 1424
+    i32.const 1776
     i32.const 389
     i32.const 16
     call $~lib/builtins/abort
@@ -2350,7 +2734,7 @@
    i32.gt_u
    if
     i32.const 0
-    i32.const 1424
+    i32.const 1776
     i32.const 402
     i32.const 5
     call $~lib/builtins/abort
@@ -2405,13 +2789,19 @@
  (func $~lib/rt/itcms/visitRoots
   (local $0 i32)
   (local $1 i32)
-  i32.const 1280
+  i32.const 1632
   call $~lib/rt/itcms/__visit
-  i32.const 1088
+  i32.const 2352
   call $~lib/rt/itcms/__visit
-  i32.const 2000
+  i32.const 1440
   call $~lib/rt/itcms/__visit
-  i32.const 2064
+  i32.const 2592
+  call $~lib/rt/itcms/__visit
+  i32.const 2656
+  call $~lib/rt/itcms/__visit
+  i32.const 1056
+  call $~lib/rt/itcms/__visit
+  i32.const 1120
   call $~lib/rt/itcms/__visit
   global.get $~lib/rt/itcms/pinSpace
   local.tee $1
@@ -2432,7 +2822,7 @@
     i32.ne
     if
      i32.const 0
-     i32.const 1152
+     i32.const 1504
      i32.const 160
      i32.const 16
      call $~lib/builtins/abort
@@ -2460,11 +2850,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -2609,11 +2999,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -2645,7 +3035,7 @@
    i32.const 12
    i32.add
    global.set $~lib/memory/__stack_pointer
-   i32.const 1488
+   i32.const 1840
    return
   end
   global.get $~lib/memory/__stack_pointer
@@ -2672,10 +3062,10 @@
   i32.const 1
   i32.sub
   local.set $3
-  i32.const 1056
+  i32.const 1408
   local.set $4
   global.get $~lib/memory/__stack_pointer
-  i32.const 1056
+  i32.const 1408
   i32.store offset=4
   loop $while-continue|0
    local.get $5
@@ -2779,184 +3169,221 @@
   i32.const 16
   i32.sub
   global.set $~lib/memory/__stack_pointer
-  block $folding-inner0
-   global.get $~lib/memory/__stack_pointer
-   i32.const 2136
-   i32.lt_s
-   br_if $folding-inner0
-   global.get $~lib/memory/__stack_pointer
-   i64.const 0
-   i64.store
-   global.get $~lib/memory/__stack_pointer
-   i64.const 0
-   i64.store offset=8
-   i32.const 1056
-   local.set $1
-   global.get $~lib/memory/__stack_pointer
-   i32.const 1056
-   i32.store
-   global.get $~lib/memory/__stack_pointer
-   local.get $0
-   i32.store offset=4
-   local.get $0
-   i32.const 20
-   i32.sub
-   i32.load offset=16
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
    i32.const 1
-   i32.shr_u
    i32.const 1
-   i32.sub
-   local.set $2
-   loop $for-loop|0
-    local.get $2
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  i64.const 0
+  i64.store
+  global.get $~lib/memory/__stack_pointer
+  i64.const 0
+  i64.store offset=8
+  i32.const 1408
+  local.set $1
+  global.get $~lib/memory/__stack_pointer
+  i32.const 1408
+  i32.store
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store offset=4
+  local.get $0
+  i32.const 20
+  i32.sub
+  i32.load offset=16
+  i32.const 1
+  i32.shr_u
+  i32.const 1
+  i32.sub
+  local.set $2
+  loop $for-loop|0
+   local.get $2
+   i32.const 0
+   i32.ge_s
+   if
+    local.get $3
     i32.const 0
-    i32.ge_s
-    if
-     local.get $4
-     i32.const 0
-     i32.gt_s
-     if (result i32)
-      local.get $4
-      i32.const 3
-      i32.rem_s
-     else
-      i32.const 1
-     end
-     i32.eqz
-     if
-      global.get $~lib/memory/__stack_pointer
-      local.get $1
-      i32.store offset=4
-      global.get $~lib/memory/__stack_pointer
-      i32.const 1616
-      local.get $1
-      call $~lib/string/String.__concat
-      local.tee $1
-      i32.store
-     end
-     global.get $~lib/memory/__stack_pointer
-     global.get $~lib/memory/__stack_pointer
-     local.get $0
-     i32.store offset=12
-     global.get $~lib/memory/__stack_pointer
-     i32.const 8
-     i32.sub
-     global.set $~lib/memory/__stack_pointer
-     global.get $~lib/memory/__stack_pointer
-     i32.const 2136
-     i32.lt_s
-     br_if $folding-inner0
-     global.get $~lib/memory/__stack_pointer
-     i64.const 0
-     i64.store
-     global.get $~lib/memory/__stack_pointer
-     local.get $0
-     i32.store
-     block $__inlined_func$~lib/string/String#charAt$198
-      local.get $2
-      local.get $0
-      i32.const 20
-      i32.sub
-      i32.load offset=16
-      i32.const 1
-      i32.shr_u
-      i32.ge_u
-      if
-       global.get $~lib/memory/__stack_pointer
-       i32.const 8
-       i32.add
-       global.set $~lib/memory/__stack_pointer
-       i32.const 1056
-       local.set $3
-       br $__inlined_func$~lib/string/String#charAt$198
-      end
-      global.get $~lib/memory/__stack_pointer
-      i32.const 2
-      i32.const 2
-      call $~lib/rt/itcms/__new
-      local.tee $3
-      i32.store offset=4
-      local.get $3
-      local.get $0
-      local.get $2
-      i32.const 1
-      i32.shl
-      i32.add
-      i32.load16_u
-      i32.store16
-      global.get $~lib/memory/__stack_pointer
-      i32.const 8
-      i32.add
-      global.set $~lib/memory/__stack_pointer
-     end
-     global.get $~lib/memory/__stack_pointer
+    i32.gt_s
+    if (result i32)
      local.get $3
-     i32.store offset=4
+     i32.const 3
+     i32.rem_s
+    else
+     i32.const 1
+    end
+    i32.eqz
+    if
      global.get $~lib/memory/__stack_pointer
      local.get $1
-     i32.store offset=8
-     local.get $3
+     i32.store offset=4
+     global.get $~lib/memory/__stack_pointer
+     i32.const 1968
      local.get $1
      call $~lib/string/String.__concat
      local.tee $1
      i32.store
-     local.get $4
-     i32.const 1
-     i32.add
-     local.set $4
-     local.get $2
-     i32.const 1
-     i32.sub
-     local.set $2
-     br $for-loop|0
     end
+    global.get $~lib/memory/__stack_pointer
+    global.get $~lib/memory/__stack_pointer
+    local.get $0
+    i32.store offset=12
+    local.get $0
+    local.get $2
+    call $~lib/string/String#charAt
+    local.set $4
+    global.get $~lib/memory/__stack_pointer
+    local.get $4
+    i32.store offset=4
+    global.get $~lib/memory/__stack_pointer
+    local.get $1
+    i32.store offset=8
+    local.get $4
+    local.get $1
+    call $~lib/string/String.__concat
+    local.tee $1
+    i32.store
+    local.get $3
+    i32.const 1
+    i32.add
+    local.set $3
+    local.get $2
+    i32.const 1
+    i32.sub
+    local.set $2
+    br $for-loop|0
    end
-   global.get $~lib/memory/__stack_pointer
-   i32.const 16
-   i32.add
-   global.set $~lib/memory/__stack_pointer
-   local.get $1
-   return
   end
-  i32.const 34928
-  i32.const 34976
-  i32.const 1
-  i32.const 1
-  call $~lib/builtins/abort
-  unreachable
+  global.get $~lib/memory/__stack_pointer
+  i32.const 16
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+  local.get $1
+ )
+ (func $assembly/codex/crc32 (param $0 i32) (result i32)
+  (local $1 i32)
+  (local $2 i32)
+  (local $3 i32)
+  (local $4 i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  i32.const 0
+  i32.store
+  i32.const -1
+  local.set $1
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store
+  local.get $0
+  call $~lib/typedarray/Uint8Array#get:length
+  local.set $4
+  loop $for-loop|0
+   local.get $2
+   local.get $4
+   i32.lt_s
+   if
+    global.get $~lib/memory/__stack_pointer
+    local.get $0
+    i32.store
+    local.get $0
+    local.get $2
+    call $~lib/typedarray/Uint8Array#__uget
+    local.get $1
+    i32.xor
+    local.set $1
+    i32.const 0
+    local.set $3
+    loop $for-loop|1
+     local.get $3
+     i32.const 8
+     i32.lt_s
+     if
+      i32.const 0
+      local.get $1
+      i32.const 1
+      i32.and
+      i32.sub
+      i32.const -306674912
+      i32.and
+      local.get $1
+      i32.const 1
+      i32.shr_u
+      i32.xor
+      local.set $1
+      local.get $3
+      i32.const 1
+      i32.add
+      local.set $3
+      br $for-loop|1
+     end
+    end
+    local.get $2
+    i32.const 1
+    i32.add
+    local.set $2
+    br $for-loop|0
+   end
+  end
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+  local.get $1
+  i32.const -1
+  i32.xor
  )
  (func $~start
   memory.size
   i32.const 16
   i32.shl
-  i32.const 34904
+  i32.const 35504
   i32.sub
   i32.const 1
   i32.shr_u
   global.set $~lib/rt/itcms/threshold
-  i32.const 1204
-  i32.const 1200
+  i32.const 1556
+  i32.const 1552
   i32.store
-  i32.const 1208
-  i32.const 1200
+  i32.const 1560
+  i32.const 1552
   i32.store
-  i32.const 1200
+  i32.const 1552
   global.set $~lib/rt/itcms/pinSpace
-  i32.const 1236
-  i32.const 1232
+  i32.const 1588
+  i32.const 1584
   i32.store
-  i32.const 1240
-  i32.const 1232
+  i32.const 1592
+  i32.const 1584
   i32.store
-  i32.const 1232
+  i32.const 1584
   global.set $~lib/rt/itcms/toSpace
-  i32.const 1380
-  i32.const 1376
+  i32.const 1732
+  i32.const 1728
   i32.store
-  i32.const 1384
-  i32.const 1376
+  i32.const 1736
+  i32.const 1728
   i32.store
-  i32.const 1376
+  i32.const 1728
   global.set $~lib/rt/itcms/fromSpace
  )
  (func $~setArgumentsLength (param $0 i32)
@@ -2974,11 +3401,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -3001,7 +3428,7 @@
    i32.const 16
    i32.add
    global.set $~lib/memory/__stack_pointer
-   i32.const 1056
+   i32.const 1408
    return
   end
   local.get $4
@@ -3017,7 +3444,7 @@
    i32.add
    global.set $~lib/memory/__stack_pointer
    local.get $0
-   i32.const 1056
+   i32.const 1408
    local.get $0
    select
    return
@@ -3061,11 +3488,11 @@
   i32.const 0
   local.set $3
   global.get $~lib/memory/__stack_pointer
-  i32.const 1056
+  i32.const 1408
   i32.store offset=8
   global.get $~lib/memory/__stack_pointer
   local.get $2
-  i32.const 1052
+  i32.const 1404
   i32.load
   i32.const 1
   i32.shr_u
@@ -3128,7 +3555,7 @@
      i32.const 1
      i32.shl
      i32.add
-     i32.const 1056
+     i32.const 1408
      local.get $1
      i32.const 1
      i32.shl
@@ -3197,8 +3624,8 @@
   i32.const 3
   i32.ne
   if
-   i32.const 2064
-   i32.const 1152
+   i32.const 2656
+   i32.const 1504
    i32.const 352
    i32.const 5
    call $~lib/builtins/abort
@@ -3254,8 +3681,8 @@
    i32.const 3
    i32.eq
    if
-    i32.const 2000
-    i32.const 1152
+    i32.const 2592
+    i32.const 1504
     i32.const 338
     i32.const 7
     call $~lib/builtins/abort
@@ -3330,11 +3757,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -3360,11 +3787,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -3387,11 +3814,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -3415,7 +3842,7 @@
   global.set $~lib/memory/__stack_pointer
   block $folding-inner0
    global.get $~lib/memory/__stack_pointer
-   i32.const 2136
+   i32.const 2736
    i32.lt_s
    br_if $folding-inner0
    global.get $~lib/memory/__stack_pointer
@@ -3429,7 +3856,7 @@
    i32.sub
    global.set $~lib/memory/__stack_pointer
    global.get $~lib/memory/__stack_pointer
-   i32.const 2136
+   i32.const 2736
    i32.lt_s
    br_if $folding-inner0
    global.get $~lib/memory/__stack_pointer
@@ -3448,10 +3875,10 @@
      end
      unreachable
     end
-    i32.const 1056
+    i32.const 1408
     local.set $2
     global.get $~lib/memory/__stack_pointer
-    i32.const 1056
+    i32.const 1408
     i32.store
    end
    global.get $~lib/memory/__stack_pointer
@@ -3474,8 +3901,8 @@
    global.set $~lib/memory/__stack_pointer
    return
   end
-  i32.const 34928
-  i32.const 34976
+  i32.const 35536
+  i32.const 35584
   i32.const 1
   i32.const 1
   call $~lib/builtins/abort
@@ -3487,11 +3914,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -3517,11 +3944,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -3538,6 +3965,426 @@
   call $assembly/ledger/addMinorUnits
   global.get $~lib/memory/__stack_pointer
   i32.const 8
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+ )
+ (func $export:assembly/codex/sha256Hex (param $0 i32) (result i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store
+  local.get $0
+  call $assembly/codex/sha256Hex
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+ )
+ (func $export:assembly/codex/rleDecompress (param $0 i32) (result i32)
+  (local $1 i32)
+  (local $2 i32)
+  (local $3 i32)
+  (local $4 i32)
+  (local $5 i32)
+  (local $6 i32)
+  (local $7 i32)
+  (local $8 i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  block $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   i32.const 8
+   i32.sub
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i64.const 0
+   i64.store
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   local.tee $2
+   i32.store
+   block $__inlined_func$assembly/codex/rleDecompress$251
+    local.get $2
+    call $~lib/typedarray/Uint8Array#get:length
+    local.tee $5
+    i32.eqz
+    local.get $5
+    i32.const 1
+    i32.and
+    i32.or
+    if
+     i32.const 0
+     call $~lib/typedarray/Uint8Array#constructor
+     local.set $0
+     global.get $~lib/memory/__stack_pointer
+     i32.const 8
+     i32.add
+     global.set $~lib/memory/__stack_pointer
+     br $__inlined_func$assembly/codex/rleDecompress$251
+    end
+    loop $for-loop|0
+     local.get $3
+     local.get $5
+     i32.lt_s
+     if
+      global.get $~lib/memory/__stack_pointer
+      local.get $2
+      i32.store
+      local.get $2
+      local.get $3
+      call $~lib/typedarray/Uint8Array#__uget
+      local.get $1
+      i32.add
+      local.set $1
+      local.get $3
+      i32.const 2
+      i32.add
+      local.set $3
+      br $for-loop|0
+     end
+    end
+    global.get $~lib/memory/__stack_pointer
+    local.get $1
+    call $~lib/typedarray/Uint8Array#constructor
+    local.tee $3
+    i32.store offset=4
+    i32.const 0
+    local.set $1
+    loop $for-loop|1
+     local.get $4
+     local.get $5
+     i32.lt_s
+     if
+      global.get $~lib/memory/__stack_pointer
+      local.get $2
+      i32.store
+      local.get $2
+      local.get $4
+      call $~lib/typedarray/Uint8Array#__uget
+      local.set $7
+      global.get $~lib/memory/__stack_pointer
+      local.get $2
+      i32.store
+      local.get $2
+      local.get $4
+      i32.const 1
+      i32.add
+      call $~lib/typedarray/Uint8Array#__uget
+      local.set $8
+      i32.const 0
+      local.set $6
+      loop $for-loop|2
+       local.get $6
+       local.get $7
+       i32.lt_s
+       if
+        global.get $~lib/memory/__stack_pointer
+        local.get $3
+        i32.store
+        local.get $1
+        local.tee $0
+        i32.const 1
+        i32.add
+        local.set $1
+        local.get $3
+        local.get $0
+        local.get $8
+        call $~lib/typedarray/Uint8Array#__uset
+        local.get $6
+        i32.const 1
+        i32.add
+        local.set $6
+        br $for-loop|2
+       end
+      end
+      local.get $4
+      i32.const 2
+      i32.add
+      local.set $4
+      br $for-loop|1
+     end
+    end
+    global.get $~lib/memory/__stack_pointer
+    i32.const 8
+    i32.add
+    global.set $~lib/memory/__stack_pointer
+    local.get $3
+    local.set $0
+   end
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   local.get $0
+   return
+  end
+  i32.const 35536
+  i32.const 35584
+  i32.const 1
+  i32.const 1
+  call $~lib/builtins/abort
+  unreachable
+ )
+ (func $export:assembly/codex/rleCompress (param $0 i32) (result i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store
+  local.get $0
+  call $assembly/codex/rleCompress
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+ )
+ (func $export:assembly/codex/fnv1a64Hex (param $0 i32) (result i32)
+  (local $1 i32)
+  (local $2 i64)
+  (local $3 i32)
+  (local $4 i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  block $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.sub
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 0
+   i32.store
+   i64.const -3750763034362895579
+   local.set $2
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store
+   local.get $0
+   call $~lib/typedarray/Uint8Array#get:length
+   local.set $3
+   loop $for-loop|0
+    local.get $1
+    local.get $3
+    i32.lt_s
+    if
+     global.get $~lib/memory/__stack_pointer
+     local.get $0
+     i32.store
+     local.get $2
+     local.get $0
+     local.get $1
+     call $~lib/typedarray/Uint8Array#__uget
+     i64.extend_i32_u
+     i64.xor
+     i64.const 1099511628211
+     i64.mul
+     local.set $2
+     local.get $1
+     i32.const 1
+     i32.add
+     local.set $1
+     br $for-loop|0
+    end
+   end
+   global.get $~lib/memory/__stack_pointer
+   i32.const 12
+   i32.sub
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i64.const 0
+   i64.store
+   global.get $~lib/memory/__stack_pointer
+   i32.const 0
+   i32.store offset=8
+   i32.const 1408
+   local.set $0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 1408
+   i32.store
+   i32.const 60
+   local.set $1
+   loop $for-loop|00
+    local.get $1
+    i32.const 0
+    i32.ge_s
+    if
+     global.get $~lib/memory/__stack_pointer
+     local.get $0
+     i32.store offset=4
+     global.get $~lib/memory/__stack_pointer
+     i32.const 1056
+     local.get $2
+     local.get $1
+     i64.extend_i32_s
+     i64.shr_u
+     i64.const 15
+     i64.and
+     i32.wrap_i64
+     call $~lib/string/String#charAt
+     local.set $3
+     global.get $~lib/memory/__stack_pointer
+     local.get $3
+     i32.store offset=8
+     local.get $0
+     local.get $3
+     call $~lib/string/String.__concat
+     local.tee $0
+     i32.store
+     local.get $1
+     i32.const 4
+     i32.sub
+     local.set $1
+     br $for-loop|00
+    end
+   end
+   global.get $~lib/memory/__stack_pointer
+   i32.const 12
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   local.get $0
+   return
+  end
+  i32.const 35536
+  i32.const 35584
+  i32.const 1
+  i32.const 1
+  call $~lib/builtins/abort
+  unreachable
+ )
+ (func $export:assembly/codex/crc32Hex (param $0 i32) (result i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  block $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.sub
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 0
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store
+   local.get $0
+   call $assembly/codex/crc32
+   call $assembly/codex/u32ToHex
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   return
+  end
+  i32.const 35536
+  i32.const 35584
+  i32.const 1
+  i32.const 1
+  call $~lib/builtins/abort
+  unreachable
+ )
+ (func $export:assembly/codex/crc32 (param $0 i32) (result i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  global.get $~lib/memory/__stack_pointer
+  i32.const 2736
+  i32.lt_s
+  if
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  local.get $0
+  i32.store
+  local.get $0
+  call $assembly/codex/crc32
+  global.get $~lib/memory/__stack_pointer
+  i32.const 4
   i32.add
   global.set $~lib/memory/__stack_pointer
  )
@@ -3559,11 +4406,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -3593,7 +4440,7 @@
    i32.const 24
    i32.add
    global.set $~lib/memory/__stack_pointer
-   i32.const 1488
+   i32.const 1840
    return
   end
   global.get $~lib/memory/__stack_pointer
@@ -3612,7 +4459,7 @@
    i32.const 24
    i32.add
    global.set $~lib/memory/__stack_pointer
-   i32.const 1520
+   i32.const 1872
    return
   end
   local.get $2
@@ -3676,10 +4523,10 @@
   i32.const 1
   i32.sub
   local.set $4
-  i32.const 1056
+  i32.const 1408
   local.set $0
   global.get $~lib/memory/__stack_pointer
-  i32.const 1056
+  i32.const 1408
   i32.store offset=16
   loop $while-continue|0
    local.get $1
@@ -3768,7 +4615,7 @@
    global.get $~lib/memory/__stack_pointer
    local.get $0
    i32.store
-   i32.const 1552
+   i32.const 1904
    local.get $0
    call $~lib/string/String.__concat
    local.set $0
@@ -3793,11 +4640,11 @@
   i32.sub
   global.set $~lib/memory/__stack_pointer
   global.get $~lib/memory/__stack_pointer
-  i32.const 2136
+  i32.const 2736
   i32.lt_s
   if
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -3822,7 +4669,7 @@
    i32.const 44
    i32.add
    global.set $~lib/memory/__stack_pointer
-   i32.const 1808
+   i32.const 2160
    return
   end
   global.get $~lib/memory/__stack_pointer
@@ -3833,10 +4680,10 @@
   call $assembly/ledger/normalizeDigits
   local.tee $6
   i32.store offset=4
-  i32.const 1056
+  i32.const 1408
   local.set $0
   global.get $~lib/memory/__stack_pointer
-  i32.const 1056
+  i32.const 1408
   i32.store offset=8
   local.get $1
   i64.extend_i32_s
@@ -3922,7 +4769,7 @@
   i32.store
   global.get $~lib/memory/__stack_pointer
   local.get $0
-  i32.const 1520
+  i32.const 1872
   local.get $0
   i32.const 20
   i32.sub
@@ -3937,14 +4784,14 @@
   i32.store
   global.get $~lib/memory/__stack_pointer
   local.get $6
-  i32.const 1840
+  i32.const 2192
   call $assembly/ledger/addMinorUnits
   local.tee $7
   i32.store offset=20
-  i32.const 1872
+  i32.const 2224
   local.set $0
   global.get $~lib/memory/__stack_pointer
-  i32.const 1872
+  i32.const 2224
   i32.store offset=24
   i32.const 0
   local.set $2
@@ -3962,7 +4809,7 @@
      i32.store
      global.get $~lib/memory/__stack_pointer
      local.get $0
-     i32.const 1616
+     i32.const 1968
      call $~lib/string/String.__concat
      local.tee $0
      i32.store offset=24
@@ -3985,19 +4832,22 @@
     local.get $8
     i32.store offset=32
     global.get $~lib/memory/__stack_pointer
-    i32.const 1936
+    i32.const 2288
     i32.store offset=36
     global.get $~lib/memory/__stack_pointer
     local.get $8
     i32.store offset=40
-    i32.const 1936
-    i32.const 1
+    i32.const 2292
     local.get $8
-    call $~lib/staticarray/StaticArray<~lib/string/String>#__uset
+    i32.store
+    i32.const 2288
+    local.get $8
+    i32.const 1
+    call $~lib/rt/itcms/__link
     global.get $~lib/memory/__stack_pointer
-    i32.const 1936
+    i32.const 2288
     i32.store offset=36
-    i32.const 1936
+    i32.const 2288
     call $~lib/staticarray/StaticArray<~lib/string/String>#join
     local.set $8
     global.get $~lib/memory/__stack_pointer
@@ -4020,7 +4870,7 @@
   i32.store
   global.get $~lib/memory/__stack_pointer
   local.get $0
-  i32.const 1968
+  i32.const 2320
   call $~lib/string/String.__concat
   local.tee $0
   i32.store offset=24
@@ -4045,7 +4895,7 @@
   block $folding-inner1
    block $folding-inner0
     global.get $~lib/memory/__stack_pointer
-    i32.const 2136
+    i32.const 2736
     i32.lt_s
     br_if $folding-inner0
     global.get $~lib/memory/__stack_pointer
@@ -4061,7 +4911,7 @@
     i32.sub
     global.set $~lib/memory/__stack_pointer
     global.get $~lib/memory/__stack_pointer
-    i32.const 2136
+    i32.const 2736
     i32.lt_s
     br_if $folding-inner0
     global.get $~lib/memory/__stack_pointer
@@ -4084,7 +4934,7 @@
     loop $while-continue|0
      local.get $0
      if (result i32)
-      block $__inlined_func$~lib/util/string/isSpace (result i32)
+      block $__inlined_func$~lib/util/string/isSpace$4 (result i32)
        local.get $0
        local.get $3
        i32.add
@@ -4106,7 +4956,7 @@
         i32.const 4
         i32.le_u
         i32.or
-        br $__inlined_func$~lib/util/string/isSpace
+        br $__inlined_func$~lib/util/string/isSpace$4
        end
        i32.const 1
        local.get $7
@@ -4114,7 +4964,7 @@
        i32.add
        i32.const 10
        i32.le_u
-       br_if $__inlined_func$~lib/util/string/isSpace
+       br_if $__inlined_func$~lib/util/string/isSpace$4
        drop
        block $break|0
         block $case6|0
@@ -4149,7 +4999,7 @@
          br $break|0
         end
         i32.const 1
-        br $__inlined_func$~lib/util/string/isSpace
+        br $__inlined_func$~lib/util/string/isSpace$4
        end
        i32.const 0
       end
@@ -4169,7 +5019,7 @@
      local.get $2
      i32.gt_u
      if (result i32)
-      block $__inlined_func$~lib/util/string/isSpace$1 (result i32)
+      block $__inlined_func$~lib/util/string/isSpace$5 (result i32)
        local.get $2
        local.get $3
        i32.add
@@ -4189,7 +5039,7 @@
         i32.const 4
         i32.le_u
         i32.or
-        br $__inlined_func$~lib/util/string/isSpace$1
+        br $__inlined_func$~lib/util/string/isSpace$5
        end
        i32.const 1
        local.get $7
@@ -4197,7 +5047,7 @@
        i32.add
        i32.const 10
        i32.le_u
-       br_if $__inlined_func$~lib/util/string/isSpace$1
+       br_if $__inlined_func$~lib/util/string/isSpace$5
        drop
        block $break|00
         block $case6|01
@@ -4232,7 +5082,7 @@
          br $break|00
         end
         i32.const 1
-        br $__inlined_func$~lib/util/string/isSpace$1
+        br $__inlined_func$~lib/util/string/isSpace$5
        end
        i32.const 0
       end
@@ -4251,7 +5101,7 @@
       br $while-continue|1
      end
     end
-    block $__inlined_func$~lib/string/String#trim$200 (result i32)
+    block $__inlined_func$~lib/string/String#trim$260 (result i32)
      local.get $0
      i32.eqz
      if
@@ -4259,8 +5109,8 @@
       i32.const 8
       i32.add
       global.set $~lib/memory/__stack_pointer
-      i32.const 1056
-      br $__inlined_func$~lib/string/String#trim$200
+      i32.const 1408
+      br $__inlined_func$~lib/string/String#trim$260
      end
      local.get $2
      i32.eqz
@@ -4276,7 +5126,7 @@
       i32.add
       global.set $~lib/memory/__stack_pointer
       local.get $3
-      br $__inlined_func$~lib/string/String#trim$200
+      br $__inlined_func$~lib/string/String#trim$260
      end
      global.get $~lib/memory/__stack_pointer
      local.get $0
@@ -4327,10 +5177,10 @@
      local.get $0
      local.tee $2
      i32.store offset=8
-     i32.const 1056
+     i32.const 1408
      local.set $0
      global.get $~lib/memory/__stack_pointer
-     i32.const 1056
+     i32.const 1408
      i32.store offset=12
     else
      global.get $~lib/memory/__stack_pointer
@@ -4379,9 +5229,9 @@
     i32.eqz
     if
      global.get $~lib/memory/__stack_pointer
-     i32.const 1520
+     i32.const 1872
      i32.store offset=8
-     i32.const 1520
+     i32.const 1872
      local.set $2
     end
     global.get $~lib/memory/__stack_pointer
@@ -4432,7 +5282,7 @@
     i32.sub
     global.set $~lib/memory/__stack_pointer
     global.get $~lib/memory/__stack_pointer
-    i32.const 2136
+    i32.const 2736
     i32.lt_s
     br_if $folding-inner0
     local.get $0
@@ -4451,9 +5301,9 @@
     i32.and
     local.set $6
     global.get $~lib/memory/__stack_pointer
-    i32.const 1520
+    i32.const 1872
     i32.store
-    i32.const 1516
+    i32.const 1868
     i32.load
     i32.const -2
     i32.and
@@ -4508,7 +5358,7 @@
         local.get $4
         local.get $8
         i32.add
-        i32.const 1520
+        i32.const 1872
         local.get $7
         memory.copy
         local.get $4
@@ -4523,14 +5373,14 @@
       i32.add
       local.get $1
       i32.add
-      i32.const 1520
+      i32.const 1872
       local.get $3
       memory.copy
      else
       local.get $0
       local.get $6
       i32.add
-      i32.const 1520
+      i32.const 1872
       local.get $1
       memory.copy
      end
@@ -4562,8 +5412,8 @@
     global.set $~lib/memory/__stack_pointer
     return
    end
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -4573,7 +5423,7 @@
   i32.const 28
   i32.add
   global.set $~lib/memory/__stack_pointer
-  i32.const 1488
+  i32.const 1840
  )
  (func $assembly/ledger/formatMinorUnits (param $0 i32) (param $1 i32) (param $2 i32) (result i32)
   (local $3 i32)
@@ -4591,7 +5441,7 @@
   block $folding-inner1
    block $folding-inner0
     global.get $~lib/memory/__stack_pointer
-    i32.const 2136
+    i32.const 2736
     i32.lt_s
     br_if $folding-inner0
     global.get $~lib/memory/__stack_pointer
@@ -4622,11 +5472,11 @@
       global.get $~lib/memory/__stack_pointer
       local.get $2
       i32.store
-      i32.const 1584
+      i32.const 1936
       local.get $2
       call $~lib/string/String#concat
      else
-      i32.const 1520
+      i32.const 1872
      end
      local.set $0
      br $folding-inner1
@@ -4666,7 +5516,7 @@
      i32.const 52
      i32.add
      global.set $~lib/memory/__stack_pointer
-     i32.const 1488
+     i32.const 1840
      return
     end
     global.get $~lib/memory/__stack_pointer
@@ -4711,7 +5561,7 @@
       i32.sub
       global.set $~lib/memory/__stack_pointer
       global.get $~lib/memory/__stack_pointer
-      i32.const 2136
+      i32.const 2736
       i32.lt_s
       br_if $folding-inner0
       local.get $0
@@ -4730,9 +5580,9 @@
       i32.and
       local.set $9
       global.get $~lib/memory/__stack_pointer
-      i32.const 1520
+      i32.const 1872
       i32.store
-      i32.const 1516
+      i32.const 1868
       i32.load
       i32.const -2
       i32.and
@@ -4779,7 +5629,7 @@
           local.get $0
           local.get $4
           i32.add
-          i32.const 1520
+          i32.const 1872
           local.get $7
           memory.copy
           local.get $4
@@ -4792,12 +5642,12 @@
         local.get $0
         local.get $8
         i32.add
-        i32.const 1520
+        i32.const 1872
         local.get $1
         memory.copy
        else
         local.get $0
-        i32.const 1520
+        i32.const 1872
         local.get $10
         memory.copy
        end
@@ -4818,7 +5668,7 @@
       local.get $0
       i32.store
       global.get $~lib/memory/__stack_pointer
-      i32.const 1648
+      i32.const 2000
       local.get $0
       call $~lib/string/String#concat
       local.tee $0
@@ -4871,29 +5721,35 @@
       local.get $0
       i32.store offset=36
       global.get $~lib/memory/__stack_pointer
-      i32.const 1712
+      i32.const 2064
       i32.store
       global.get $~lib/memory/__stack_pointer
       local.get $3
       i32.store offset=20
-      i32.const 1712
-      i32.const 0
+      i32.const 2064
       local.get $3
-      call $~lib/staticarray/StaticArray<~lib/string/String>#__uset
+      i32.store
+      i32.const 2064
+      local.get $3
+      i32.const 1
+      call $~lib/rt/itcms/__link
       global.get $~lib/memory/__stack_pointer
-      i32.const 1712
+      i32.const 2064
       i32.store
       global.get $~lib/memory/__stack_pointer
       local.get $0
       i32.store offset=20
-      i32.const 1712
-      i32.const 2
+      i32.const 2072
       local.get $0
-      call $~lib/staticarray/StaticArray<~lib/string/String>#__uset
-      global.get $~lib/memory/__stack_pointer
-      i32.const 1712
       i32.store
-      i32.const 1712
+      i32.const 2064
+      local.get $0
+      i32.const 1
+      call $~lib/rt/itcms/__link
+      global.get $~lib/memory/__stack_pointer
+      i32.const 2064
+      i32.store
+      i32.const 2064
       call $~lib/staticarray/StaticArray<~lib/string/String>#join
       local.tee $0
       i32.store offset=12
@@ -4905,7 +5761,7 @@
      global.get $~lib/memory/__stack_pointer
      local.get $0
      i32.store
-     i32.const 1552
+     i32.const 1904
      local.get $0
      call $~lib/string/String#concat
      local.set $0
@@ -4929,36 +5785,42 @@
      local.get $2
      i32.store offset=48
      global.get $~lib/memory/__stack_pointer
-     i32.const 1776
+     i32.const 2128
      i32.store
      global.get $~lib/memory/__stack_pointer
      local.get $0
      i32.store offset=20
-     i32.const 1776
-     i32.const 0
+     i32.const 2128
      local.get $0
-     call $~lib/staticarray/StaticArray<~lib/string/String>#__uset
+     i32.store
+     i32.const 2128
+     local.get $0
+     i32.const 1
+     call $~lib/rt/itcms/__link
      global.get $~lib/memory/__stack_pointer
-     i32.const 1776
+     i32.const 2128
      i32.store
      global.get $~lib/memory/__stack_pointer
      local.get $2
      i32.store offset=20
-     i32.const 1776
-     i32.const 2
+     i32.const 2136
      local.get $2
-     call $~lib/staticarray/StaticArray<~lib/string/String>#__uset
-     global.get $~lib/memory/__stack_pointer
-     i32.const 1776
      i32.store
-     i32.const 1776
+     i32.const 2128
+     local.get $2
+     i32.const 1
+     call $~lib/rt/itcms/__link
+     global.get $~lib/memory/__stack_pointer
+     i32.const 2128
+     i32.store
+     i32.const 2128
      call $~lib/staticarray/StaticArray<~lib/string/String>#join
      local.set $0
     end
     br $folding-inner1
    end
-   i32.const 34928
-   i32.const 34976
+   i32.const 35536
+   i32.const 35584
    i32.const 1
    i32.const 1
    call $~lib/builtins/abort
@@ -4966,6 +5828,905 @@
   end
   global.get $~lib/memory/__stack_pointer
   i32.const 52
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+  local.get $0
+ )
+ (func $assembly/codex/sha256Hex (param $0 i32) (result i32)
+  (local $1 i32)
+  (local $2 i32)
+  (local $3 i32)
+  (local $4 i32)
+  (local $5 i32)
+  (local $6 i32)
+  (local $7 i32)
+  (local $8 i32)
+  (local $9 i32)
+  (local $10 i32)
+  (local $11 i32)
+  (local $12 i32)
+  (local $13 i32)
+  (local $14 i32)
+  (local $15 i32)
+  (local $16 i32)
+  (local $17 i32)
+  (local $18 i32)
+  (local $19 i32)
+  (local $20 i32)
+  (local $21 i32)
+  (local $22 i32)
+  (local $23 i64)
+  (local $24 i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const -64
+  i32.add
+  global.set $~lib/memory/__stack_pointer
+  block $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 0
+   i32.const 64
+   memory.fill
+   i32.const 1779033703
+   local.set $9
+   i32.const -1150833019
+   local.set $10
+   i32.const 1013904242
+   local.set $11
+   i32.const -1521486534
+   local.set $12
+   i32.const 1359893119
+   local.set $13
+   i32.const -1694144372
+   local.set $14
+   i32.const 528734635
+   local.set $15
+   i32.const 1541459225
+   local.set $16
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store
+   local.get $0
+   call $~lib/typedarray/Uint8Array#get:length
+   local.tee $4
+   i32.const 8
+   i32.add
+   i32.const 6
+   i32.shr_s
+   i32.const 1
+   i32.add
+   i32.const 6
+   i32.shl
+   local.set $21
+   global.get $~lib/memory/__stack_pointer
+   local.get $21
+   call $~lib/typedarray/Uint8Array#constructor
+   local.tee $1
+   i32.store offset=4
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=8
+   global.get $~lib/memory/__stack_pointer
+   i32.const 12
+   i32.sub
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i64.const 0
+   i64.store
+   global.get $~lib/memory/__stack_pointer
+   i32.const 0
+   i32.store offset=8
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=4
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=8
+   local.get $0
+   call $~lib/typedarray/Uint8Array#get:length
+   local.set $3
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=8
+   local.get $1
+   call $~lib/typedarray/Uint8Array#get:length
+   local.get $3
+   i32.lt_s
+   if
+    i32.const 1632
+    i32.const 2464
+    i32.const 1902
+    i32.const 5
+    call $~lib/builtins/abort
+    unreachable
+   end
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=8
+   local.get $1
+   i32.load offset=4
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=8
+   local.get $0
+   i32.load offset=4
+   local.get $3
+   memory.copy
+   global.get $~lib/memory/__stack_pointer
+   i32.const 12
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   local.tee $8
+   i32.store
+   local.get $8
+   local.get $4
+   i32.const 128
+   call $~lib/typedarray/Uint8Array#__uset
+   local.get $4
+   i64.extend_i32_s
+   i64.const 3
+   i64.shl
+   local.set $23
+   i32.const 0
+   local.set $0
+   loop $for-loop|0
+    local.get $0
+    i32.const 8
+    i32.lt_s
+    if
+     global.get $~lib/memory/__stack_pointer
+     local.get $8
+     i32.store
+     local.get $8
+     local.get $21
+     i32.const 1
+     i32.sub
+     local.get $0
+     i32.sub
+     local.get $23
+     local.get $0
+     i32.const 3
+     i32.shl
+     i64.extend_i32_s
+     i64.shr_u
+     i64.const 255
+     i64.and
+     i32.wrap_i64
+     call $~lib/typedarray/Uint8Array#__uset
+     local.get $0
+     i32.const 1
+     i32.add
+     local.set $0
+     br $for-loop|0
+    end
+   end
+   global.get $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.sub
+   global.set $~lib/memory/__stack_pointer
+   global.get $~lib/memory/__stack_pointer
+   i32.const 2736
+   i32.lt_s
+   br_if $folding-inner0
+   global.get $~lib/memory/__stack_pointer
+   i32.const 0
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   i32.const 256
+   i32.const 4
+   call $~lib/rt/itcms/__new
+   local.tee $19
+   i32.store
+   global.get $~lib/memory/__stack_pointer
+   i32.const 4
+   i32.add
+   global.set $~lib/memory/__stack_pointer
+   local.get $19
+   i32.store offset=12
+   loop $for-loop|1
+    local.get $21
+    local.get $22
+    i32.gt_s
+    if
+     i32.const 0
+     local.set $1
+     loop $for-loop|2
+      local.get $1
+      i32.const 16
+      i32.lt_s
+      if
+       global.get $~lib/memory/__stack_pointer
+       local.get $19
+       i32.store
+       global.get $~lib/memory/__stack_pointer
+       local.get $8
+       i32.store offset=8
+       local.get $8
+       local.get $1
+       i32.const 2
+       i32.shl
+       local.tee $3
+       local.get $22
+       i32.add
+       local.tee $2
+       call $~lib/typedarray/Uint8Array#__uget
+       i32.const 24
+       i32.shl
+       global.get $~lib/memory/__stack_pointer
+       local.get $8
+       i32.store offset=8
+       local.get $8
+       local.get $2
+       i32.const 1
+       i32.add
+       call $~lib/typedarray/Uint8Array#__uget
+       i32.const 16
+       i32.shl
+       i32.or
+       global.get $~lib/memory/__stack_pointer
+       local.get $8
+       i32.store offset=8
+       local.get $8
+       local.get $2
+       i32.const 2
+       i32.add
+       call $~lib/typedarray/Uint8Array#__uget
+       i32.const 8
+       i32.shl
+       i32.or
+       local.set $0
+       global.get $~lib/memory/__stack_pointer
+       local.get $8
+       i32.store offset=8
+       local.get $3
+       local.get $19
+       i32.add
+       local.get $8
+       local.get $2
+       i32.const 3
+       i32.add
+       call $~lib/typedarray/Uint8Array#__uget
+       local.get $0
+       i32.or
+       i32.store
+       local.get $1
+       i32.const 1
+       i32.add
+       local.set $1
+       br $for-loop|2
+      end
+     end
+     i32.const 16
+     local.set $0
+     loop $for-loop|3
+      local.get $0
+      i32.const 64
+      i32.lt_s
+      if
+       global.get $~lib/memory/__stack_pointer
+       local.get $19
+       i32.store
+       local.get $19
+       local.get $0
+       i32.const 15
+       i32.sub
+       i32.const 2
+       i32.shl
+       i32.add
+       i32.load
+       local.set $1
+       global.get $~lib/memory/__stack_pointer
+       local.get $19
+       i32.store
+       local.get $19
+       local.get $0
+       i32.const 2
+       i32.sub
+       i32.const 2
+       i32.shl
+       i32.add
+       i32.load
+       local.set $2
+       global.get $~lib/memory/__stack_pointer
+       local.get $19
+       i32.store
+       global.get $~lib/memory/__stack_pointer
+       local.get $19
+       i32.store offset=8
+       local.get $19
+       local.get $0
+       i32.const 16
+       i32.sub
+       i32.const 2
+       i32.shl
+       i32.add
+       i32.load
+       local.get $1
+       i32.const 25
+       i32.shl
+       local.get $1
+       i32.const 7
+       i32.shr_u
+       i32.or
+       local.get $1
+       i32.const 14
+       i32.shl
+       local.get $1
+       i32.const 18
+       i32.shr_u
+       i32.or
+       i32.xor
+       local.get $1
+       i32.const 3
+       i32.shr_u
+       i32.xor
+       i32.add
+       local.set $1
+       global.get $~lib/memory/__stack_pointer
+       local.get $19
+       i32.store offset=8
+       local.get $19
+       local.get $0
+       i32.const 2
+       i32.shl
+       i32.add
+       local.get $1
+       local.get $19
+       local.get $0
+       i32.const 7
+       i32.sub
+       i32.const 2
+       i32.shl
+       i32.add
+       i32.load
+       i32.add
+       local.get $2
+       i32.const 15
+       i32.shl
+       local.get $2
+       i32.const 17
+       i32.shr_u
+       i32.or
+       local.get $2
+       i32.const 13
+       i32.shl
+       local.get $2
+       i32.const 19
+       i32.shr_u
+       i32.or
+       i32.xor
+       local.get $2
+       i32.const 10
+       i32.shr_u
+       i32.xor
+       i32.add
+       i32.store
+       local.get $0
+       i32.const 1
+       i32.add
+       local.set $0
+       br $for-loop|3
+      end
+     end
+     local.get $9
+     local.set $4
+     local.get $10
+     local.set $0
+     local.get $11
+     local.set $2
+     local.get $12
+     local.set $7
+     local.get $13
+     local.set $5
+     local.get $14
+     local.set $1
+     local.get $15
+     local.set $3
+     local.get $16
+     local.set $6
+     i32.const 0
+     local.set $20
+     loop $for-loop|4
+      local.get $20
+      i32.const 64
+      i32.lt_s
+      if
+       global.get $~lib/memory/__stack_pointer
+       i32.const 1120
+       i32.store
+       local.get $20
+       i32.const 2
+       i32.shl
+       local.tee $18
+       i32.const 1120
+       i32.add
+       i32.load
+       local.get $5
+       i32.const 7
+       i32.shl
+       local.get $5
+       i32.const 25
+       i32.shr_u
+       i32.or
+       local.get $5
+       i32.const 26
+       i32.shl
+       local.get $5
+       i32.const 6
+       i32.shr_u
+       i32.or
+       local.get $5
+       i32.const 21
+       i32.shl
+       local.get $5
+       i32.const 11
+       i32.shr_u
+       i32.or
+       i32.xor
+       i32.xor
+       local.get $6
+       i32.add
+       local.get $1
+       local.get $5
+       i32.and
+       local.get $5
+       i32.const -1
+       i32.xor
+       local.get $3
+       i32.and
+       i32.xor
+       i32.add
+       i32.add
+       global.get $~lib/memory/__stack_pointer
+       local.get $19
+       i32.store
+       local.get $4
+       i32.const 10
+       i32.shl
+       local.get $4
+       i32.const 22
+       i32.shr_u
+       i32.or
+       local.get $4
+       i32.const 30
+       i32.shl
+       local.get $4
+       i32.const 2
+       i32.shr_u
+       i32.or
+       local.get $4
+       i32.const 19
+       i32.shl
+       local.get $4
+       i32.const 13
+       i32.shr_u
+       i32.or
+       i32.xor
+       i32.xor
+       local.get $0
+       local.get $2
+       i32.and
+       local.get $0
+       local.get $4
+       i32.and
+       local.get $2
+       local.get $4
+       i32.and
+       i32.xor
+       i32.xor
+       i32.add
+       local.set $24
+       local.get $3
+       local.set $6
+       local.get $1
+       local.set $3
+       local.get $5
+       local.set $1
+       local.get $18
+       local.get $19
+       i32.add
+       i32.load
+       i32.add
+       local.tee $17
+       local.get $7
+       i32.add
+       local.set $5
+       local.get $2
+       local.set $7
+       local.get $0
+       local.set $2
+       local.get $4
+       local.set $0
+       local.get $17
+       local.get $24
+       i32.add
+       local.set $4
+       local.get $20
+       i32.const 1
+       i32.add
+       local.set $20
+       br $for-loop|4
+      end
+     end
+     local.get $4
+     local.get $9
+     i32.add
+     local.set $9
+     local.get $0
+     local.get $10
+     i32.add
+     local.set $10
+     local.get $2
+     local.get $11
+     i32.add
+     local.set $11
+     local.get $7
+     local.get $12
+     i32.add
+     local.set $12
+     local.get $5
+     local.get $13
+     i32.add
+     local.set $13
+     local.get $1
+     local.get $14
+     i32.add
+     local.set $14
+     local.get $3
+     local.get $15
+     i32.add
+     local.set $15
+     local.get $6
+     local.get $16
+     i32.add
+     local.set $16
+     local.get $22
+     i32.const -64
+     i32.sub
+     local.set $22
+     br $for-loop|1
+    end
+   end
+   local.get $9
+   call $assembly/codex/u32ToHex
+   local.set $1
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=56
+   local.get $10
+   call $assembly/codex/u32ToHex
+   local.set $0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=60
+   local.get $1
+   local.get $0
+   call $~lib/string/String.__concat
+   local.set $1
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=48
+   local.get $11
+   call $assembly/codex/u32ToHex
+   local.set $0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=52
+   local.get $1
+   local.get $0
+   call $~lib/string/String.__concat
+   local.set $1
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=40
+   local.get $12
+   call $assembly/codex/u32ToHex
+   local.set $0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=44
+   local.get $1
+   local.get $0
+   call $~lib/string/String.__concat
+   local.set $1
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=32
+   local.get $13
+   call $assembly/codex/u32ToHex
+   local.set $0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=36
+   local.get $1
+   local.get $0
+   call $~lib/string/String.__concat
+   local.set $1
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=24
+   local.get $14
+   call $assembly/codex/u32ToHex
+   local.set $0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=28
+   local.get $1
+   local.get $0
+   call $~lib/string/String.__concat
+   local.set $1
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store offset=16
+   local.get $15
+   call $assembly/codex/u32ToHex
+   local.set $0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=20
+   local.get $1
+   local.get $0
+   call $~lib/string/String.__concat
+   local.set $1
+   global.get $~lib/memory/__stack_pointer
+   local.get $1
+   i32.store
+   local.get $16
+   call $assembly/codex/u32ToHex
+   local.set $0
+   global.get $~lib/memory/__stack_pointer
+   local.get $0
+   i32.store offset=8
+   local.get $1
+   local.get $0
+   call $~lib/string/String.__concat
+   global.get $~lib/memory/__stack_pointer
+   i32.const -64
+   i32.sub
+   global.set $~lib/memory/__stack_pointer
+   return
+  end
+  i32.const 35536
+  i32.const 35584
+  i32.const 1
+  i32.const 1
+  call $~lib/builtins/abort
+  unreachable
+ )
+ (func $assembly/codex/rleCompress (param $0 i32) (result i32)
+  (local $1 i32)
+  (local $2 i32)
+  (local $3 i32)
+  (local $4 i32)
+  (local $5 i32)
+  (local $6 i32)
+  (local $7 i32)
+  (local $8 i32)
+  global.get $~lib/memory/__stack_pointer
+  i32.const 8
+  i32.sub
+  global.set $~lib/memory/__stack_pointer
+  block $folding-inner1
+   block $folding-inner0
+    global.get $~lib/memory/__stack_pointer
+    i32.const 2736
+    i32.lt_s
+    br_if $folding-inner0
+    global.get $~lib/memory/__stack_pointer
+    i64.const 0
+    i64.store
+    global.get $~lib/memory/__stack_pointer
+    local.get $0
+    i32.store
+    local.get $0
+    call $~lib/typedarray/Uint8Array#get:length
+    local.tee $6
+    i32.eqz
+    if
+     i32.const 0
+     call $~lib/typedarray/Uint8Array#constructor
+     local.set $0
+     br $folding-inner1
+    end
+    global.get $~lib/memory/__stack_pointer
+    local.get $6
+    i32.const 1
+    i32.shl
+    call $~lib/typedarray/Uint8Array#constructor
+    local.tee $1
+    i32.store offset=4
+    loop $while-continue|0
+     local.get $3
+     local.get $6
+     i32.lt_s
+     if
+      global.get $~lib/memory/__stack_pointer
+      local.get $0
+      i32.store
+      local.get $0
+      local.get $3
+      call $~lib/typedarray/Uint8Array#__uget
+      local.set $5
+      i32.const 1
+      local.set $4
+      loop $while-continue|2
+       local.get $4
+       i32.const 255
+       i32.and
+       local.tee $7
+       i32.const 255
+       i32.lt_u
+       local.set $8
+       local.get $3
+       local.get $7
+       i32.add
+       local.tee $7
+       local.get $6
+       i32.lt_s
+       if (result i32)
+        global.get $~lib/memory/__stack_pointer
+        local.get $0
+        i32.store
+        local.get $0
+        local.get $7
+        call $~lib/typedarray/Uint8Array#__uget
+        local.get $5
+        i32.eq
+       else
+        i32.const 0
+       end
+       local.get $8
+       i32.and
+       if
+        local.get $4
+        i32.const 1
+        i32.add
+        local.set $4
+        br $while-continue|2
+       end
+      end
+      global.get $~lib/memory/__stack_pointer
+      local.get $1
+      i32.store
+      local.get $1
+      local.get $2
+      local.get $4
+      i32.const 255
+      i32.and
+      local.tee $4
+      call $~lib/typedarray/Uint8Array#__uset
+      global.get $~lib/memory/__stack_pointer
+      local.get $1
+      i32.store
+      local.get $2
+      i32.const 1
+      i32.add
+      local.tee $7
+      i32.const 1
+      i32.add
+      local.set $2
+      local.get $1
+      local.get $7
+      local.get $5
+      call $~lib/typedarray/Uint8Array#__uset
+      local.get $3
+      local.get $4
+      i32.add
+      local.set $3
+      br $while-continue|0
+     end
+    end
+    global.get $~lib/memory/__stack_pointer
+    local.get $1
+    i32.store
+    global.get $~lib/memory/__stack_pointer
+    i32.const 12
+    i32.sub
+    global.set $~lib/memory/__stack_pointer
+    global.get $~lib/memory/__stack_pointer
+    i32.const 2736
+    i32.lt_s
+    br_if $folding-inner0
+    global.get $~lib/memory/__stack_pointer
+    i64.const 0
+    i64.store
+    global.get $~lib/memory/__stack_pointer
+    i32.const 0
+    i32.store offset=8
+    global.get $~lib/memory/__stack_pointer
+    local.get $1
+    i32.store
+    global.get $~lib/memory/__stack_pointer
+    local.get $1
+    i32.store offset=4
+    local.get $1
+    call $~lib/typedarray/Uint8Array#get:length
+    local.tee $0
+    i32.const 0
+    local.get $0
+    i32.const 0
+    i32.le_s
+    select
+    local.set $3
+    global.get $~lib/memory/__stack_pointer
+    local.get $2
+    i32.const 0
+    i32.lt_s
+    if (result i32)
+     local.get $0
+     local.get $2
+     i32.add
+     local.tee $0
+     i32.const 0
+     local.get $0
+     i32.const 0
+     i32.gt_s
+     select
+    else
+     local.get $2
+     local.get $0
+     local.get $0
+     local.get $2
+     i32.gt_s
+     select
+    end
+    local.get $3
+    i32.sub
+    local.tee $0
+    i32.const 0
+    local.get $0
+    i32.const 0
+    i32.gt_s
+    select
+    local.tee $2
+    call $~lib/typedarray/Uint8Array#constructor
+    local.tee $0
+    i32.store offset=8
+    global.get $~lib/memory/__stack_pointer
+    local.get $0
+    i32.store offset=4
+    local.get $0
+    i32.load offset=4
+    global.get $~lib/memory/__stack_pointer
+    local.get $1
+    i32.store offset=4
+    local.get $3
+    local.get $1
+    i32.load offset=4
+    i32.add
+    local.get $2
+    memory.copy
+    global.get $~lib/memory/__stack_pointer
+    i32.const 12
+    i32.add
+    global.set $~lib/memory/__stack_pointer
+    br $folding-inner1
+   end
+   i32.const 35536
+   i32.const 35584
+   i32.const 1
+   i32.const 1
+   call $~lib/builtins/abort
+   unreachable
+  end
+  global.get $~lib/memory/__stack_pointer
+  i32.const 8
   i32.add
   global.set $~lib/memory/__stack_pointer
   local.get $0

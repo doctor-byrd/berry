@@ -50,3 +50,39 @@ export declare function parseMajorToMinor(majorStr: string, decimals: number): s
  * @returns `~lib/string/String`
  */
 export declare function splitMinorEqual(totalMinor: string, count: number): string;
+/**
+ * assembly/codex/crc32
+ * @param data `~lib/typedarray/Uint8Array`
+ * @returns `u32`
+ */
+export declare function crc32(data: Uint8Array): number;
+/**
+ * assembly/codex/crc32Hex
+ * @param data `~lib/typedarray/Uint8Array`
+ * @returns `~lib/string/String`
+ */
+export declare function crc32Hex(data: Uint8Array): string;
+/**
+ * assembly/codex/fnv1a64Hex
+ * @param data `~lib/typedarray/Uint8Array`
+ * @returns `~lib/string/String`
+ */
+export declare function fnv1a64Hex(data: Uint8Array): string;
+/**
+ * assembly/codex/sha256Hex
+ * @param data `~lib/typedarray/Uint8Array`
+ * @returns `~lib/string/String`
+ */
+export declare function sha256Hex(data: Uint8Array): string;
+/**
+ * assembly/codex/rleCompress
+ * @param data `~lib/typedarray/Uint8Array`
+ * @returns `~lib/typedarray/Uint8Array`
+ */
+export declare function rleCompress(data: Uint8Array): Uint8Array;
+/**
+ * assembly/codex/rleDecompress
+ * @param encoded `~lib/typedarray/Uint8Array`
+ * @returns `~lib/typedarray/Uint8Array`
+ */
+export declare function rleDecompress(encoded: Uint8Array): Uint8Array;
