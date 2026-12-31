@@ -180,9 +180,95 @@ export const BridgeTopicSchema = z.enum([
   'superapp:listDataRooms',
   'superapp:sendData',
   'superapp:leaveDataRoom',
+  'superapp:wasm',
   'superapp:close',
 ]);
 export type BridgeTopic = z.infer<typeof BridgeTopicSchema>;
+
+const SafeNumericString = z.string().min(1).max(128);
+const SafeTextString = z.string().max(65_536);
+
+export const WasmBridgePayloadSchema = z.discriminatedUnion('fn', [
+  // Ledger (Minor-Unit Math & Formatting)
+  z.object({
+    fn: z.literal('addMinorUnits'),
+    a: SafeNumericString,
+    b: SafeNumericString,
+  }),
+  z.object({
+    fn: z.literal('subMinorUnits'),
+    a: SafeNumericString,
+    b: SafeNumericString,
+  }),
+  z.object({
+    fn: z.literal('compareMinorUnits'),
+    a: SafeNumericString,
+    b: SafeNumericString,
+  }),
+  z.object({
+    fn: z.literal('formatMinorUnits'),
+    minorStr: SafeNumericString,
+    decimals: z.number().int().min(0).max(36),
+    symbol: z.string().max(16).optional(),
+  }),
+  z.object({
+    fn: z.literal('parseMajorToMinor'),
+    majorStr: SafeNumericString,
+    decimals: z.number().int().min(0).max(36),
+  }),
+  z.object({
+    fn: z.literal('splitMinorEqual'),
+    totalMinor: SafeNumericString,
+    count: z.number().int().min(1).max(1_000),
+  }),
+
+  // Codec (Hashing & Checksums over UTF-8 text or Base64 bytes)
+  z.object({
+    fn: z.literal('sha256Hex'),
+    data: SafeTextString,
+    encoding: z.enum(['utf8', 'base64']).default('utf8'),
+  }),
+  z.object({
+    fn: z.literal('crc32Hex'),
+    data: SafeTextString,
+    encoding: z.enum(['utf8', 'base64']).default('utf8'),
+  }),
+  z.object({
+    fn: z.literal('fnv1a64Hex'),
+    data: SafeTextString,
+    encoding: z.enum(['utf8', 'base64']).default('utf8'),
+  }),
+
+  // Deterministic PRNG & Shuffling (LiveKit Data Rooms / Raffles)
+  z.object({
+    fn: z.literal('seededIntRange'),
+    seed: z.string().min(1).max(256),
+    index: z.number().int().min(0).max(1_000_000),
+    min: z.number().int(),
+    max: z.number().int(),
+  }),
+  z.object({
+    fn: z.literal('deterministicShuffleIndices'),
+    seed: z.string().min(1).max(256),
+    length: z.number().int().min(1).max(1_000),
+  }),
+
+  // Text & Social Helpers
+  z.object({
+    fn: z.literal('countCodePoints'),
+    text: SafeTextString,
+  }),
+  z.object({
+    fn: z.literal('extractHashtags'),
+    text: SafeTextString,
+  }),
+  z.object({
+    fn: z.literal('normalizeSlug'),
+    input: z.string().max(512),
+    maxLen: z.number().int().min(1).max(128).default(64),
+  }),
+]);
+export type WasmBridgePayload = z.infer<typeof WasmBridgePayloadSchema>;
 
 export const GetWalletResponseSchema = z.object({
   ownerId: z.string(),

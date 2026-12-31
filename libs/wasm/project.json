@@ -9,7 +9,7 @@
             "outputs": ["{projectRoot}/build"],
             "options": {
                 "cwd": "libs/wasm",
-                "command": "asc assembly/index.ts --outFile build/release.wasm --textFile build/release.wat --bindings esm --optimize"
+                "command": "asc assembly/index.ts --outFile build/release.wasm --textFile build/release.wat --bindings raw --optimize"
             }
         }
     }

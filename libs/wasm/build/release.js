@@ -1,4 +1,4 @@
-async function instantiate(module, imports = {}) {
+export async function instantiate(module, imports = {}) {
   const adaptedImports = {
     env: Object.setPrototypeOf({
       abort(message, fileName, lineNumber, columnNumber) {
@@ -210,32 +210,3 @@ async function instantiate(module, imports = {}) {
   }
   return adaptedExports;
 }
-export const {
-  memory,
-  add,
-  compareMinorUnits,
-  addMinorUnits,
-  subMinorUnits,
-  formatMinorUnits,
-  parseMajorToMinor,
-  splitMinorEqual,
-  crc32,
-  crc32Hex,
-  fnv1a64Hex,
-  sha256Hex,
-  rleCompress,
-  rleDecompress,
-  seededFloatSequence,
-  seededIntRange,
-  deterministicShuffleIndices,
-  countCodePoints,
-  extractHashtagsJson,
-  normalizeSlug,
-} = await (async url => instantiate(
-  await (async () => {
-    const isNodeOrBun = typeof process != "undefined" && process.versions != null && (process.versions.node != null || process.versions.bun != null);
-    if (isNodeOrBun) { return globalThis.WebAssembly.compile(await (await import("node:fs/promises")).readFile(url)); }
-    else { return await globalThis.WebAssembly.compileStreaming(globalThis.fetch(url)); }
-  })(), {
-  }
-))(new URL("release.wasm", import.meta.url));

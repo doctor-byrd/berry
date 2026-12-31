@@ -11,7 +11,24 @@ import {
   RequestPaymentPayloadSchema,
   SendDataBridgePayload,
   SendDataBridgePayloadSchema,
+  WasmBridgePayloadSchema,
 } from '@project/miniapp-sdk';
+import {
+  addMinorUnits,
+  subMinorUnits,
+  compareMinorUnits,
+  formatMinorUnits,
+  parseMajorToMinor,
+  splitMinorEqual,
+  sha256Hex,
+  crc32Hex,
+  fnv1a64Hex,
+  seededIntRange,
+  deterministicShuffleIndices,
+  countCodePoints,
+  extractHashtagsJson,
+  normalizeSlug,
+} from '@project/wasm';
 import {
   CreateDataRoomInputSchema,
   DataRoomQuerySchema,
@@ -52,6 +69,7 @@ const TOPIC_REQUIRED_SCOPE: Record<BridgeTopic, MiniAppScope | null> = {
   'superapp:listDataRooms': 'comm:realtime',
   'superapp:sendData': 'comm:realtime',
   'superapp:leaveDataRoom': 'comm:realtime',
+  'superapp:wasm': null,
   'superapp:close': null,
 };
 
@@ -100,6 +118,19 @@ export interface MiniAppHostCallbacks {
   }) => Promise<{ left: true }>;
 
   closeMiniApp: () => void;
+}
+
+// Helper to decode UTF-8 or Base64 string payloads into Uint8Array for codec.ts:
+function decodeBytes(data: string, encoding: 'utf8' | 'base64'): Uint8Array {
+  if (encoding === 'base64') {
+    const bin = atob(data);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  }
+  return new TextEncoder().encode(data);
 }
 
 function normalizeBridgeError(err: unknown): { code: string; message: string } {
@@ -421,6 +452,74 @@ export async function handleMiniAppBridgeMessage(
           roomId: parsed.data.roomId,
         });
         return { requestId: req.requestId, ok: true, data: res };
+      }
+
+      case 'superapp:wasm': {
+        const parsed = WasmBridgePayloadSchema.safeParse(req.payload);
+        if (!parsed.success) {
+          return {
+            requestId: req.requestId,
+            ok: false,
+            error: {
+              code: 'INVALID_WASM_PAYLOAD',
+              message: parsed.error.issues.map((i) => i.message).join('; '),
+            },
+          };
+        }
+
+        const call = parsed.data;
+        let result: unknown;
+
+        switch (call.fn) {
+          case 'addMinorUnits':
+            result = addMinorUnits(call.a, call.b);
+            break;
+          case 'subMinorUnits':
+            result = subMinorUnits(call.a, call.b);
+            break;
+          case 'compareMinorUnits':
+            result = compareMinorUnits(call.a, call.b);
+            break;
+          case 'formatMinorUnits':
+            result = formatMinorUnits(call.minorStr, call.decimals, call.symbol ?? '');
+            break;
+          case 'parseMajorToMinor':
+            result = parseMajorToMinor(call.majorStr, call.decimals);
+            break;
+          case 'splitMinorEqual':
+            result = JSON.parse(await splitMinorEqual(call.totalMinor, call.count));
+            break;
+          case 'sha256Hex':
+            result = sha256Hex(decodeBytes(call.data, call.encoding));
+            break;
+          case 'crc32Hex':
+            result = crc32Hex(decodeBytes(call.data, call.encoding));
+            break;
+          case 'fnv1a64Hex':
+            result = fnv1a64Hex(decodeBytes(call.data, call.encoding));
+            break;
+          case 'seededIntRange':
+            result = seededIntRange(call.seed, call.index, call.min, call.max);
+            break;
+          case 'deterministicShuffleIndices':
+            result = Array.from(await deterministicShuffleIndices(call.seed, call.length));
+            break;
+          case 'countCodePoints':
+            result = countCodePoints(call.text);
+            break;
+          case 'extractHashtags':
+            result = JSON.parse(await extractHashtagsJson(call.text));
+            break;
+          case 'normalizeSlug':
+            result = normalizeSlug(call.input, call.maxLen);
+            break;
+        }
+
+        return {
+          requestId: req.requestId,
+          ok: true,
+          data: result,
+        };
       }
 
       case 'superapp:close': {

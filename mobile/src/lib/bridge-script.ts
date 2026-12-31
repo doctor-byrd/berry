@@ -164,6 +164,89 @@ export function buildMiniAppBridgeScript(opts?: {
     invoke: invoke,
     on: on,
     off: off,
+    wasm: Object.freeze({
+      addMinorUnits: function (a, b) {
+        return invoke('superapp:wasm', { fn: 'addMinorUnits', a: a, b: b });
+      },
+      subMinorUnits: function (a, b) {
+        return invoke('superapp:wasm', { fn: 'subMinorUnits', a: a, b: b });
+      },
+      compareMinorUnits: function (a, b) {
+        return invoke('superapp:wasm', { fn: 'compareMinorUnits', a: a, b: b });
+      },
+      formatMinorUnits: function (minorStr, decimals, symbol) {
+        return invoke('superapp:wasm', {
+          fn: 'formatMinorUnits',
+          minorStr: minorStr,
+          decimals: decimals,
+          symbol: symbol,
+        });
+      },
+      parseMajorToMinor: function (majorStr, decimals) {
+        return invoke('superapp:wasm', {
+          fn: 'parseMajorToMinor',
+          majorStr: majorStr,
+          decimals: decimals,
+        });
+      },
+      splitMinorEqual: function (totalMinor, count) {
+        return invoke('superapp:wasm', {
+          fn: 'splitMinorEqual',
+          totalMinor: totalMinor,
+          count: count,
+        });
+      },
+      sha256Hex: function (data, encoding) {
+        return invoke('superapp:wasm', {
+          fn: 'sha256Hex',
+          data: data,
+          encoding: encoding || 'utf8',
+        });
+      },
+      crc32Hex: function (data, encoding) {
+        return invoke('superapp:wasm', {
+          fn: 'crc32Hex',
+          data: data,
+          encoding: encoding || 'utf8',
+        });
+      },
+      fnv1a64Hex: function (data, encoding) {
+        return invoke('superapp:wasm', {
+          fn: 'fnv1a64Hex',
+          data: data,
+          encoding: encoding || 'utf8',
+        });
+      },
+      seededIntRange: function (seed, index, min, max) {
+        return invoke('superapp:wasm', {
+          fn: 'seededIntRange',
+          seed: seed,
+          index: index,
+          min: min,
+          max: max,
+        });
+      },
+      deterministicShuffleIndices: function (seed, length) {
+        return invoke('superapp:wasm', {
+          fn: 'deterministicShuffleIndices',
+          seed: seed,
+          length: length,
+        });
+      },
+      countCodePoints: function (text) {
+        return invoke('superapp:wasm', { fn: 'countCodePoints', text: text });
+      },
+      extractHashtags: function (text) {
+        return invoke('superapp:wasm', { fn: 'extractHashtags', text: text });
+      },
+      normalizeSlug: function (input, maxLen) {
+        return invoke('superapp:wasm', {
+          fn: 'normalizeSlug',
+          input: input,
+          maxLen: maxLen,
+        });
+      },
+    }),
     getContext: function () {
       return invoke('superapp:getContext');
     },

@@ -1,9 +1,5 @@
-import React, { useState } from 'react';
-import {
-    addMinorUnits,
-    formatMinorUnits,
-    splitMinorEqual,
-} from '@project/wasm';
+import React, { useEffect, useState } from 'react';
+import { getWasm, initWasm } from '@project/wasm';
 
 export interface WasmTestProps {
     initialA?: string;
@@ -20,21 +16,51 @@ export function WasmTest({
     initialSymbol = 'ETH',
     initialSplitCount = 3,
 }: WasmTestProps) {
+    const [wasmReady, setWasmReady] = useState(false);
+    const [wasmError, setWasmError] = useState<string | null>(null);
+
     const [a, setA] = useState<string>(initialA);
     const [b, setB] = useState<string>(initialB);
     const [decimals, setDecimals] = useState<number>(initialDecimals);
     const [symbol, setSymbol] = useState<string>(initialSymbol);
     const [splitCount, setSplitCount] = useState<number>(initialSplitCount);
 
-    // Executes compiled AssemblyScript minor-unit helpers natively in WebAssembly
-    const rawSum = addMinorUnits(a.trim() || '0', b.trim() || '0');
-    const isValid = rawSum !== 'NaN';
-    const formattedSum = isValid
-        ? formatMinorUnits(rawSum, decimals, symbol)
-        : 'Invalid digits';
-    const splits: string[] = isValid
-        ? JSON.parse(splitMinorEqual(rawSum, Math.max(1, splitCount)))
-        : [];
+    useEffect(() => {
+        let mounted = true;
+        initWasm()
+            .then(() => {
+                if (mounted) setWasmReady(true);
+            })
+            .catch((err) => {
+                if (mounted) {
+                    setWasmError(
+                        err instanceof Error ? err.message : String(err),
+                    );
+                }
+            });
+        return () => {
+            mounted = false;
+        };
+    }, []);
+
+    let rawSum = 'Loading Wasm...';
+    let formattedSum = 'Loading Wasm...';
+    let splits: string[] = [];
+
+    if (wasmError) {
+        rawSum = `Error: ${wasmError}`;
+        formattedSum = 'Failed to initialize';
+    } else if (wasmReady) {
+        const wasm = getWasm();
+        rawSum = wasm.addMinorUnits(a.trim() || '0', b.trim() || '0');
+        const isValid = rawSum !== 'NaN';
+        formattedSum = isValid
+            ? wasm.formatMinorUnits(rawSum, decimals, symbol)
+            : 'Invalid digits';
+        splits = isValid
+            ? JSON.parse(wasm.splitMinorEqual(rawSum, Math.max(1, splitCount)))
+            : [];
+    }
 
     return (
         <div className="max-w-lg rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
