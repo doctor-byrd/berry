@@ -33,7 +33,8 @@
       ],
       "@project/domain-social": ["./libs/domain/social/src/index.ts"],
       "@project/miniapp-sdk": ["./libs/miniapp-sdk/src/index.ts"],
-      "@project/platform-sdk": ["./libs/platform-sdk/src/index.ts"]
+      "@project/platform-sdk": ["./libs/platform-sdk/src/index.ts"],
+      "@project/wasm": ["./libs/wasm/src/index.ts"],
     }
   },
   "exclude": ["node_modules", "tmp"]

@@ -81,6 +81,7 @@ Authentik  Blnk/FireFly Vendure   Pleroma    ejabberd   LiveKit    MinIO +
 │   │   └── communications/         # @project/domain-communications (CommunicationsContract, CommunicationsClient, DTOs)
 │   ├── miniapp-sdk/                # @project/miniapp-sdk (MiniAppsContract, MiniAppsClient, WebView bridge protocol)
 │   └── platform-sdk/               # @project/platform-sdk (Unified createPlatformClient entrypoint + barrel exports)
+│   └── wasm/                       # @project/wasm (Shared platform wasm modules written in AssemblyScript)
 ├── docs/                           # Architecture, Design System, Platform-Contracts.md, and Roadmap.md
 └── secrets/                        # Local Ed25519 signing key (gitignored)
 ```
@@ -257,10 +258,13 @@ See `NOTES.md`
 # 1. Build all SDK packages
 npx nx build platform-sdk
 
-# 2. Start the NestJS platform API + NATS/BullMQ workers
+# 2. Build wasm packages
+npx nx build wasm
+
+# 3. Start the NestJS platform API + NATS/BullMQ workers
 npx nx serve server
 
-# 3. Start the web version of the Expo client
+# 4. Start the web version of the Expo client
 npx nx start mobile --web
 ```
 

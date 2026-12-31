@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
 
 import type { StorybookConfig } from '@storybook/react-vite';
 
@@ -7,8 +7,10 @@ import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 import { mergeConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
+
 const config: StorybookConfig = {
-  stories: ['../src/app/**/*.@(mdx|stories.@(js|jsx|ts|tsx))'],
+  stories: ['../src/stories/**/*.@(mdx|stories.@(js|jsx|ts|tsx))'],
   addons: [],
   framework: {
     name: getAbsolutePath('@storybook/react-vite'),
@@ -19,6 +21,14 @@ const config: StorybookConfig = {
     mergeConfig(config, {
       define: {
         global: 'window',
+      },
+      server: {
+        fs: {
+          allow: [
+            // Resolves to /home/bird/Workspace/dev/berry (the Nx monorepo root)
+            resolve(__dirname, '../..'),
+          ],
+        },
       },
       resolve: {
         extensions: [
