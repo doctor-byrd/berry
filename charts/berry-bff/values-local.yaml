@@ -18,8 +18,8 @@ resources:
 
 env:
   ENVIRONMENT: "development"
-  OIDC_ISSUER_URL: "http://10.97.21.192:9002/application/o/server/"
+  OIDC_ISSUER_URL: "http://10.106.36.151:9002/application/o/server/"
   OIDC_REDIRECT_URI: "http://10.105.238.210:3000/auth/callback"
-  OIDC_POST_LOGOUT_REDIRECT_URI: "http://10.97.21.192:9002/application/o/server/end-session/"
-  EJABBERD_WS_URL: "ws://10.107.191.10:5280/ws"
-  LIVEKIT_URL: "ws://10.98.191.104:7880"
+  OIDC_POST_LOGOUT_REDIRECT_URI: "http://10.99.30.236:9002/application/o/server/end-session/"
+  EJABBERD_WS_URL: "ws://10.105.241.212:5280/ws"
+  LIVEKIT_URL: "ws://10.98.225.158:7880"
