@@ -98,6 +98,21 @@ async function instantiate(module, imports = {}) {
       encoded = __lowerTypedArray(Uint8Array, 6, 0, encoded) || __notnull();
       return __liftTypedArray(Uint8Array, exports.rleDecompress(encoded) >>> 0);
     },
+    seededFloatSequence(seedStr, count) {
+      // assembly/prng/seededFloatSequence(~lib/string/String, i32) => ~lib/typedarray/Float64Array
+      seedStr = __lowerString(seedStr) || __notnull();
+      return __liftTypedArray(Float64Array, exports.seededFloatSequence(seedStr, count) >>> 0);
+    },
+    seededIntRange(seedStr, index, min, max) {
+      // assembly/prng/seededIntRange(~lib/string/String, i32, i32, i32) => i32
+      seedStr = __lowerString(seedStr) || __notnull();
+      return exports.seededIntRange(seedStr, index, min, max);
+    },
+    deterministicShuffleIndices(seedStr, length) {
+      // assembly/prng/deterministicShuffleIndices(~lib/string/String, i32) => ~lib/typedarray/Int32Array
+      seedStr = __lowerString(seedStr) || __notnull();
+      return __liftTypedArray(Int32Array, exports.deterministicShuffleIndices(seedStr, length) >>> 0);
+    },
   }, exports);
   function __liftString(pointer) {
     if (!pointer) return null;
@@ -194,6 +209,9 @@ export const {
   sha256Hex,
   rleCompress,
   rleDecompress,
+  seededFloatSequence,
+  seededIntRange,
+  deterministicShuffleIndices,
 } = await (async url => instantiate(
   await (async () => {
     const isNodeOrBun = typeof process != "undefined" && process.versions != null && (process.versions.node != null || process.versions.bun != null);

@@ -86,3 +86,26 @@ export declare function rleCompress(data: Uint8Array): Uint8Array;
  * @returns `~lib/typedarray/Uint8Array`
  */
 export declare function rleDecompress(encoded: Uint8Array): Uint8Array;
+/**
+ * assembly/prng/seededFloatSequence
+ * @param seedStr `~lib/string/String`
+ * @param count `i32`
+ * @returns `~lib/typedarray/Float64Array`
+ */
+export declare function seededFloatSequence(seedStr: string, count: number): Float64Array;
+/**
+ * assembly/prng/seededIntRange
+ * @param seedStr `~lib/string/String`
+ * @param index `i32`
+ * @param min `i32`
+ * @param max `i32`
+ * @returns `i32`
+ */
+export declare function seededIntRange(seedStr: string, index: number, min: number, max: number): number;
+/**
+ * assembly/prng/deterministicShuffleIndices
+ * @param seedStr `~lib/string/String`
+ * @param length `i32`
+ * @returns `~lib/typedarray/Int32Array`
+ */
+export declare function deterministicShuffleIndices(seedStr: string, length: number): Int32Array;
