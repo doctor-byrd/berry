@@ -1,72 +1,23 @@
 import { instantiate } from '../build/release.js';
+import { wasmBase64 } from '../build/release.wasm.js';
 import type * as WasmExports from '../build/release';
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const wasmAsset = require('../build/release.wasm');
 
 type Exports = Awaited<ReturnType<typeof instantiate>>;
 
 let instancePromise: Promise<Exports> | null = null;
 let cachedExports: Exports | null = null;
 
-function isNodeRuntime(): boolean {
-  return (
-    typeof process !== 'undefined' &&
-    process.versions != null &&
-    process.versions.node != null
-  );
-}
-
-async function loadWasmBytes(): Promise<ArrayBuffer | WebAssembly.Module> {
-  // 1. Node.js / NestJS / Jest environment
-  if (isNodeRuntime()) {
-    const fs = await import('node:fs/promises');
-    const path = await import('node:path');
-    const url = await import('node:url');
-
-    // Try bundler asset path first if available, otherwise resolve relative to __dirname
-    let filePath: string | null = null;
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const resolved = require('../build/release.wasm');
-      if (typeof resolved === 'string') {
-        filePath = resolved.startsWith('file://')
-          ? url.fileURLToPath(resolved)
-          : resolved;
-      }
-    } catch {
-      // Standard Node/Jest without a .wasm asset loader throws SyntaxError on binary require
-    }
-
-    if (!filePath) {
-      filePath = path.resolve(__dirname, '../build/release.wasm');
-    }
-
-    const buf = await fs.readFile(filePath);
-    return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+function decodeBase64ToBytes(b64: string): Uint8Array<ArrayBuffer> {
+  if (typeof Buffer !== 'undefined') {
+    const buf = Buffer.from(b64, 'base64');
+    return new Uint8Array(buf);
   }
-
-  // 2. Metro (Expo Web / Native) & Vite: require resolves to an asset URL or module object
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const wasmAsset = require('../build/release.wasm');
-  const assetUrl =
-    typeof wasmAsset === 'string'
-      ? wasmAsset
-      : typeof wasmAsset === 'object' && wasmAsset?.uri
-        ? wasmAsset.uri
-        : null;
-
-  if (!assetUrl) {
-    throw new Error(
-      `Unable to resolve release.wasm asset URL (got ${typeof wasmAsset})`,
-    );
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
   }
-
-  const response = await fetch(assetUrl);
-  if (!response.ok) {
-    throw new Error(`Failed to fetch release.wasm: HTTP ${response.status}`);
-  }
-  return response.arrayBuffer();
+  return bytes;
 }
 
 /**
@@ -77,11 +28,8 @@ export async function initWasm(): Promise<Exports> {
   if (cachedExports) return cachedExports;
   if (!instancePromise) {
     instancePromise = (async () => {
-      const bytesOrModule = await loadWasmBytes();
-      const compiled =
-        bytesOrModule instanceof WebAssembly.Module
-          ? bytesOrModule
-          : await WebAssembly.compile(bytesOrModule);
+      const bytes = decodeBase64ToBytes(wasmBase64);
+      const compiled = await WebAssembly.compile(bytes);
       const exports = await instantiate(compiled, { env: {} });
       cachedExports = exports;
       return exports;

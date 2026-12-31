@@ -9,7 +9,7 @@
             "outputs": ["{projectRoot}/build"],
             "options": {
                 "cwd": "libs/wasm",
-                "command": "asc assembly/index.ts --outFile build/release.wasm --textFile build/release.wat --bindings raw --optimize"
+                "command": "asc assembly/index.ts --outFile build/release.wasm --textFile build/release.wat --bindings raw --optimize && node -e \"const fs=require('fs');const b64=fs.readFileSync('build/release.wasm').toString('base64');fs.writeFileSync('build/release.wasm.js','export const wasmBase64 = \\''+b64+'\\';\\n');\""
             }
         }
     }
