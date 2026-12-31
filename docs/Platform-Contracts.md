@@ -242,10 +242,32 @@ export interface PlatformClient {
 - **`MiniAppGrant`:** `{ appId: string; grantedScopes: MiniAppScope[]; grantedAt: string }`
 - **`GrantConsentInput`:** `{ scopes: MiniAppScope[] }`
 - **`MiniAppLaunchBundle`:** `{ app: MiniAppSummary; version: string; bundleDownloadUrl: string; bundleSha256: string; manifestSignature: string; signingPublicKey: string; grantedScopes: MiniAppScope[]; scopedAccessToken: string; expiresAt: string }`
-- **`BridgeTopic`:** `'superapp:getContext' | 'superapp:getWallet' | 'superapp:requestPayment' | 'superapp:shareToFeed' | 'superapp:createDataRoom' | 'superapp:joinDataRoom' | 'superapp:listDataRooms' | 'superapp:sendData' | 'superapp:leaveDataRoom' | 'superapp:close'`
+- **`BridgeTopic`:** `'superapp:getContext' | 'superapp:getWallet' | 'superapp:requestPayment' | 'superapp:shareToFeed' | 'superapp:createDataRoom' | 'superapp:joinDataRoom' | 'superapp:listDataRooms' | 'superapp:sendData' | 'superapp:leaveDataRoom' | 'superapp:wasm' | 'superapp:close'`
 - **`GetWalletResponse`:** `{ ownerId: string; availableMinor: string; reservedMinor: string; currency: string; decimals: number; status: 'active' | 'frozen' | 'provisioning' }`
 - **`RequestPaymentPayload`:** `{ amountMinor: string; currency?: string; memo?: string; orderId?: string; referenceId?: string; payeeUserId?: string }` *(note: `payeeUserId` override is permitted only when `app.isOfficial === true`)*
 - **`SendDataBridgePayload`:** `{ roomId: string; topic: string; schemaId?: string; payloadBase64: string; reliable?: boolean; targetUserIds?: string[] }`
+- **`WasmBridgePayload`:** Discriminated union on `fn` executed natively on the host via `@project/wasm` (unprivileged; no extra `MiniAppScope` required; strings capped at 64 KB and arrays at 1,000 items):
+  - **Ledger:** `{ fn: 'addMinorUnits' | 'subMinorUnits' | 'compareMinorUnits', a: string, b: string }` | `{ fn: 'formatMinorUnits', minorStr: string, decimals: number, symbol?: string }` | `{ fn: 'parseMajorToMinor', majorStr: string, decimals: number }` | `{ fn: 'splitMinorEqual', totalMinor: string, count: number }`
+  - **Codec:** `{ fn: 'sha256Hex' | 'crc32Hex' | 'fnv1a64Hex', data: string, encoding?: 'utf8' | 'base64' }`
+  - **PRNG:** `{ fn: 'seededIntRange', seed: string, index: number, min: number, max: number }` | `{ fn: 'deterministicShuffleIndices', seed: string, length: number }`
+  - **Text:** `{ fn: 'countCodePoints' | 'extractHashtags', text: string }` | `{ fn: 'normalizeSlug', input: string, maxLen?: number }`
 - **`ServerHookSubscription`:** `{ event: string; handler: string; requiredScopes: MiniAppScope[]; mode: 'async' | 'realtime' }`
 - **`ServerHooksManifest`:** `{ runtime: 'wasm-worker-v1'; module: string; moduleSha256: string; limits: { maxMemoryMb: number; maxExecutionMs: number }; subscriptions: ServerHookSubscription[] }`
 - **`WasmHostAction`:** `'send_receipt_card' | 'broadcast_data_packet' | 'kv_get' | 'kv_set' | 'log'` *(in-process `worker_threads` `MessagePort` host bindings executed inside `DomainMiniappsModule`)*
+
+---
+
+## 7. Shared WebAssembly Runtime (`@project/wasm`)
+
+**Package Entrypoint:** `@project/wasm` (`libs/wasm/src/index.ts`, compiled from `libs/wasm/assembly/*.ts` with `--bindings raw --optimize`)
+
+### Lifecycle & Universal Loader
+- **`initWasm()`:** `() => Promise<WasmExports>` — Lazily loads, compiles, and caches the `release.wasm` singleton across **Metro (Expo Web & Native)**, **Vite (Storybook)**, and **Node.js (NestJS / Jest)** without top-level `await`.
+- **`getWasm()`:** `() => WasmExports` — Synchronous accessor for pre-initialized runtimes (throws if `initWasm()` has not resolved yet).
+- **Async Convenience Wrappers:** Every exported AssemblyScript function is also re-exported as an auto-initializing `async` wrapper from `@project/wasm`.
+
+### Exported Sub-Modules (`libs/wasm/assembly/*`)
+- **`ledger.ts` (Arbitrary-Precision Minor-Unit Math):** `addMinorUnits(a, b)`, `subMinorUnits(a, b)`, `compareMinorUnits(a, b)`, `formatMinorUnits(minorStr, decimals, symbol?)`, `parseMajorToMinor(majorStr, decimals)`, `splitMinorEqual(totalMinor, count)`
+- **`codec.ts` (Hashing, Checksums & Binary Compression):** `crc32(data)`, `crc32Hex(data)`, `fnv1a64Hex(data)`, `sha256Hex(data)`, `rleCompress(data)`, `rleDecompress(encoded)`
+- **`prng.ts` (Seeded Xoshiro128\*\* PRNG & Shuffling):** `seededFloatSequence(seedStr, count)`, `seededIntRange(seedStr, index, min, max)`, `deterministicShuffleIndices(seedStr, length)`
+- **`text.ts` (Unicode Scanner & Slug Normalizer):** `countCodePoints(text)`, `extractHashtagsJson(text)`, `normalizeSlug(input, maxLen?)`
