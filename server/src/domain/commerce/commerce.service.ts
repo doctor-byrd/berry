@@ -38,6 +38,7 @@ import {
   SellerProfile,
   UpdateSellerProductInput,
 } from '@project/domain-commerce';
+import { normalizeSlug } from '@project/wasm';
 import { ProvisionSellerChannelJobData } from './seller-onboarding.processor';
 import { CommerceCartService } from './commerce-cart.service';
 import { EventBusService } from '../../core/event-bus.service';
@@ -536,13 +537,22 @@ export class CommerceService {
       );
     }
 
+    const cleanSlug = await normalizeSlug(input.slug || input.storeName, 60);
+    if (!cleanSlug) {
+      throw new BffException(
+        'INVALID_SELLER_SLUG',
+        'Storefront slug must contain alphanumeric characters',
+        400,
+      );
+    }
+
     const slugTaken = await this.sellerRepo.findOne({
-      where: { slug: input.slug },
+      where: { slug: cleanSlug },
     });
     if (slugTaken) {
       throw new BffException(
         'SELLER_SLUG_TAKEN',
-        `Storefront slug "${input.slug}" is already taken`,
+        `Storefront slug "${cleanSlug}" is already taken`,
         409,
       );
     }
@@ -551,7 +561,7 @@ export class CommerceService {
       this.sellerRepo.create({
         userId,
         storeName: input.storeName,
-        slug: input.slug,
+        slug: cleanSlug,
         description: input.description ?? null,
         status: SellerStatus.PROVISIONING,
       }),
@@ -610,6 +620,8 @@ export class CommerceService {
       }
     `;
 
+    const cleanProductSlug = await normalizeSlug(input.slug || input.name, 80);
+
     const prodRes = await this.vendureAdmin.execute<{
       createProduct: VendureProductNode;
     }>(
@@ -620,7 +632,7 @@ export class CommerceService {
             {
               languageCode: 'en',
               name: input.name,
-              slug: input.slug,
+              slug: cleanProductSlug,
               description: input.description,
             },
           ],

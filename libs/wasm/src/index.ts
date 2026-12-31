@@ -9,24 +9,46 @@ type Exports = Awaited<ReturnType<typeof instantiate>>;
 let instancePromise: Promise<Exports> | null = null;
 let cachedExports: Exports | null = null;
 
-async function loadWasmBytes(): Promise<ArrayBuffer | WebAssembly.Module> {
-  // 1. Node.js / NestJS / Jest environment
-  const isNode =
+function isNodeRuntime(): boolean {
+  return (
     typeof process !== 'undefined' &&
     process.versions != null &&
-    process.versions.node != null;
+    process.versions.node != null
+  );
+}
 
-  if (isNode && typeof wasmAsset === 'string') {
+async function loadWasmBytes(): Promise<ArrayBuffer | WebAssembly.Module> {
+  // 1. Node.js / NestJS / Jest environment
+  if (isNodeRuntime()) {
     const fs = await import('node:fs/promises');
+    const path = await import('node:path');
     const url = await import('node:url');
-    const filePath = wasmAsset.startsWith('file://')
-      ? url.fileURLToPath(wasmAsset)
-      : wasmAsset;
+
+    // Try bundler asset path first if available, otherwise resolve relative to __dirname
+    let filePath: string | null = null;
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const resolved = require('../build/release.wasm');
+      if (typeof resolved === 'string') {
+        filePath = resolved.startsWith('file://')
+          ? url.fileURLToPath(resolved)
+          : resolved;
+      }
+    } catch {
+      // Standard Node/Jest without a .wasm asset loader throws SyntaxError on binary require
+    }
+
+    if (!filePath) {
+      filePath = path.resolve(__dirname, '../build/release.wasm');
+    }
+
     const buf = await fs.readFile(filePath);
     return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
   }
 
-  // 2. Metro (Expo Web / Native) & Vite: wasmAsset resolves to a URL string (or asset ID)
+  // 2. Metro (Expo Web / Native) & Vite: require resolves to an asset URL or module object
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const wasmAsset = require('../build/release.wasm');
   const assetUrl =
     typeof wasmAsset === 'string'
       ? wasmAsset
@@ -83,7 +105,7 @@ export function getWasm(): Exports {
 // Re-export all AssemblyScript function types
 export type { WasmExports };
 
-// Convenience async wrappers (auto-initialize on first call—ideal for bridge-handler.ts!)
+// Convenience async wrappers (auto-initialize on first call)
 export async function addMinorUnits(a: string, b: string): Promise<string> {
   return (await initWasm()).addMinorUnits(a, b);
 }

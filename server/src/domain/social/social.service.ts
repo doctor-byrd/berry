@@ -24,6 +24,7 @@ import {
   TrendingTagsResponse,
   UpdateSocialProfileInput,
 } from '@project/domain-social';
+import { countCodePoints, extractHashtagsJson } from '@project/wasm';
 import { PleromaClient } from './pleroma.client';
 import { SocialGraphService } from './social-graph.service';
 import { EncryptionService } from '../../core/encryption.service';
@@ -35,6 +36,7 @@ import { CommerceService } from '../commerce/commerce.service';
 @Injectable()
 export class SocialService {
   private readonly logger = new Logger(SocialService.name);
+  private static readonly MAX_POST_CODE_POINTS = 500;
 
   constructor(
     private readonly dataSource: DataSource,
@@ -463,6 +465,15 @@ export class SocialService {
     input: CreatePostInput,
     traceId?: string,
   ): Promise<Post> {
+    const codePointLen = await countCodePoints(input.content);
+    if (codePointLen === 0 || codePointLen > SocialService.MAX_POST_CODE_POINTS) {
+      throw new BffException(
+        'POST_LENGTH_INVALID',
+        `Post content must be between 1 and ${SocialService.MAX_POST_CODE_POINTS} characters`,
+        400,
+      );
+    }
+
     const actorAccount = await this.getActiveAccount(actorUserId);
     const token = this.decryptToken(actorAccount.accessTokenEncrypted);
 
@@ -517,7 +528,11 @@ export class SocialService {
       mediaIds: mediaIds.length > 0 ? mediaIds : undefined,
     });
 
-    const hashtags = (status.tags ?? []).map((t) => t.name.toLowerCase());
+    const pleromaTags = (status.tags ?? []).map((t) => t.name.toLowerCase());
+    const wasmTags = JSON.parse(
+      await extractHashtagsJson(input.content),
+    ) as string[];
+    const hashtags = Array.from(new Set([...pleromaTags, ...wasmTags]));
 
     // 4. Persist metadata & emit social.post.created for FalkorDB + trending tags
     const savedMeta = await this.dataSource.transaction(async (manager) => {
